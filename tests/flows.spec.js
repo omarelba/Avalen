@@ -59,9 +59,14 @@ async function demo(page) {
   await page.goto("/");
   await page.getByRole("button", { name: "Explore demo" }).click();
 }
-// The client reaches their coach (overview, feed, messages, check-in) from the header.
+// The header's message button opens the full-screen chat; the other coach sections
+// (overview, feed, check-in) live on the Your coach screen.
 async function coachScreen(page, tab) {
-  await page.getByRole("button", { name: "Coach messages", exact: true }).click();
+  if (tab === "Messages") {
+    await page.getByRole("button", { name: "Coach messages", exact: true }).click();
+    return;
+  }
+  await page.goto(`/#/client/coach?tab=${encodeURIComponent(tab)}`);
   await page.getByRole("tab", { name: tab, exact: true }).click();
 }
 async function close(page) {
@@ -131,7 +136,7 @@ test("client check-in reaches coach review and feedback returns to messages", as
     .click();
   await page
     .getByRole("button")
-    .filter({ hasText: "Waiting for review" })
+    .filter({ hasText: "Pending review" })
     .first()
     .click();
   await expect(
@@ -147,7 +152,7 @@ test("client check-in reaches coach review and feedback returns to messages", as
   await page.getByLabel("Workspace role").selectOption("client");
   await coachScreen(page, "Messages");
   await expect(
-    page.getByText("Keep the plan. Prioritise a consistent bedtime.", {
+    page.locator(".chat-screen").getByText("Keep the plan. Prioritise a consistent bedtime.", {
       exact: true,
     }),
   ).toBeVisible();

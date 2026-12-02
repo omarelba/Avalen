@@ -32,11 +32,11 @@ const media = (f, account, id, method = "GET") =>
 async function world() {
   const f = await fixture();
   const { code } = await f.call("/api/coach-code", { account: f.coach });
-  const x = await f.call("/api/signup/client", { method: "POST", body: { name: "Client X", email: "x@test.app", password: "client-password-123", code } });
+  const x = await f.call("/api/signup/client", { method: "POST", body: { phone: "+20 100 123 4567", name: "Client X", email: "x@test.app", password: "client-password-123", code } });
   await givePlan(f, x.user.clientId);
   const yId = f.coach.data.clients[0].id;
   const invite = await f.call("/api/invitations", { method: "POST", account: f.coach, body: { clientId: yId } });
-  const y = await f.call("/api/join", { method: "POST", body: { invite: invite.invite, email: "y@test.app", password: "client-password-123" } });
+  const y = await f.call("/api/join", { method: "POST", body: { phone: "+20 100 123 4567", invite: invite.invite, email: "y@test.app", password: "client-password-123" } });
   const photo = await upload(f, x, x.user.clientId);
   assert.ok(photo.id, "X's photo uploaded");
   assert.equal((await patch(f, x, (d) => {
@@ -44,7 +44,7 @@ async function world() {
     d.messages.push({ id: "x-msg", clientId: x.user.clientId, from: "client", text: "X private message", at: new Date().toISOString(), read: false });
     d.photos.push({ id: "x-photo", clientId: x.user.clientId, date: today, file: { id: photo.id, type: "image/png", name: "p.png" } });
   })).status, 200);
-  const b = await f.call("/api/signup/coach", { method: "POST", body: { name: "Coach B", email: "b@test.app", password: "coach-b-password-1" } });
+  const b = await f.call("/api/signup/coach", { method: "POST", body: { phone: "+20 100 123 4567", name: "Coach B", email: "b@test.app", password: "coach-b-password-1" } });
   return { f, a: f.coach, b, x, y, photoId: photo.id };
 }
 
@@ -172,8 +172,8 @@ test("audit security: passwords are stored hashed and never returned; sign-in at
     for (const res of [login, session, exported]) assert.equal(JSON.stringify(res).includes(row.password.split(":")[1]), false, "no response contains the hash");
     for (const res of [login, session]) assert.equal(/"password"/.test(JSON.stringify(res)), false);
 
-    assert.equal((await f.call("/api/signup/coach", { method: "POST", body: { name: "S", email: "short@test.app", password: "short" } })).status, 400, "short passwords are refused");
-    assert.equal((await f.call("/api/signup/coach", { method: "POST", body: { name: "S", email: "not-an-email", password: "long-enough-password" } })).status, 400);
+    assert.equal((await f.call("/api/signup/coach", { method: "POST", body: { phone: "+20 100 123 4567", name: "S", email: "short@test.app", password: "short" } })).status, 400, "short passwords are refused");
+    assert.equal((await f.call("/api/signup/coach", { method: "POST", body: { phone: "+20 100 123 4567", name: "S", email: "not-an-email", password: "long-enough-password" } })).status, 400);
     const injection = await f.call("/api/login", { method: "POST", body: { email: "' OR '1'='1' --@x.io", password: "anything-at-all" } });
     assert.ok([400, 401].includes(injection.status), "an SQL-shaped email is refused like any wrong email");
     assert.equal(await count(f, "SELECT COUNT(*) AS n FROM users"), 1, "and the users table is intact");

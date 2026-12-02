@@ -58,6 +58,8 @@ export function projection(source, user) {
       return c;
     });
   data.activeClientId = id;
+  // The coach's own mobile number is for the service, not shared with clients.
+  if (data.coach) delete data.coach.phone;
   for (const [key, value] of Object.entries(data)) {
     if (!Array.isArray(value) || key === "clients") continue;
     // Shared with the coach's clients as they are: the exercise library, the coach's custom foods (to log them) and posts.
@@ -131,6 +133,26 @@ const clientRows = new Set([
   "photos",
   "inbodies",
 ]);
+// Sent messages are history: nobody edits them. The only changes allowed are marking a
+// message read and setting or clearing your own reaction (one of the four quick ones).
+const REACTIONS = ['✓', '🔥', '💪', '👍'];
+function checkMessageEdit(old, next, role) {
+  const fixed = ({ read, reactions, ...rest }) => rest;
+  if (!equal(fixed(next), fixed(old))) fail(403, "Sent messages cannot be edited.");
+  const before = old.reactions || {}, after = next.reactions || {};
+  if (typeof after !== 'object' || Array.isArray(after)) fail(400, "Invalid reaction.");
+  for (const who of new Set([...Object.keys(before), ...Object.keys(after)])) {
+    if (before[who] === after[who]) continue;
+    if (who !== role) fail(403, "You can only change your own reaction.");
+    if (after[who] != null && !REACTIONS.includes(after[who])) fail(400, "Unsupported reaction.");
+  }
+}
+function newMessageError(message) {
+  if (JSON.stringify(message).length > 20000) return "This message is too large.";
+  if (message.reactions) return "A new message can't carry reactions.";
+  if (message.replyTo && (typeof message.replyTo.id !== 'string' || String(message.replyTo.text || '').length > 200)) return "Invalid reply.";
+  return "";
+}
 export function mergeEdit(source, next, user) {
   if (!next || typeof next !== "object" || Array.isArray(next))
     fail(400, "Invalid workspace.");
@@ -254,6 +276,12 @@ export function mergeEdit(source, next, user) {
         }
       }
       if (key !== "clients" && Array.isArray(next[key])) checkRecordClients(key, next, previous);
+      if (key === "messages" && Array.isArray(next.messages))
+        for (const r of next.messages) {
+          const old = source.messages?.find((x) => x.id === r.id);
+          if (old) checkMessageEdit(old, r, "coach");
+          else { const issue = newMessageError(r); if (issue) fail(400, issue); }
+        }
       if (key === "clients")
         for (const client of next.clients) {
           const old = source.clients.find((c) => c.id === client.id);
@@ -389,13 +417,17 @@ export function mergeEdit(source, next, user) {
       for (const r of next.messages) {
         const old = source.messages.find((x) => x.id === r.id);
         if (old) {
-          if (!equal({ ...r, read: old.read }, old))
-            fail(403, "Sent messages cannot be edited.");
-          if (old.from === "coach")
-            result.messages.find((x) => x.id === r.id).read = Boolean(r.read);
+          checkMessageEdit(old, r, "client");
+          const target = result.messages.find((x) => x.id === r.id);
+          if (old.from === "coach") target.read = Boolean(r.read);
+          const reactions = { ...(old.reactions || {}) };
+          if (r.reactions?.client) reactions.client = r.reactions.client; else delete reactions.client;
+          if (Object.keys(reactions).length) target.reactions = reactions; else delete target.reactions;
         } else {
           if (r.clientId !== user.client_id || r.from !== "client")
             fail(403, "Invalid message sender.");
+          const issue = newMessageError(r);
+          if (issue) fail(400, issue);
           result.messages.push({ ...r, at: new Date().toISOString() });
         }
       }

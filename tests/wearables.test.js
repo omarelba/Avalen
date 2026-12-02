@@ -115,7 +115,7 @@ test("server: client connects WHOOP and Apple Health; the coach sees only what i
   try {
     const clientId = f.coach.data.clients[0].id;
     const invite = await f.call("/api/invitations", { method: "POST", account: f.coach, body: { clientId } });
-    const client = await f.call("/api/join", { method: "POST", body: { invite: invite.invite, email: "client@test.app", password: "client-password-123" } });
+    const client = await f.call("/api/join", { method: "POST", body: { phone: "+20 100 123 4567", invite: invite.invite, email: "client@test.app", password: "client-password-123" } });
     assert.equal(client.status, 200);
 
     const status = await f.call("/api/wearables/status", { account: client });
@@ -228,7 +228,7 @@ test("server: Google Health connects with offline access, handles an unlinked ac
   try {
     const clientId = f.coach.data.clients[0].id;
     const invite = await f.call("/api/invitations", { method: "POST", account: f.coach, body: { clientId } });
-    const client = await f.call("/api/join", { method: "POST", body: { invite: invite.invite, email: "client@test.app", password: "client-password-123" } });
+    const client = await f.call("/api/join", { method: "POST", body: { phone: "+20 100 123 4567", invite: invite.invite, email: "client@test.app", password: "client-password-123" } });
     const begin = async () => new URL((await f.call("/api/wearables/google/connect", { method: "POST", account: client, body: {} })).url);
     const auth = await begin();
     assert.equal(auth.origin + auth.pathname, "https://accounts.google.com/o/oauth2/v2/auth");

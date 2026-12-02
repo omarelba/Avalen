@@ -1,5 +1,5 @@
 import { VoiceRecording,AudioPlayer } from './ecosystem/recording.jsx';
-import { checkinSummary } from './ecosystem/checkin-service.js';
+import { checkinSummary, checkinHighlights } from './ecosystem/checkin-service.js';
 import { zonedDay, clientTimezone } from './ecosystem/time.js';
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, CalendarDays, Check, Plus, Settings, Trash2, Upload } from 'lucide-react';
@@ -9,9 +9,11 @@ import { Button, Empty, Field, LineChart, Media, Modal, Notice, SectionHead, Tab
 import { useEditDraft, EditSaveBar } from './edit-draft.jsx';
 import { answerFor, hasAnswer, checkinPlanFor, checkinSchedule, checkinPlanError, checkinError, schemaFor, saveCheckin, checkinTrend, trendFields } from './checkin-model.js';
 
-import { t } from './i18n.js';
+import { t, formatDate } from './i18n.js';
 import { lightHaptic, successHaptic, tickHaptic } from './haptics.js';
 import { WheelPicker } from './WheelPicker.jsx';
+import { RulerPicker } from './RulerPicker.jsx';
+import { LivingPdfButton } from './CheckinPdf.jsx';
 function CheckinSettings({ client, onClose }) {
   const { update, notify, data } = useApp();
   const editor = useEditDraft(`checkin-plan.${client.id}`, checkinPlanFor(client));
@@ -19,6 +21,7 @@ function CheckinSettings({ client, onClose }) {
   const [error, setError] = useState('');
   const change = (id,patch) => editor.setValue(p=>({...p,fields:p.fields.map(f=>f.id===id?{...f,...patch}:f)}));
   const next = checkinSchedule({...client,checkinPlan:plan},data.checkins);
+  const cadence = plan.scheduleMode==='weekly' && Number(plan.intervalDays)===7 ? 'weekly' : plan.scheduleMode==='weekly' && Number(plan.intervalDays)===14 ? 'biweekly' : 'custom';
   async function submit(e) {
     e.preventDefault(); const issue=checkinPlanError(plan); if(issue){setError(issue);return;}
     const saved={...structuredClone(plan),intervalDays:Number(plan.intervalDays)};
@@ -29,9 +32,10 @@ function CheckinSettings({ client, onClose }) {
   return <Modal title={t('{value}’s check-in settings', { value: client.name.split(' ')[0] })} onClose={onClose} wide className="checkin-settings">
     <form onSubmit={submit}>
       <p className="muted">{t('Choose what this client reports and how often. Past check-ins keep their original questions and answers.')}</p>
-      <div className="form-grid"><Field label={t('Repeat every (days)')} type="number" required min="1" max="365" step="1" value={plan.intervalDays} onChange={e=>editor.setValue(p=>({...p,intervalDays:e.target.value,scheduleMode:Number(e.target.value)===7?p.scheduleMode:'rolling'}))}/><Field label={t('First check-in date')} type="date" required value={plan.startDate} onChange={e=>editor.setValue(p=>({...p,startDate:e.target.value}))}/></div>
+      <div className="checkin-cadence" role="radiogroup" aria-label={t('Check-in cadence')}>{[['weekly','Weekly'],['biweekly','Every 2 weeks'],['custom','Custom']].map(([id,label])=><button type="button" role="radio" key={id} aria-checked={cadence===id} onClick={()=>editor.setValue(p=>id==='custom'?{...p,scheduleMode:'rolling'}:{...p,scheduleMode:'weekly',intervalDays:id==='weekly'?7:14,preferredWeekday:p.preferredWeekday ?? 5})}>{t(label)}</button>)}</div>
+      <div className="form-grid"><Field label={t('Repeat every (days)')} type="number" required min="1" max="365" step="1" value={plan.intervalDays} onChange={e=>editor.setValue(p=>({...p,intervalDays:e.target.value,scheduleMode:[7,14].includes(Number(e.target.value))?p.scheduleMode:'rolling'}))}/><Field label={t('First check-in date')} type="date" required value={plan.startDate} onChange={e=>editor.setValue(p=>({...p,startDate:e.target.value}))}/></div>
       {Number.isInteger(Number(plan.intervalDays)) && Number(plan.intervalDays)>0 && <div className="checkin-next-preview"><CalendarDays size={18}/><span>{t('Next check-in:')} <b>{shortDate(next.dueDate)}</b> {t('· then every')} {plan.intervalDays} {t('days')} {plan.scheduleMode==='weekly'?t('on the chosen weekday.'):t('after a submission.')}</span></div>}
-      {Number(plan.intervalDays)===7 && <div className="form-grid"><Field label={t('Weekly scheduling')}><select value={plan.scheduleMode || 'rolling'} onChange={e=>editor.setValue(p=>({...p,scheduleMode:e.target.value,preferredWeekday:p.preferredWeekday ?? 1}))}><option value="rolling">{t('Every 7 days after submission')}</option><option value="weekly">{t('Fixed weekly day')}</option></select></Field>{plan.scheduleMode==='weekly'&&<Field label={t('Preferred check-in day')}><select value={plan.preferredWeekday ?? 1} onChange={e=>editor.setValue(p=>({...p,preferredWeekday:Number(e.target.value)}))}>{['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'].map((d,i)=><option key={d} value={i}>{d}</option>)}</select></Field>}</div>}<div className="form-grid"><Field label={t('Client timezone')} value={plan.timezone || ''} placeholder={clientTimezone({ ...client, checkinPlan: null })} onChange={e=>editor.setValue(p=>({...p,timezone:e.target.value}))}/><Field label={t('Local reminder time')} type="time" value={plan.reminderTime || '18:00'} onChange={e=>editor.setValue(p=>({...p,reminderTime:e.target.value}))}/></div><label className="checkbox-row"><input type="checkbox" checked={plan.reminders!==false} onChange={e=>editor.setValue(p=>({...p,reminders:e.target.checked}))}/>{t('In-app reminders when due')}</label><p className="fine-print muted">{t('For weekly check-ins, choose the preferred weekday using the first check-in date. Every {intervalDays} days remains your cadence. External push and email need a delivery service.', { intervalDays: plan.intervalDays })}</p><SectionHead title={t('What to include')}/>
+      {[7,14].includes(Number(plan.intervalDays)) && <div className="form-grid"><Field label={t('Weekly scheduling')}><select value={plan.scheduleMode || 'rolling'} onChange={e=>editor.setValue(p=>({...p,scheduleMode:e.target.value,preferredWeekday:p.preferredWeekday ?? 1}))}><option value="rolling">{Number(plan.intervalDays)===14?t('Every 14 days after submission'):t('Every 7 days after submission')}</option><option value="weekly">{t('Fixed weekly day')}</option></select></Field>{plan.scheduleMode==='weekly'&&<Field label={t('Preferred check-in day')}><select value={plan.preferredWeekday ?? 1} onChange={e=>editor.setValue(p=>({...p,preferredWeekday:Number(e.target.value)}))}>{['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'].map((d,i)=><option key={d} value={i}>{d}</option>)}</select></Field>}</div>}<div className="form-grid"><Field label={t('Client timezone')} value={plan.timezone || ''} placeholder={clientTimezone({ ...client, checkinPlan: null })} onChange={e=>editor.setValue(p=>({...p,timezone:e.target.value}))}/><Field label={t('Local reminder time')} type="time" value={plan.reminderTime || '18:00'} onChange={e=>editor.setValue(p=>({...p,reminderTime:e.target.value}))}/></div><label className="checkbox-row"><input type="checkbox" checked={plan.reminders!==false} onChange={e=>editor.setValue(p=>({...p,reminders:e.target.checked}))}/>{t('In-app reminders when due')}</label><p className="fine-print muted">{t('For weekly check-ins, choose the preferred weekday using the first check-in date. Every {intervalDays} days remains your cadence. External push and email need a delivery service.', { intervalDays: plan.intervalDays })}</p><SectionHead title={t('What to include')}/>
       <div className="checkin-field-settings">{plan.fields.map(f=><div className={`checkin-field-setting ${f.enabled?'enabled':''}`} key={f.id}>
         <div className="checkin-field-toggle"><label><input type="checkbox" checked={f.enabled} onChange={e=>change(f.id,{enabled:e.target.checked})}/><span>{f.label || t('New question')}<small>{f.type==='number'?t('Number{value}', { value: f.unit?` · ${f.unit}`:'' }):f.type==='rating'?t('Rating · 1–5'):f.type==='photos'?t('Photos'):t('Written answer')}</small></span></label><label className="checkin-required"><input type="checkbox" disabled={!f.enabled} checked={Boolean(f.required)} onChange={e=>change(f.id,{required:e.target.checked})} aria-label={t('Require {value}', { value: f.label || 'new question' })}/>{t('Required')}</label></div>
         {f.enabled && <details open={!f.builtin || undefined}><summary>{t('Edit question')}</summary><Field label={t('Label for {value}', { value: f.label || 'new question' })} required maxLength={100} value={f.label} onChange={e=>change(f.id,{label:e.target.value})}/>{!f.builtin && f.type==='number' && <div className="form-grid"><Field label={t('Unit for {value}', { value: f.label || 'new question' })} maxLength={20} value={f.unit || ''} placeholder={t('e.g. minutes')} onChange={e=>change(f.id,{unit:e.target.value})}/><Field label={t('Minimum for {value}', { value: f.label || 'new question' })} type="number" step="any" required value={f.min} onChange={e=>change(f.id,{min:e.target.value})}/><Field label={t('Maximum for {value}', { value: f.label || 'new question' })} type="number" step="any" required value={f.max} onChange={e=>change(f.id,{max:e.target.value})}/></div>}{!f.builtin && <button type="button" className="text-link red" onClick={()=>editor.setValue(p=>({...p,fields:p.fields.filter(x=>x.id!==f.id)}))}><Trash2 size={14}/>{t('Remove question')}</button>}</details>}
@@ -83,11 +87,13 @@ function CheckinForm({ row, client, onClose, onSent }) {
   useEffect(()=>()=>clearTimeout(advance.current),[]);
   function go(next){ clearTimeout(advance.current); setError(''); setDirection(next>index?1:-1); setIndex(Math.max(0,Math.min(steps.length-1,next))); }
   function proceed(){ if(stepIssue){setError(stepIssue);return;} lightHaptic(); go(index+1); }
-  async function upload(e,field) {
-    const input=e.currentTarget,files=[...input.files || []];if(!files.length || lock.current)return;
-    if(files.length+(form.answers[field.id]?.length || 0)>4){setError(t('Choose up to four progress photos.'));input.value='';return;}
+  // One photo per pose slot (front, side, back) plus one extra; a new photo replaces the slot's old one.
+  async function upload(e,field,pose) {
+    const input=e.currentTarget,file=input.files?.[0];if(!file || lock.current)return;
+    const current=form.answers[field.id] || [];
+    if(current.filter(p=>p.pose!==pose).length>=4){setError(t('Choose up to four progress photos.'));input.value='';return;}
     lock.current=true;setUploading(true);setError('');
-    try{const photos=[];for(const file of files)photos.push(await saveFile(file,{clientId:client.id}));setForm(f=>({...f,answers:{...f.answers,[field.id]:[...(f.answers[field.id] || []),...photos]}}));}catch(e){setError(e.message);}finally{lock.current=false;setUploading(false);input.value='';}
+    try{const saved={...await saveFile(file,{clientId:client.id}),...(pose?{pose}:{})};lightHaptic();setForm(f=>({...f,answers:{...f.answers,[field.id]:[...(f.answers[field.id] || []).filter(p=>!pose || p.pose!==pose),saved]}}));}catch(e){setError(e.message);}finally{lock.current=false;setUploading(false);input.value='';}
   }
   async function send(e) {
     e.preventDefault();if(!last){proceed();return;}if(lock.current || submitted.current)return;if(voiceBusy){setError(t('Finish saving your recording before sending.'));return;}
@@ -96,7 +102,11 @@ function CheckinForm({ row, client, onClose, onSent }) {
     try{await runAction('checkin.submit',client.id,{...form,transcript:form.audio?.transcript ?? form.transcript});editor.clear(row);successHaptic();onSent?.();onClose();}catch(e){submitted.current=false;setError(e.message);}finally{setUploading(false);}
   }
   const f=step.field, value=f?(form.answers[f.id] ?? ''):'';
-  const previous=f && data.checkins.filter(r=>r.clientId===client.id && r.date<form.date).sort((a,b)=>b.date.localeCompare(a.date)).map(r=>answerFor(r,f)).find(hasAnswer);
+  // The last reading: from earlier check-ins, or for body measurements also the newest logged
+  // measurement when that is more recent (so the weigh-in starts at the latest known weight).
+  const priorRow=f && data.checkins.filter(r=>r.clientId===client.id && r.date<form.date && hasAnswer(answerFor(r,f))).sort((a,b)=>b.date.localeCompare(a.date))[0];
+  const priorLog=f?.measurementKey && data.measurements.filter(m=>m.clientId===client.id && m.date<form.date && hasAnswer(m[f.measurementKey])).sort((a,b)=>b.date.localeCompare(a.date))[0];
+  const previous=priorLog && (!priorRow || priorLog.date>priorRow.date) ? priorLog[f.measurementKey] : priorRow ? answerFor(priorRow,f) : undefined;
   const label=f?`${t(f.label)}${f.unit?` (${t(f.unit)})`:''}`:'';
   return <Modal title={t('Your check-in')} className="checkin-form checkin-flow" canClose={!uploading && !voiceBusy} onClose={onClose}>
     <form onSubmit={send}><fieldset className="checkin-answers" aria-label={t('Check-in answers')} disabled={uploading}>
@@ -112,13 +122,13 @@ function CheckinForm({ row, client, onClose, onSent }) {
         {f ? <>
           <span className="eyebrow">{f.required?t('REQUIRED'):t('OPTIONAL')}</span>
           {f.type==='number'?<NumberStep field={f} label={label} value={value} previous={previous} onChange={v=>{setError('');setAnswer(f.id,v);}}/>
-          :f.type==='rating'?<div className="score-field checkin-rating"><h2 id={`q-${f.id}`}>{t(f.label)}</h2><p className="muted">{['Hunger','Stress'].includes(f.legacyKey)?t('1 = low · 5 = high'):t('1 = low / difficult · 5 = high / great')}</p><div role="group" aria-labelledby={`q-${f.id}`}>{[1,2,3,4,5].map(n=><button type="button" key={n} aria-label={`${t(f.label)}: ${n}`} aria-pressed={Number(value)===n} onClick={()=>{const next=Number(value)===n?'':n;setAnswer(f.id,next);tickHaptic();setError('');if(next!=='' && !last){clearTimeout(advance.current);advance.current=setTimeout(()=>go(index+1),360);}}}><b>{n}</b></button>)}</div>{hasAnswer(previous) && <small className="checkin-previous">{t('Previous check-in: {previous} {unit}', { previous, unit: f.unit })}</small>}</div>
+          :f.type==='rating'?<RatingStep field={f} value={value} previous={previous} onChange={(next,commit)=>{setAnswer(f.id,next);setError('');if(commit && next!=='' && !last){clearTimeout(advance.current);advance.current=setTimeout(()=>go(index+1),420);}}}/>
           :f.type==='text'?<><h2 className="checkin-question">{t(f.label)}</h2><Field label={t(f.label)}><textarea required={Boolean(f.required)} maxLength={2000} value={value} placeholder={t('Type your answer')} onChange={e=>setAnswer(f.id,e.target.value)}/></Field></>
-          :<><h2 className="checkin-question">{t(f.label)}</h2><label className="upload-zone"><Upload size={20}/><b>{t('Choose photos')}</b><small>{t('Up to 4 photos')}</small><input type="file" accept="image/*" multiple disabled={uploading} aria-label={f.label} onChange={e=>upload(e,f)}/></label><div className="checkin-photos">{(value || []).map(photo=><div key={photo.id}><Media fileId={photo.id} alt={t('Check-in progress photo')}/><button type="button" aria-label={t('Remove {name}', { name: photo.name })} onClick={()=>setAnswer(f.id,value.filter(p=>p.id!==photo.id))}><Trash2 size={15}/></button></div>)}</div></>}
+          :<><h2 className="checkin-question">{t(f.label)}</h2><p className="muted">{t('Same light, same spot as last time. Private to you and your coach.')}</p><PhotoSlots photos={value || []} disabled={uploading} onPick={(e,pose)=>upload(e,f,pose)} onRemove={photo=>setAnswer(f.id,value.filter(p=>p.id!==photo.id))}/></>}
         </> : <div className="checkin-reflection"><span className="eyebrow">{t('LAST STEP')}</span><h2 className="checkin-question">{t('Your update')}</h2>
           <Field label={mergedNote?.required?t('Your update (required)'):t('Your update (optional)')}><textarea required={Boolean(mergedNote?.required)} value={form.updateText || (mergedNote?form.answers.note:'') || ''} maxLength={2000} placeholder={t('How are you feeling? What should your coach know?')} onChange={e=>setForm(f=>({...f,updateText:e.target.value,answers:mergedNote?{...f.answers,note:e.target.value}:f.answers}))}/></Field>
           <details className="checkin-voice-disclosure" open={Boolean(form.audio) || undefined}><summary>{t('Add a voice update')}<span>{t('Optional · up to 60 seconds')}</span></summary><VoiceRecording value={form.audio} onBusyChange={setVoiceBusy} clientId={client.id} onChange={audio=>setForm(f=>({...f,audio}))}/></details>
-          {!photoField && <details className="checkin-voice-disclosure checkin-photo-disclosure" open={extraPhotos.length>0 || undefined}><summary>{t('Add progress photos')}<span>{t('Optional · up to 4 photos')}</span></summary><label className="upload-zone"><Upload size={20}/><b>{t('Choose photos')}</b><small>{t('Private to you and your coach')}</small><input type="file" accept="image/*" multiple disabled={uploading} aria-label={t('Add progress photos')} onChange={e=>upload(e,{id:'photos'})}/></label>{extraPhotos.length>0 && <div className="checkin-photos">{extraPhotos.map(photo=><div key={photo.id}><Media fileId={photo.id} alt={t('Check-in progress photo')}/><button type="button" aria-label={t('Remove {name}', { name: photo.name })} onClick={()=>setAnswer('photos',extraPhotos.filter(p=>p.id!==photo.id))}><Trash2 size={15}/></button></div>)}</div>}</details>}
+          {!photoField && <details className="checkin-voice-disclosure checkin-photo-disclosure" open={extraPhotos.length>0 || undefined}><summary>{t('Add progress photos')}<span>{t('Optional · up to 4 photos')}</span></summary><p className="muted">{t('Same light, same spot as last time. Private to you and your coach.')}</p><PhotoSlots photos={extraPhotos} disabled={uploading} onPick={(e,pose)=>upload(e,{id:'photos'},pose)} onRemove={photo=>setAnswer('photos',extraPhotos.filter(p=>p.id!==photo.id))}/></details>}
           <p className="fine-print muted">{t('Every')} {client.checkinPlan?.intervalDays || 7} {t('days · set by your coach.')}{editor.dirty ? ` ${t('Draft saved on this device')}` : ''}</p>
         </div>}
       </div>
@@ -134,17 +144,66 @@ function CheckinForm({ row, client, onClose, onSent }) {
 // A measurement: the number itself (tap to type) above a scroll wheel with tenths.
 function NumberStep({ field, label, value, previous, onChange }) {
   const min=Number(field.min ?? 0), max=Number(field.max ?? 100000);
-  const wheel=max-min<=1000;
+  const wheel=max-min<=1000, ruler=field.id==='weight';
   const rest=hasAnswer(previous)?Number(previous):NUMBER_REST[field.id] ?? Math.round((min+max)/2);
   return <div className="checkin-number">
     <label className="checkin-number-value"><span className="sr-only">{label}</span><span className="checkin-question" aria-hidden="true">{t(field.label)}</span>
       <span className="checkin-number-entry"><input aria-label={label} type="number" inputMode="decimal" min={min} max={max} step="any" required={Boolean(field.required)} value={value} placeholder={hasAnswer(previous)?String(previous):'—'} onFocus={e=>e.target.select()} onChange={e=>onChange(e.target.value)}/>{field.unit && <em>{t(field.unit)}</em>}</span>
     </label>
-    {wheel && <WheelPicker min={min} max={max} value={value===''?'':Number(value)} center={rest} unit={field.unit ? t(field.unit) : ''} label={t(field.label)} onChange={v=>onChange(String(v))}/>}
+    {hasAnswer(previous) && hasAnswer(value) && Number.isFinite(Number(value)) && <p className={`checkin-delta ${Number(value)<Number(previous)?'is-down':''}`} aria-live="polite">{deltaText(Number(value)-Number(previous), field.unit)}</p>}
+    {ruler ? <RulerPicker bare value={value===''?'':Number(value)} onChange={v=>onChange(String(v))} min={min} max={max} step={0.1} major={10} label={1} rest={rest} unit={t(field.unit)} title={t(field.label)} format={(n,tick)=>tick?String(Math.round(n)):Number(n).toFixed(1)} decimals={1}/>
+    : wheel && <WheelPicker min={min} max={max} value={value===''?'':Number(value)} center={rest} unit={field.unit ? t(field.unit) : ''} label={t(field.label)} onChange={v=>onChange(String(v))}/>}
     <div className="checkin-number-hints">
       {hasAnswer(previous) && <button type="button" className="checkin-same" onClick={()=>{tickHaptic();onChange(String(previous));}}>{t('Same as last time · {previous} {unit}', { previous, unit: field.unit || '' })}</button>}
-      {!hasAnswer(previous) && <small className="muted">{wheel?t('Scroll the wheel or tap the number to type.'):t('Tap the number to type your reading.')}</small>}
+      {!hasAnswer(previous) && <small className="muted">{ruler?t('Slide the ruler or tap the number to type.'):wheel?t('Scroll the wheel or tap the number to type.'):t('Tap the number to type your reading.')}</small>}
     </div>
+  </div>;
+}
+
+const deltaText=(d,unit)=>{const r=Math.round(d*10)/10;return r===0?t('Same as last time'):t('{delta} {unit} since last check-in',{delta:`${r>0?'+':'−'}${Math.abs(r)}`,unit:t(unit||'')});};
+
+// A 1–5 rating as a slider with five detents: drag along it or tap a number. Each detent
+// gives a light tick; letting go on a value moves to the next question.
+function RatingStep({ field, value, previous, onChange }) {
+  const group=useRef(null),dragging=useRef(false),moved=useRef(false);
+  const n=Number(value)||0;
+  const at=e=>{const r=group.current.getBoundingClientRect(),rtl=getComputedStyle(group.current).direction==='rtl';const x=(e.clientX-r.left)/r.width;return Math.max(1,Math.min(5,Math.round((rtl?1-x:x)*4+1)));};
+  const down=e=>{if(e.button)return;dragging.current=true;moved.current=false;};
+  const move=e=>{if(!dragging.current)return;const next=at(e);if(next!==n){moved.current=true;tickHaptic();onChange(next,false);}};
+  const up=()=>{if(dragging.current && moved.current)onChange(n,true);dragging.current=false;};
+  const low=['Hunger','Stress'].includes(field.legacyKey);
+  return <div className="score-field checkin-rating"><h2 id={`q-${field.id}`}>{t(field.label)}</h2>
+    <p className="muted">{low?t('1 = low · 5 = high'):t('1 = low / difficult · 5 = high / great')}</p>
+    <div ref={group} className="detent-slider" role="group" aria-labelledby={`q-${field.id}`} style={{'--fill':n?(n-1)/4:0}} data-set={n?'':undefined}
+      onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={()=>{dragging.current=false;}} onLostPointerCapture={up}>
+      <span className="detent-track" aria-hidden="true"><i/></span>
+      {[1,2,3,4,5].map(k=><button type="button" key={k} className={k<=n?'is-on':''} aria-label={`${t(field.label)}: ${k}`} aria-pressed={n===k}
+        onPointerDown={e=>{e.currentTarget.releasePointerCapture?.(e.pointerId);}}
+        onClick={()=>{if(moved.current){moved.current=false;return;}const next=n===k?'':k;tickHaptic();onChange(next,true);}}><b>{k}</b></button>)}
+    </div>
+    <div className="detent-ends" aria-hidden="true"><span>{t('Low')}</span><span>{low?t('High'):t('Great')}</span></div>
+    {hasAnswer(previous) && <small className="checkin-previous">{t('Previous check-in: {previous} {unit}', { previous: `\u2066${previous} ${field.unit || ''}\u2069`, unit: '' })}</small>}
+  </div>;
+}
+
+// Progress photos in fixed poses so week-to-week comparisons line up. Each empty slot shows a
+// faint guide figure; a filled slot shows the photo with a remove button.
+const POSES=[['front','Front','Add front photo'],['side','Side','Add side photo'],['back','Back','Add back photo']];
+function PoseGuide({ pose }) {
+  return <svg className="pose-guide" viewBox="0 0 60 100" aria-hidden="true">{pose==='side'
+    ? <path d="M31 6a7 7 0 1 1-1 14 7 7 0 0 1 1-14zm-4 18h8c4 0 6 3 6 7l-1 22c0 3-2 4-4 4l-1 37h-5l-1-30-1 30h-5l1-38c-2-1-3-3-3-5l1-20c0-4 2-7 5-7z"/>
+    : <path d="M30 6a7 7 0 1 1 0 14 7 7 0 0 1 0-14zm-9 18h18c4 0 7 3 7 7l2 22c0 2-1 3-3 3s-3-1-3-3l-2-18v60h-6l-2-34h-2l-2 34h-6V35l-2 18c0 2-1 3-3 3s-3-1-3-3l2-22c0-4 3-7 7-7z"/>}</svg>;
+}
+function PhotoSlots({ photos, disabled, onPick, onRemove }) {
+  const extra=photos.filter(p=>!POSES.some(([k])=>k===p.pose));
+  const remove=photo=><button type="button" aria-label={t('Remove {name}', { name: photo.name })} onClick={()=>onRemove(photo)}><Trash2 size={15}/></button>;
+  return <div className="checkin-photos photo-slots">
+    {POSES.map(([pose,name,add])=>{const photo=photos.find(p=>p.pose===pose);return <div key={pose} className={`photo-slot ${photo?'has-photo':''}`}>
+      {photo ? <><Media fileId={photo.id} alt={t('{pose} progress photo', { pose: t(name) })}/>{remove(photo)}</>
+        : <label><PoseGuide pose={pose}/><Plus size={16} aria-hidden="true"/><input type="file" accept="image/*" disabled={disabled} aria-label={t(add)} onChange={e=>onPick(e,pose)}/></label>}
+      <small>{t(name)}</small></div>;})}
+    {extra.map(photo=><div key={photo.id} className="photo-slot has-photo"><Media fileId={photo.id} alt={t('Check-in progress photo')}/>{remove(photo)}<small>{t('Other')}</small></div>)}
+    {photos.length<4 && !extra.length && <div className="photo-slot is-extra"><label><Upload size={18} aria-hidden="true"/><input type="file" accept="image/*" disabled={disabled} aria-label={t('Add another photo')} onChange={e=>onPick(e)}/></label><small>{t('Other')}</small></div>}
   </div>;
 }
 
@@ -155,9 +214,9 @@ function CheckinSent({ onDone }) {
   return <div className="checkin-sent" role="status" aria-live="polite">
     <div className="checkin-sent-card">
       <svg className="summary-mark" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28" pathLength="1"/><path pathLength="1" d="M21 33.5l7.5 7.5L44 25"/></svg>
-      <h2>{t('Check-in sent')}</h2>
+      <h2 ref={ref} tabIndex={-1}>{t('Check-in sent')}</h2>
       <p>{t('Your coach will review it and reply here.')}</p>
-      <Button ref={ref} onClick={onDone}>{t('Done')}</Button>
+      <Button onClick={onDone}>{t('Done')}</Button>
     </div>
   </div>;
 }
@@ -174,12 +233,20 @@ export function Checkins({ clientId, coach=false }) {
     setForm({...today,id:today?.id || uid(),clientId,date:zonedDay(clientTimezone(client)),schema,answers:Object.fromEntries(schema.map(f=>[f.id,today?answerFor(today,f):f.type==='photos'?[]:''])),reviewed:false,response:today?.response || ''});
   }
   return <div className="checkins-workspace">
-    <SectionHead title={coach?t('Check-in review'):t('Your check-ins')} action={coach?<Button secondary small onClick={()=>setSettings(true)}><Settings size={16}/>{t('Check-in settings')}</Button>:<Button small onClick={start}>{today?t('Edit today’s check-in'):t('Start check-in')}<Plus size={15}/></Button>}/>
-    <div className={`checkin-schedule ${schedule.overdue?'overdue':''}`}><CalendarDays size={22}/><span><b>{today?t('Today’s check-in submitted'):schedule.daysUntil===0?t('Check-in due today'):schedule.overdue?t('Check-in {count} days overdue', { count: Math.abs(schedule.daysUntil) }):t('Next check-in · {shortDate}', { shortDate: shortDate(schedule.dueDate) })}</b><small>{t('Every')} {schedule.intervalDays} {schedule.intervalDays===1?'day':'days'} · {plan.fields.filter(f=>f.enabled).length} {t('fields requested')}{today?t(' · next {shortDate}', { shortDate: shortDate(schedule.dueDate) }):''}</small></span></div>
+    <SectionHead title={coach?t('Check-in review'):t('Your check-ins')} action={coach?<Button secondary small onClick={()=>setSettings(true)}><Settings size={16}/>{t('Check-in settings')}</Button>:null}/>
+    {!coach && <section className={`checkin-next ${schedule.due && !today ? 'is-due' : ''} ${schedule.overdue && !today ? 'is-overdue' : ''}`} aria-label={t('Next check-in')}>
+      <span className="eyebrow">{today ? t('SUBMITTED TODAY') : schedule.overdue ? t('OVERDUE') : schedule.due ? t('DUE TODAY') : t('NEXT CHECK-IN')}</span>
+      <h3>{today ? t('Thanks, it’s with {coach}.', { coach: data.coach.name.split(' ')[0] }) : formatDate(new Date(`${schedule.dueDate}T12:00:00`), { weekday: 'long', day: 'numeric', month: 'long' })}</h3>
+      <p className="muted">{today ? t('Next one {date}. You can still correct today’s.', { date: shortDate(schedule.dueDate) }) : schedule.overdue ? t('{count} days overdue · about a minute', { count: Math.abs(schedule.daysUntil) }) : schedule.due ? t('About a minute: weigh-in, how the week felt, optional photos.') : schedule.daysUntil === 1 ? t('Tomorrow · about a minute when it’s time') : t('In {count} days · about a minute when it’s time', { count: schedule.daysUntil })}</p>
+      <small className="checkin-next-cadence">{t('Every {interval} days · set by your coach', { interval: schedule.intervalDays })}</small>
+      <div className="checkin-next-actions"><Button onClick={start}>{today?t('Edit today’s check-in'):t('Start check-in')}<ArrowRight size={16}/></Button><LivingPdfButton client={client}/></div>
+    </section>}
+    {coach && <div className="checkin-coach-tools"><LivingPdfButton client={client}/></div>}
+    {coach && <div className={`checkin-schedule ${schedule.overdue?'overdue':''}`}><CalendarDays size={22}/><span><b>{today?t('Today’s check-in submitted'):schedule.daysUntil===0?t('Check-in due today'):schedule.overdue?t('Check-in {count} days overdue', { count: Math.abs(schedule.daysUntil) }):t('Next check-in · {shortDate}', { shortDate: shortDate(schedule.dueDate) })}</b><small>{t('Every')} {schedule.intervalDays} {schedule.intervalDays===1?'day':'days'} · {plan.fields.filter(f=>f.enabled).length} {t('fields requested')}{today?t(' · next {shortDate}', { shortDate: shortDate(schedule.dueDate) }):''}</small></span></div>}
     <CheckinTrends client={client} rows={rows}/>
     <SectionHead title={t('Check-in history')}/>
     <Field label={t('Check-in status')}><select value={filter} onChange={e=>setFilter(e.target.value)}>{['All','Pending review','Reviewed','Follow-up'].map(f=><option key={f}>{f}</option>)}</select></Field>
-    {rows.filter(r=>filter==='All' || filter==='Pending review'&&!r.reviewed || filter==='Reviewed'&&r.reviewed || filter==='Follow-up'&&r.followUp).map(r=><button className="card checkin-summary" key={r.id} onClick={()=>{setSelectedId(r.id);setResponse(r.response || '');setReviewAudio(r.responseAudio || null);setReviewError('');setFollowUp(Boolean(r.followUp));}}><span className={`status-icon ${r.reviewed?'green':'amber'}`}><Check size={18}/></span><span><b>{shortDate(r.date)}</b><small>{r.reviewed?t('Reviewed by coach'):t('Waiting for review')}{hasAnswer(answerFor(r,{id:'weight'}))?t(' · {answerFor} kg', { answerFor: answerFor(r,{id:'weight'}) }):''}</small></span><ArrowRight size={17}/></button>)}
+    {rows.filter(r=>filter==='All' || filter==='Pending review'&&!r.reviewed || filter==='Reviewed'&&r.reviewed || filter==='Follow-up'&&r.followUp).map(r=><button className="card checkin-summary" key={r.id} onClick={()=>{setSelectedId(r.id);setResponse(r.response || '');setReviewAudio(r.responseAudio || null);setReviewError('');setFollowUp(Boolean(r.followUp));}}><span className={`status-icon ${r.reviewed?'green':'amber'}`}><Check size={18}/></span><CheckinLine client={client} row={r}/><ArrowRight size={17}/></button>)}
     {!rows.length && <Empty title={t('Your first check-in')} detail={t('Your coach’s requested measurements and answers will build a clear history here.')}/>}
     {settings && <CheckinSettings key={client.id} client={client} onClose={()=>setSettings(false)}/>}
     {form && <CheckinForm row={form} client={client} onClose={()=>setForm(null)} onSent={()=>setSent(true)}/>}
@@ -195,6 +262,13 @@ export function Checkins({ clientId, coach=false }) {
 
     </Modal>}
   </div>;
+}
+
+// One line of the check-in timeline: which check-in, review status, weight change, adherence.
+function CheckinLine({ client, row }) {
+  const { data } = useApp();
+  const h = checkinHighlights(data, client, row);
+  return <span className="checkin-line"><b>{t('Week {number} check-in', { number: h.number })} · {shortDate(row.date)}</b><small><span className={`checkin-status ${row.reviewed ? 'is-reviewed' : ''}`}>{row.reviewed ? t('Reviewed') : t('Pending review')}</span>{h.weight != null && <> · {h.weight} kg{h.delta != null && <em className={h.delta < 0 ? 'is-down' : ''}> ({h.delta > 0 ? '+' : ''}{h.delta})</em>}</>}{h.adherence != null && <> · {t('Adherence {value}%', { value: h.adherence })}</>}</small></span>;
 }
 
 export function CheckinBrief({summary}){return <section className="checkin-brief"><small className="eyebrow">{summary.source}</small><p className="fine-print muted">{summary.start} – {summary.end}</p><h4>{t('Client reported')}</h4>{summary.reported.length?<ul>{summary.reported.map((x,i)=><li key={i}>{x}</li>)}</ul>:<p className="muted">{t('No written or numeric answers. Listen to any attached recording.')}</p>}<h4>{t('Recorded activity')}</h4><ul>{summary.measured.map((x,i)=><li key={i}>{x}</li>)}</ul><h4>{t('Suggested review · rule based')}</h4><p>{summary.suggestion}</p><small className="muted">{summary.limitations}</small></section>;}

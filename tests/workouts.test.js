@@ -67,7 +67,7 @@ test("a workout logged in the app is stored under the client's relationship, and
   const f = await fixture();
   try {
     const { code } = await f.call("/api/coach-code", { account: f.coach });
-    const client = await f.call("/api/signup/client", { method: "POST", body: { name: "Maya Chen", email: "maya@test.app", password: "client-password-123", code } });
+    const client = await f.call("/api/signup/client", { method: "POST", body: { phone: "+20 100 123 4567", name: "Maya Chen", email: "maya@test.app", password: "client-password-123", code } });
     await givePlan(f, client.user.clientId);
     const relationship = await f.db.get("SELECT * FROM coaching_relationships WHERE client_id=$1", [client.user.clientId]);
     assert.equal(relationship.status, "active");
@@ -102,7 +102,7 @@ test("removing a client ends the relationship but keeps their workouts; deleting
   const f = await fixture();
   try {
     const { code } = await f.call("/api/coach-code", { account: f.coach });
-    const client = await f.call("/api/signup/client", { method: "POST", body: { name: "Liam Parker", email: "liam@test.app", password: "client-password-123", code } });
+    const client = await f.call("/api/signup/client", { method: "POST", body: { phone: "+20 100 123 4567", name: "Liam Parker", email: "liam@test.app", password: "client-password-123", code } });
     await givePlan(f, client.user.clientId);
     const current = await f.call("/api/workspace", { account: client });
     const data = structuredClone(current.data);

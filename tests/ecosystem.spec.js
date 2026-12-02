@@ -42,7 +42,7 @@ async function clientAccount() {
   const client = await service.call("/api/join", {
     method: "POST",
     body: {
-      invite: invite.invite,
+      phone: "+20 100 123 4567", invite: invite.invite,
       email: "client@test.app",
       password: "client-password-123",
     },
@@ -78,7 +78,7 @@ test("authenticated client text check-in reaches coach review, shared feedback a
     `#/coach/clients?client=${client.clientId}&section=Check-ins`,
   );
   await coachPage
-    .getByRole("button", { name: /Waiting for review/ })
+    .getByRole("button", { name: /Pending review/ })
     .first()
     .click();
   await expect(
@@ -93,7 +93,7 @@ test("authenticated client text check-in reaches coach review, shared feedback a
   ).toBeVisible();
   await page.reload();
   await page
-    .getByRole("button", { name: /Reviewed by coach/ })
+    .getByRole("button", { name: /\bReviewed\b/ })
     .first()
     .click();
   await expect(
@@ -408,7 +408,7 @@ test("voice check-in survives a failed save and can be retried without duplicate
     expect(result.data.checkins[0].audio.type).toBe("audio/wav");
     expect(result.data.checkins[0].transcript).toBe("");
     await page.reload();
-    await page.getByRole("button", { name: /Waiting for review/ }).click();
+    await page.getByRole("button", { name: /Pending review/ }).click();
     await expect(page.locator("audio")).toHaveCount(1);
   } finally {
     rmSync(temporary, { recursive: true, force: true });

@@ -28,7 +28,7 @@ test("removing a client's data keeps an anonymous paused entry and payment recor
 async function withClient(f) {
   const clientId = f.coach.data.clients[0].id;
   const invite = await f.call("/api/invitations", { method: "POST", account: f.coach, body: { clientId } });
-  const client = await f.call("/api/join", { method: "POST", body: { invite: invite.invite, email: "client@test.app", password: "client-password-123" } });
+  const client = await f.call("/api/join", { method: "POST", body: { phone: "+20 100 123 4567", invite: invite.invite, email: "client@test.app", password: "client-password-123" } });
   assert.equal(client.status, 200);
   return { clientId, client };
 }

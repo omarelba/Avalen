@@ -8,7 +8,7 @@ async function revise(page, fn) {
   await page.evaluate(() => window.dispatchEvent(new StorageEvent('storage', {key:'avalen.workspace.v1', newValue:localStorage.getItem('avalen.workspace.v1')})));
 }
 
-test('daily essentials lead directly to habits and check-ins, and planned meals log from home', async ({page}) => {
+test('daily essentials lead directly to habits and check-ins, and the coach meal plan is one tap from home', async ({page}) => {
   await demo(page);
   await page.getByRole('region', {name:'Daily essentials'}).getByRole('button', {name:/Daily habits/}).click();
   await expect(page.getByRole('tab', {name:'Habits', exact:true})).toHaveAttribute('aria-selected', 'true');
@@ -17,15 +17,14 @@ test('daily essentials lead directly to habits and check-ins, and planned meals 
   await expect(page.getByRole('button', {name:'Start check-in', exact:true})).toBeVisible();
   await nav(page, 'Home').click();
   const before = (await state(page)).foodLogs.length;
-  await page.getByRole('button', {name:/Quick log planned/}).click();
-  await expect(page.getByRole('button', {name:'Log meal', exact:true})).toBeInViewport();
-  await page.getByRole('button', {name:'Log meal', exact:true}).click();
-  expect((await state(page)).foodLogs).toHaveLength(before + 1);
-  expect((await state(page)).foodLogs.at(-1).source).toBe('coach-plan');
-  await expect(page.getByRole('heading', {name:/Make it count,/})).toBeVisible();
+  // Home stays calm: the coach's meals open on the Nutrition tab, where they log in one step.
   await page.getByRole('button', {name:'Open coach meal plan'}).click();
   await expect(page.locator('.nutrition-plan-disclosure')).toHaveAttribute('open');
   await expect(page.getByRole('region', {name:'Coach nutrition plan'})).toBeVisible();
+  await page.getByRole('button', {name:/^Log planned/}).first().click();
+  await page.getByRole('button', {name:'Log meal', exact:true}).click();
+  expect((await state(page)).foodLogs).toHaveLength(before + 1);
+  expect((await state(page)).foodLogs.at(-1).source).toBe('coach-plan');
 });
 
 test('unlogged values survive an immediate reload and exercise switching without changing saved sets', async ({page}) => {

@@ -3,10 +3,12 @@ import {useMotionReduced} from './motion.jsx';
 import {connection} from './ecosystem/connection.js';
 import {AudioPlayer} from './ecosystem/recording.jsx';
 import { Checkins } from "./checkins.jsx";
-import { t, locale } from './i18n.js';
+import { t, locale, formatDate } from './i18n.js';
+import { Conversation } from './Chat.jsx';
 export { Checkins } from "./checkins.jsx";
 import { checkinSchedule } from "./checkin-model.js";
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { haptic } from "./haptics.js";
 import {
   ArrowRight,
   Bookmark,
@@ -47,7 +49,7 @@ import {
 } from "./ui.jsx";
 
 export function CoachHome() {
-  const { data, client, subtab, setSubtab, ask } = useApp();
+  const { data, client, subtab, setSubtab, ask, navigate } = useApp();
   const tab = ["Overview", "Feed", "Messages", "Check-in"].includes(subtab)
     ? subtab
     : "Overview";
@@ -59,7 +61,7 @@ export function CoachHome() {
       <Tabs
         items={["Overview", "Feed", "Messages", "Check-in"]}
         value={tab}
-        onChange={setSubtab}
+        onChange={(next) => (next === "Messages" ? navigate("coach", "Messages") : setSubtab(next))}
       />
       {tab === "Overview" ? (
         <>
@@ -70,7 +72,7 @@ export function CoachHome() {
               <h2>{t(data.coach.name)}</h2>
               <p>{t('{brand} coaching', { brand: data.coach.brand })}</p>
             </div>
-            <Button small secondary onClick={() => setSubtab("Messages")}>
+            <Button small secondary onClick={() => navigate("coach", "Messages")}>
               <MessageCircle size={17} />
               {t('Message')}
             </Button>
@@ -130,16 +132,30 @@ export function Feed({ coach = false, limit }) {
     [form, setForm] = useState({ title: "", text: "", image: 0 }),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false), [publishing, setPublishing] = useState(false);
+  const [popped, setPopped] = useState(null), pending = useRef(new Set());
   const uploadLock = useRef(false);
   const actorId = coach ? `coach:${data.coach.id || "workspace"}` : client.id;
   const posts = limit ? data.posts.slice(0, limit) : data.posts;
-  function toggle(id, key) {
-    update((d) => {
-      const post = d.posts.find((p) => p.id === id);
-      post[key] = post[key].includes(actorId)
-        ? post[key].filter((x) => x !== actorId)
-        : [...post[key], actorId];
-    });
+  // Like or save. The heart pops and the phone taps once the change is saved; a repeat
+  // tap while it's saving is ignored.
+  async function toggle(id, key) {
+    const mark = `${id}:${key}`;
+    if (pending.current.has(mark)) return;
+    const adding = !data.posts.find((p) => p.id === id)?.[key].includes(actorId);
+    pending.current.add(mark);
+    try {
+      const result = await update((d) => {
+        const post = d.posts.find((p) => p.id === id);
+        post[key] = post[key].includes(actorId)
+          ? post[key].filter((x) => x !== actorId)
+          : [...post[key], actorId];
+      });
+      if (result?.error || !adding) return;
+      haptic(key === "likes" ? "like" : "select");
+      if (key === "likes") { setPopped(id); setTimeout(() => setPopped((v) => (v === id ? null : v)), 650); }
+    } finally {
+      pending.current.delete(mark);
+    }
   }
   return (
     <>
@@ -184,6 +200,7 @@ export function Feed({ coach = false, limit }) {
             <button
               aria-label={t('Like post')}
               aria-pressed={p.likes.includes(actorId)}
+              className={popped === p.id ? "is-popped" : undefined}
               onClick={() => toggle(p.id, "likes")}
             >
               <Heart
@@ -327,82 +344,7 @@ export function Feed({ coach = false, limit }) {
   );
 }
 
-export function Messages({clientId, coach = false}) {
-  const {data, update, messageContext, setMessageContext} = useApp();
-  const draft = useEditDraft(`message.${connection()?.user?.id || 'device'}.${coach ? 'coach' : 'client'}.${clientId}`, {text:'', file:null});
-  const {text, file} = draft.value;
-  const [error, setError] = useState(''), [uploading, setUploading] = useState(false), [sending, setSending] = useState(false), [newMessages, setNewMessages] = useState(false);
-  const uploadLock = useRef(false), sendLock = useRef(false), thread = useRef(null), composer = useRef(null), nearBottom = useRef(true), previousThread = useRef('');
-  const reduced = useMotionReduced();
-  const ownRole = coach ? 'coach' : 'client';
-  const person = coach ? data.clients.find(client => client.id === clientId)?.name : data.coach.name;
-  const messages = data.messages.filter(message => message.clientId === clientId).sort((a, b) => a.at.localeCompare(b.at));
-  const setText = value => draft.setValue(previous => ({...previous, text:value}));
-  const setFile = value => draft.setValue(previous => ({...previous, file:value}));
-  useEffect(() => {
-    if (messages.some(message => message.from !== ownRole && !message.read))
-      update(workspace => workspace.messages.filter(message => message.clientId === clientId && message.from !== ownRole).forEach(message => {message.read = true;}));
-  }, [clientId, coach, messages.length]);
-  useEffect(() => {
-    if (messageContext && (!messageContext.clientId || messageContext.clientId === clientId) && messageContext.text)
-      draft.setValue(previous => ({...previous, text:previous.text || messageContext.text}));
-  }, [messageContext]);
-  useLayoutEffect(() => {
-    const element = composer.current;
-    if (element) {element.style.height = 'auto'; element.style.height = `${Math.min(120, element.scrollHeight)}px`;}
-  }, [text]);
-  function latest(instant = false) {
-    thread.current?.scrollTo({top:thread.current.scrollHeight, behavior:instant || reduced ? 'instant' : 'smooth'});
-    nearBottom.current = true; setNewMessages(false);
-  }
-  useLayoutEffect(() => {
-    const key = `${clientId}:${ownRole}`;
-    const initial = previousThread.current !== key;
-    if (initial || nearBottom.current || messages.at(-1)?.from === ownRole) latest(initial);
-    else setNewMessages(true);
-    previousThread.current = key;
-  }, [clientId, coach, messages.length]);
-  async function send(event) {
-    event.preventDefault();
-    if (uploadLock.current || sendLock.current || (!text.trim() && !file)) return;
-    sendLock.current = true; setSending(true); setError('');
-    const message = {id:uid(), clientId, from:ownRole, text:text.trim(), file, context:!messageContext?.clientId || messageContext.clientId === clientId ? messageContext?.title || '' : '', at:new Date().toISOString(), read:false};
-    try {
-      const result = await update(workspace => workspace.messages.push(message));
-      if (result?.error) throw new Error(result.error);
-      draft.clear(); setMessageContext(null); latest(); composer.current?.focus();
-    } catch (issue) {setError(issue.message || t('Your message was not sent. Your draft is still here.'));}
-    finally {sendLock.current = false; setSending(false);}
-  }
-  return <section className="card messages refined-messages" aria-label={t('Conversation with {person}', { person })}>
-    <div className="conversation-heading"><Avatar name={person || 'Coach'}/><span><h2>{person}</h2><small>{coach ? t('Client conversation') : t('Your coach')}</small></span><span className="conversation-privacy">{t('Private')}</span></div>
-    <div ref={thread} className="message-thread" role="log" aria-label={t('Conversation history')} aria-relevant="additions" onScroll={() => {const element = thread.current; nearBottom.current = element.scrollHeight - element.scrollTop - element.clientHeight < 60; if (nearBottom.current) setNewMessages(false);}} onLoadCapture={() => {if (nearBottom.current) latest(true);}}>
-      {messages.map((message, index) => <React.Fragment key={message.id}>
-        {(!index || dayKey(new Date(messages[index - 1].at)) !== dayKey(new Date(message.at))) && <div className="message-date"><span>{dayKey(new Date(message.at)) === dayKey() ? t('Today') : new Date(message.at).toLocaleDateString(locale(), {month:'short', day:'numeric'})}</span></div>}
-        <div className={`message ${message.from === ownRole ? 'mine' : ''}`}>
-          {message.context && <blockquote>{message.context}</blockquote>}
-          {message.text && <p>{message.text}</p>}<AudioPlayer file={message.audio}/>
-          {message.file && <Media fileId={message.file.id} type={message.file.type} alt={message.file.name}/>}
-          <small><time dateTime={message.at}>{new Date(message.at).toLocaleTimeString(locale(), {hour:'numeric', minute:'2-digit'})}</time>{message.from === ownRole && (message.read ? <CheckCheck size={12} aria-label={t('Read')}/> : <Check size={12} aria-label={t('Saved')}/>)}</small>
-        </div>
-      </React.Fragment>)}
-      {!messages.length && <Empty icon={MessageCircle} title={t('Start the conversation')} detail={t('Questions, small wins, or a technique check—send it here.')}/>}
-    </div>
-    {newMessages && <button className="message-jump" onClick={() => latest()}><ArrowDown size={15}/>{t('Jump to latest')}</button>}
-    {coach && <details className="saved-replies"><summary>{t('Saved replies')}<ChevronRight size={14}/></summary><Field label={t('Quick reply')}><select defaultValue="" onChange={event => {setText(event.target.value); event.target.value = ''; composer.current?.focus();}}><option value="" disabled>{t('Choose a saved reply')}</option>{data.savedReplies.map(reply => <option key={reply}>{reply}</option>)}</select></Field></details>}
-    {messageContext?.title && (!messageContext.clientId || messageContext.clientId === clientId) && <Notice>{t('About:')} {t(messageContext.title)} <button className="text-link" onClick={() => setMessageContext(null)}>{t('Remove')}</button></Notice>}
-    {file && <div className="message-attachment"><Paperclip size={16}/><span>{t(file.name)}</span><IconButton label={t('Remove attachment')} disabled={sending} onClick={() => setFile(null)}><X size={17}/></IconButton></div>}
-    <form className="message-compose" onSubmit={send} aria-busy={sending}>
-      <label className="icon-btn upload-inline" aria-label={t('Attach photo, video or audio')}><Paperclip size={19}/><input type="file" disabled={uploading || sending} accept="image/*,video/*,audio/*" onChange={async event => {
-        const input = event.currentTarget, selected = input.files?.[0]; if (!selected || uploadLock.current) return;
-        uploadLock.current = true; setUploading(true); setError('');
-        try {setFile(await saveFile(selected, {types:['image/', 'video/', 'audio/'], maxMB:30, clientId}));}
-        catch (issue) {setError(issue.message);} finally {uploadLock.current = false; setUploading(false); input.value = '';}
-      }}/></label>
-      <textarea ref={composer} aria-label={t('Message')} rows={1} value={text} maxLength={4000} disabled={sending} placeholder={t('Write a message…')} onChange={event => setText(event.target.value)} onKeyDown={event => {if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) send(event);}}/>
-      <IconButton label={sending ? t('Sending message') : t('Send message')} type="submit" disabled={uploading || sending || (!text.trim() && !file)}><Send size={19}/></IconButton>
-    </form>
-    <div className="message-status" role="status">{uploading ? t('Saving attachment…') : sending ? t('Saving message…') : text || file ? t('Draft saved on this device') : connection() ? t('Saved to your private coaching account') : t('Device preview · messages stay on this device')}</div>
-    {(error || draft.error) && <p className="error" role="alert">{error || draft.error}</p>}
-  </section>;
+// The conversation lives in Chat.jsx (bubbles, replies, reactions, voice notes).
+export function Messages({ clientId, coach = false }) {
+  return <Conversation clientId={clientId} coach={coach} />;
 }

@@ -15,7 +15,7 @@ async function save(f, account, edit) {
 }
 async function newClient(f) {
   const { code } = await f.call("/api/coach-code", { account: f.coach });
-  return f.call("/api/signup/client", { method: "POST", body: { name: "Maya Chen", email: "maya@test.app", password: "client-password-123", code } });
+  return f.call("/api/signup/client", { method: "POST", body: { phone: "+20 100 123 4567", name: "Maya Chen", email: "maya@test.app", password: "client-password-123", code } });
 }
 const workout = (id, name) => ({ id, name, cover: 0, minutes: 45, exercises: [{ id: `${id}-x`, name: "Back squat", sets: 3, reps: 8, weight: 60, rest: 90, rpe: 8, rir: 2 }] });
 const day = (kcal) => ({ kcal, p: 160, c: Math.round((kcal - 160 * 4 - 70 * 9) / 4), f: 70, meals: [] });

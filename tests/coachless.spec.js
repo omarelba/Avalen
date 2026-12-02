@@ -24,7 +24,7 @@ test("a client ends coaching, keeps their history, downloads it and joins a new 
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   const { code } = await service.call("/api/coach-code", { account: service.coach });
-  const client = await service.call("/api/signup/client", { method: "POST", body: { name: "Maya Chen", email: "maya@test.app", password: "client-password-123", code } });
+  const client = await service.call("/api/signup/client", { method: "POST", body: { phone: "+20 100 123 4567", name: "Maya Chen", email: "maya@test.app", password: "client-password-123", code } });
   const seen = await service.call("/api/workspace", { account: client });
   const next = structuredClone(seen.data);
   next.foodLogs.push({ id: "koshary", clientId: client.user.clientId, date: new Date().toISOString().slice(0, 10), name: "Koshary", meal: "Lunch", kcal: 700, p: 20, c: 120, f: 15 });
@@ -43,7 +43,7 @@ test("a client ends coaching, keeps their history, downloads it and joins a new 
   await page.getByRole("button", { name: /^Download your history/ }).click();
   expect((await saved).suggestedFilename()).toBe("avalen-my-history.json");
 
-  const second = await service.call("/api/signup/coach", { method: "POST", body: { name: "Second Coach", email: "second@test.app", password: "strong-password-456" } });
+  const second = await service.call("/api/signup/coach", { method: "POST", body: { phone: "+20 100 123 4567", name: "Second Coach", email: "second@test.app", password: "strong-password-456" } });
   const { code: secondCode } = await service.call("/api/coach-code", { account: second });
   await page.getByLabel("Coach code", { exact: true }).fill(secondCode);
   await page.getByRole("button", { name: "Join coach", exact: true }).click();

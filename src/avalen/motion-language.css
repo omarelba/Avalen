@@ -1,0 +1,66 @@
+/* Phase 5 — Avalen's motion language.
+   One spring for things that move into place, one settle curve for things that fade or
+   resize, and short press feedback. Everything here stops under the system Reduce Motion
+   setting and Avalen's own Reduce motion toggle. */
+:root {
+  --ease-spring: cubic-bezier(.16,1.08,.32,1);
+  --motion-sheet: 420ms;
+  --motion-pop: 520ms;
+}
+@supports (animation-timing-function: linear(0, 1)) {
+  :root { --ease-spring: linear(0, 0.06 2.5%, 0.24 6%, 0.5 11%, 0.76 17%, 0.92 23%, 1.01 30%, 1.03 36%, 1.02 45%, 1.005 60%, 1); }
+}
+
+/* Sheets: on a phone the sheet rises on the spring and the page behind eases back. The
+   floating Intelligence button, the header and the bottom nav are not part of the page
+   content, so they stay exactly where they are. */
+@media (max-width: 760px) and (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion="reduced"]) .modal[open]:not([data-closing]) { animation-timing-function: var(--ease-spring); animation-duration: var(--motion-sheet); }
+  :root:not([data-motion="reduced"]) #main-content {
+    transform-origin: 50% var(--sheet-origin-y, 50vh);
+    transition: transform var(--motion-sheet) var(--ease-spring), filter var(--motion-sheet) ease;
+  }
+  :root[data-sheet="open"]:not([data-motion="reduced"]) #main-content:not(:has(.chat-screen, .workout-modal, .checkin-sent, .confetti-burst, .saved-motion)) {
+    transform: scale(.955);
+    filter: brightness(.86);
+  }
+}
+
+/* Feed: the heart pops when a like is saved. */
+.feed-actions button svg { transition: transform var(--motion-state, 180ms) var(--ease-spring); }
+.feed-actions button.is-popped svg { animation: heart-pop var(--motion-pop) var(--ease-spring); color: var(--accent-name); }
+@keyframes heart-pop {
+  0% { transform: scale(1); }
+  30% { transform: scale(1.32); }
+  55% { transform: scale(.92); }
+  100% { transform: scale(1); }
+}
+.feed-actions button:active svg { transform: scale(.9); }
+
+:root[data-motion="reduced"] .feed-actions button.is-popped svg,
+:root[data-motion="reduced"] #main-content { animation: none !important; transition: none !important; transform: none !important; filter: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  .feed-actions button.is-popped svg { animation: none; }
+  #main-content { transition: none; transform: none !important; filter: none !important; }
+}
+
+/* Logger: a new best weight gets a small gold mark beside "Set saved". */
+.logger-best { display: inline-block; margin-inline-start: 8px; padding: 1px 8px; border: 1px solid var(--accent-name); border-radius: 999px; color: var(--accent-name); font-weight: 600; font-variant-numeric: tabular-nums; animation: best-in var(--motion-pop) var(--ease-spring) both; }
+@keyframes best-in { from { opacity: 0; transform: scale(.85); } to { opacity: 1; transform: none; } }
+:root[data-motion="reduced"] .logger-best { animation: none; }
+@media (prefers-reduced-motion: reduce) { .logger-best { animation: none; } }
+
+/* Loading a screen: an editorial skeleton in the shape of a page, not a spinner. It
+   appears only if loading takes longer than a moment (the route loader's delay). */
+.route-loader.route-skeleton { display: grid; place-items: stretch; align-content: start; gap: 14px; min-height: 52dvh; padding-top: 18px; }
+.route-skeleton i { display: block; border-radius: 6px; background: var(--surface-raised, rgba(127,127,127,.12)); position: relative; overflow: hidden; }
+.route-skeleton i::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, var(--accent-soft, rgba(127,127,127,.12)), transparent); transform: translateX(-100%); animation: sk-sweep 1.4s ease-in-out infinite; }
+[dir="rtl"] .route-skeleton i::after { animation-direction: reverse; }
+.route-skeleton .sk-eyebrow { width: 32%; height: 10px; }
+.route-skeleton .sk-title { width: 72%; height: 34px; }
+.route-skeleton .sk-block { height: 180px; margin-top: 8px; }
+.route-skeleton .sk-row { height: 56px; }
+@keyframes sk-sweep { to { transform: translateX(100%); } }
+:root[data-motion="reduced"] .route-skeleton i::after { animation: none; opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .route-skeleton i::after { animation: none; opacity: 0; } }
+.checkin-sent-card h2:focus { outline: none; }

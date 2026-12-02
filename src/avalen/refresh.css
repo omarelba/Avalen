@@ -423,3 +423,60 @@ input, textarea, [contenteditable]:not([contenteditable="false"]),
   .modal.checkin-flow .checkin-number-entry input { font-size: 46px; }
   .checkin-step { min-height: 0; }
 }
+
+/* =====================================================================
+   Home: a calm daily command centre. Glanceable summaries that open
+   their full screens; nothing from Train or Nutrition is duplicated.
+   ===================================================================== */
+.home-nutrition-glance { margin: 0 0 18px; border: 1px solid var(--line); border-radius: var(--radius-card, 4px); background: var(--card); box-shadow: var(--card-shadow, none); }
+.home-nutrition-glance .glance-open { position: relative; display: grid; gap: 10px; width: 100%; padding: 16px 44px 14px 16px; text-align: start; background: none; border: 0; color: var(--text); }
+.home-nutrition-glance .glance-figure { display: flex; align-items: baseline; gap: 8px; }
+.home-nutrition-glance .glance-figure b { font-size: 32px; font-weight: 600; letter-spacing: -.03em; line-height: 1; font-variant-numeric: tabular-nums; }
+.home-nutrition-glance .glance-figure small { font-size: 13px; color: var(--muted); }
+.home-nutrition-glance .glance-macros { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.home-nutrition-glance .glance-macros > span { display: grid; gap: 6px; min-width: 0; }
+.home-nutrition-glance .glance-macros i { position: relative; display: block; height: 4px; border-radius: 2px; overflow: hidden; background: color-mix(in srgb, var(--text) 12%, transparent); }
+.home-nutrition-glance .glance-macros i::after { content: ""; position: absolute; inset: 0; background: var(--macro); transform-origin: left center; transform: scaleX(var(--fill)); transition: transform 600ms var(--ease-precise, ease); }
+:root[lang="ar"] .home-nutrition-glance .glance-macros i::after { transform-origin: right center; }
+.home-nutrition-glance .glance-macros small { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.home-nutrition-glance .glance-chevron { position: absolute; top: 16px; inset-inline-end: 14px; color: var(--muted); }
+:root[lang="ar"] .home-nutrition-glance .glance-chevron { transform: scaleX(-1); }
+.home-nutrition-glance .glance-actions { display: flex; align-items: center; gap: 8px; padding: 0 16px 16px; }
+.home-nutrition-glance .glance-log, .home-nutrition-glance .glance-plan { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: none; color: var(--text); font-size: 13px; font-weight: 500; }
+.home-nutrition-glance .glance-log { background: var(--text); color: var(--bg); border-color: transparent; }
+.home-nutrition-glance .glance-icon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); background: none; color: var(--text); }
+.home-nutrition-glance .glance-plan { margin-inline-start: auto; color: var(--muted); }
+.home-nutrition-glance button:active { transform: scale(.975); }
+
+.recovery-glance { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 72px; margin: 0 0 18px; padding: 14px 14px 14px 16px; text-align: start; border: 1px solid var(--line); border-radius: var(--radius-card, 4px); background: var(--card); color: var(--text); box-shadow: var(--card-shadow, none); }
+.recovery-glance:active { transform: scale(.985); }
+.recovery-glance-dots { display: grid; grid-template-columns: repeat(4, 8px); gap: 4px; flex: none; }
+.recovery-glance-dots i { width: 8px; height: 8px; border-radius: 50%; background: color-mix(in srgb, var(--text) 18%, transparent); }
+.recovery-glance-dots i.is-ready { background: #57dc9a; }
+.recovery-glance-dots i.is-recovering { background: #f4c44e; }
+.recovery-glance-dots i.is-hot { background: #ff5b4d; }
+:root[data-theme='light'] .recovery-glance-dots i.is-ready { background: #23a464; }
+:root[data-theme='light'] .recovery-glance-dots i.is-recovering { background: #d29b17; }
+:root[data-theme='light'] .recovery-glance-dots i.is-hot { background: #df4336; }
+.recovery-glance-copy { display: grid; gap: 3px; flex: 1; min-width: 0; }
+.recovery-glance-copy b { font-size: 15px; font-weight: 600; }
+.recovery-glance-copy small { font-size: 12px; color: var(--muted); }
+.recovery-glance > svg { color: var(--muted); flex: none; }
+:root[lang="ar"] .recovery-glance > svg { transform: scaleX(-1); }
+.recovery-sheet .recovery-card { margin-bottom: 8px; }
+.recovery-sheet-more { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; }
+
+.essential-upcoming.is-single { grid-template-columns: minmax(0, 1fr); }
+.essential-upcoming.is-single .editorial-session:nth-child(even) { margin-top: 0; }
+.home-full-plan { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin-top: 4px; }
+
+/* ---- Empty trends: a ghost of what will appear, one sentence, one action ---- */
+.empty-trend { display: grid; justify-items: center; gap: 8px; padding: 22px 16px 20px; text-align: center; }
+.empty-trend-ghost { width: 100%; max-width: 280px; height: 56px; margin-bottom: 6px; overflow: visible; }
+.empty-trend-ghost path { fill: none; stroke: color-mix(in srgb, var(--text) 18%, transparent); stroke-width: 2; stroke-dasharray: 4 6; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.empty-trend b { font-size: 16px; font-weight: 600; }
+.empty-trend p { margin: 0; max-width: 32ch; font-size: 13px; line-height: 1.5; color: var(--muted); }
+.empty-trend .primary { margin-top: 8px; width: auto; }
+.progress-snapshot b.is-empty { font-size: 17px; font-weight: 600; letter-spacing: -.01em; color: var(--text); }
+.home-nutrition-glance .glance-note { font-size: 12px; color: var(--amber); }
+.home-nutrition-glance .glance-hint { font-size: 12px; line-height: 1.45; color: var(--muted); }

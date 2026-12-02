@@ -8,7 +8,7 @@ test('clients persist personal saved sessions without permission to change train
   try {
     const clientId=service.coach.data.clients[0].id;
     const invite=await service.call('/api/invitations',{method:'POST',account:service.coach,body:{clientId}});
-    const client=await service.call('/api/join',{method:'POST',body:{invite:invite.invite,email:'client@test.app',password:'client-password-123'}});
+    const client=await service.call('/api/join',{method:'POST',body:{phone: "+20 100 123 4567", invite:invite.invite,email:'client@test.app',password:'client-password-123'}});
     const saved=structuredClone(client.data),dayId=saved.clients[0].program.days[0].id;
     saved.clients[0].savedSessions=[dayId];
     const result=await service.call('/api/workspace',{method:'PATCH',account:client,body:{revision:client.revision,changes:workspaceChanges(client.data,saved)}});

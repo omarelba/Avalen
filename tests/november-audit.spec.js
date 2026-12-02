@@ -80,7 +80,10 @@ test('live recovery reflects a logged workout for the client and for the coach',
   localStorage.setItem('avalen.workspace.v1',JSON.stringify(d));
  });
  await page.reload();
+ // Home shows a slim summary; it opens the full map in a sheet, with a link to Progress.
  await page.getByRole('button',{name:'Open live recovery',exact:true}).click();
+ await expect(page.getByRole('dialog',{name:'Live recovery'}).locator('.recovery-row',{hasText:'Chest'})).toHaveClass(/is-hot/);
+ await page.getByRole('button',{name:'Open in Progress'}).click();
  await expect(page).toHaveURL(/tab=Recovery/);
  const chest = page.locator('.recovery-row', {hasText:'Chest'});
  await expect(chest).toHaveClass(/is-hot/);
@@ -105,19 +108,32 @@ test('sign-up questions reach the coach, flag health answers and can be reviewed
  await page.getByLabel('Email',{exact:true}).fill('sara@example.test');
  await page.getByLabel('Coach code').fill('00000');
  await page.getByRole('button',{name:'Join my coach'}).click();
- for (const answer of ['1 to 3 years', '4', '60 minutes', 'Full gym']) await page.getByRole('button',{name:answer,exact:true}).click();
- await page.getByRole('button',{name:'Knee',exact:true}).click();
+ // Eight one-question steps: goal, weight, height and age, experience, schedule, place, health, food.
+ await page.getByRole('button',{name:'Build muscle',exact:true}).click();
+ const weight = page.getByRole('slider',{name:'Weight'}); await weight.focus(); await weight.press('ArrowRight');
  await page.getByRole('button',{name:'Continue',exact:true}).click();
- await page.getByRole('button',{name:'Yes',exact:true}).click();
+ await page.getByRole('button',{name:'Prefer not to say',exact:true}).click();
+ await page.getByRole('button',{name:'1–3 years',exact:true}).click();
+ await page.getByRole('radio',{name:'4',exact:true}).click();
+ await page.getByRole('radio',{name:'60 min',exact:true}).click();
+ await page.getByRole('button',{name:'Continue',exact:true}).click();
+ await page.getByRole('button',{name:'Full gym',exact:true}).click();
+ await page.getByRole('button',{name:'Continue',exact:true}).click();
+ await page.getByRole('button',{name:'Knee',exact:true}).click();
+ await page.getByRole('radio',{name:'Yes',exact:true}).click();
  await expect(page.getByRole('status')).toContainText('check with your doctor');
  await page.getByRole('button',{name:'Continue',exact:true}).click();
- await page.getByRole('button',{name:'Continue',exact:true}).click();
+ await page.getByRole('button',{name:'Halal',exact:true}).click();
  await page.getByRole('button',{name:'Send to Alex',exact:true}).click();
  await expect(page.getByRole('heading',{name:'Sent to Alex.',exact:true})).toBeVisible();
  const saved = await state(page), client = saved.clients.find(row => row.id === saved.activeClientId);
  expect(client.intake.flagged).toBe(true);
  expect(client.intake.answers.injuries).toEqual(['Knee']);
- expect(saved.messages.at(-1).text).toContain('My intake is in.');
+ expect(client.intake.answers).toMatchObject({goal:'Build muscle', experience:'1–3 years', days:'4', length:'60 min', place:'Full gym', food:['Halal'], health:'Yes'});
+ expect(client.intake.answers.weightKg).toBeGreaterThan(30);
+ // The coach chat gets a structured intake card (with its PDF), not a wall of text.
+ expect(saved.messages.at(-1)).toMatchObject({kind:'intake', text:'My intake is in.'});
+ await expect(page.locator('.intake-summary-pill')).toContainText('Build muscle');
  await page.getByRole('button',{name:/Let.s go/}).click();
  await expect(page.locator('.intake-prompt')).toHaveCount(0);
  await page.getByLabel('Workspace role').selectOption('coach');
@@ -137,7 +153,7 @@ test('skipping the sign-up questions leaves a way back from Home', async ({page}
  await page.getByRole('button',{name:'Join my coach'}).click();
  await page.getByRole('button',{name:'Skip for now',exact:true}).click();
  await page.locator('.intake-prompt').click();
- await expect(page.getByRole('heading',{name:'How long have you been training?',exact:true})).toBeVisible();
+ await expect(page.getByRole('heading',{name:'What’s your main goal?',exact:true})).toBeVisible();
 });
 
 test('client cards fit beside the sidebar once they have loaded', async ({page}) => {

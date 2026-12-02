@@ -27,7 +27,7 @@ export function checkinSchedule(client,rows,today=zonedDay(clientTimezone(client
   const plan=checkinPlanFor(client,today);
   const last=rows.filter(r=>r.clientId===client.id && r.date<=today).sort((a,b)=>a.date.localeCompare(b.date)).at(-1);
   let first=plan.startDate;
-  if(plan.scheduleMode==='weekly' && Number(plan.intervalDays)===7 && Number.isInteger(Number(plan.preferredWeekday)))first=utcAdd(first,(Number(plan.preferredWeekday)-weekday(first)+7)%7);
+  if(plan.scheduleMode==='weekly' && [7,14].includes(Number(plan.intervalDays)) && Number.isInteger(Number(plan.preferredWeekday)))first=utcAdd(first,(Number(plan.preferredWeekday)-weekday(first)+7)%7);
   const next=last?addDays(plan.scheduleMode==='weekly'?(last.periodDate || last.date):last.date,plan.intervalDays):first;
   const dueDate=next>first?next:first;
   return { dueDate,daysUntil:distance(today,dueDate),due:dueDate<=today,overdue:dueDate<today,intervalDays:Number(plan.intervalDays),last };
@@ -53,7 +53,7 @@ export function checkinError(fields,answers) {
   return '';
 }
 export function checkinPlanError(plan) {
-  if(plan.scheduleMode==='weekly' && (Number(plan.intervalDays)!==7 || !Number.isInteger(Number(plan.preferredWeekday)) || plan.preferredWeekday<0 || plan.preferredWeekday>6))return 'Fixed weekly check-ins require a weekday and a seven-day cadence.';
+  if(plan.scheduleMode==='weekly' && (![7,14].includes(Number(plan.intervalDays)) || !Number.isInteger(Number(plan.preferredWeekday)) || plan.preferredWeekday<0 || plan.preferredWeekday>6))return 'A fixed check-in day needs a weekly or every-two-weeks cadence and a weekday.';
   if(plan.timezone && !validTimezone(plan.timezone))return 'Enter a valid timezone, such as Africa/Cairo.';
   if(plan.reminderTime && !/^([01]\d|2[0-3]):[0-5]\d$/.test(plan.reminderTime))return 'Choose a valid local reminder time.';
   if (!Number.isInteger(Number(plan.intervalDays)) || plan.intervalDays<1 || plan.intervalDays>365) return 'Choose a whole number of days from 1 to 365.';

@@ -37,3 +37,52 @@
 .checkin-answer-field { position:relative; }.checkin-field-required { position:absolute; inset-inline-end:0; top:0; color:var(--macro-calories); font-size:12px; line-height:1.6; }.checkin-answer-field:has(> .checkin-field-required) > .field > span:first-child,.checkin-answer-field:has(> .checkin-field-required) > .score-field > label { padding-inline-end:65px; }
 
 .checkin-trends .chart-point { fill:var(--green); opacity:.75; }
+
+/* Phase 4 — next check-in card */
+.checkin-next { padding:22px 0 24px; border-block:1px solid var(--line); margin:12px 0 24px; }
+.checkin-next .eyebrow { color:var(--muted); }
+.checkin-next.is-due .eyebrow, .checkin-next.is-overdue .eyebrow { color:var(--accent-name); }
+.checkin-next h3 { margin:8px 0 6px; font-size:clamp(24px,6.6vw,30px); line-height:1.12; font-weight:600; letter-spacing:-.01em; }
+.checkin-next p { font-size:14px; line-height:1.6; margin:0; font-variant-numeric:tabular-nums; }
+.checkin-next-actions { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-top:18px; }
+.checkin-next-actions > .primary { min-height:48px; }
+.checkin-coach-tools { display:flex; justify-content:flex-end; margin:4px 0 8px; }
+
+/* Timeline rows */
+.checkin-line { display:block; min-width:0; }
+.checkin-line b { display:block; font-size:15px; font-weight:600; }
+.checkin-line small { display:block; color:var(--muted); font-size:12px; margin-top:4px; font-variant-numeric:tabular-nums; }
+.checkin-line em { font-style:normal; }
+.checkin-line em.is-down { color:var(--macro-protein); }
+.checkin-status { display:inline-block; padding:1px 8px; border:1px solid currentColor; border-radius:999px; color:var(--accent-name); font-size:11px; line-height:18px; }
+.checkin-status.is-reviewed { color:var(--muted); }
+
+/* Weigh-in ruler and change since last time */
+.checkin-number .ruler-picker.is-bare { margin-top:6px; }
+.checkin-delta { margin:6px 0 0; font-size:14px; color:var(--muted); font-variant-numeric:tabular-nums; text-align:center; }
+.checkin-delta.is-down { color:var(--macro-protein); }
+
+/* Rating: a slider with five detents */
+.detent-slider { position:relative; display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); margin-top:26px; touch-action:pan-y; user-select:none; -webkit-user-select:none; }
+.detent-track { position:absolute; inset-inline:10%; top:50%; height:4px; margin-top:-2px; border-radius:2px; background:var(--line); pointer-events:none; }
+.detent-track i { position:absolute; inset-block:0; inset-inline-start:0; width:100%; border-radius:inherit; background:var(--text); transform:scaleX(var(--fill,0)); transform-origin:left; transition:transform 220ms var(--ease-precise,ease); }
+[dir="rtl"] .detent-track i { transform-origin:right; }
+.checkin-rating > div.detent-slider[role="group"] button { position:relative; z-index:1; justify-self:center; width:52px; height:52px; min-height:52px; aspect-ratio:auto; display:grid; place-items:center; border-radius:50%; border:1px solid var(--line); background:var(--card); color:var(--muted); font-size:18px; font-variant-numeric:tabular-nums; }
+.checkin-rating > div.detent-slider[role="group"] button.is-on { border-color:var(--text); color:var(--text); }
+.checkin-rating > div.detent-slider[role="group"] button[aria-pressed="true"] { background:var(--text); color:var(--bg); border-color:transparent; }
+.detent-ends { display:flex; justify-content:space-between; margin-top:10px; padding-inline:4%; color:var(--muted); font-size:12px; }
+@media (prefers-reduced-motion: reduce) { .detent-track i { transition:none; } }
+.reduce-motion .detent-track i { transition:none; }
+
+/* Pose photo slots with a faint guide figure */
+.checkin-photos.photo-slots { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; }
+.checkin-photos.photo-slots > .photo-slot { width:auto; display:grid; gap:6px; }
+.photo-slot > label, .photo-slot > img, .photo-slot .media, .checkin-photos.photo-slots img { position:relative; display:grid; place-items:center; width:100%; aspect-ratio:3/4; height:auto; border-radius:12px; overflow:hidden; }
+.photo-slot > label { border:1px dashed var(--line); background:var(--surface-inset,transparent); cursor:pointer; color:var(--muted); }
+.photo-slot > label:focus-within { outline:2px solid var(--text); outline-offset:2px; }
+.photo-slot > label input { position:absolute; inset:0; opacity:0; cursor:pointer; }
+.photo-slot .pose-guide { position:absolute; inset:14% 22%; width:56%; height:72%; fill:currentColor; opacity:.16; }
+.photo-slot > label > svg.lucide { position:relative; }
+.photo-slot > small { text-align:center; color:var(--muted); font-size:12px; }
+.checkin-photos.photo-slots > .photo-slot > button { bottom:28px; inset-inline-end:4px; min-width:44px; min-height:44px; border-radius:50%; }
+.checkin-next-cadence { display:block; margin-top:8px; color:var(--muted); font-size:12px; font-variant-numeric:tabular-nums; }

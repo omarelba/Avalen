@@ -13,7 +13,7 @@ import { libraryWithCatalogue, planExercise, regionOf } from './exercise-catalog
 import { useEditDraft } from './edit-draft.jsx';
 
 import { t } from './i18n.js';
-import { setLoggedHaptic, successHaptic as exerciseCompleteHaptic, tickHaptic, warningHaptic, workoutFinishedHaptic } from './haptics.js';
+import { haptic, setLoggedHaptic, successHaptic as exerciseCompleteHaptic, tickHaptic, warningHaptic, workoutFinishedHaptic } from './haptics.js';
 import { useHoldRepeat } from './hold-repeat.js';
 // A weight or reps stepper button: tap for one step, hold to repeat.
 function HoldButton({ label, disabled, onStep, children }) {
@@ -62,6 +62,14 @@ function SetEditor({initial, onChange, onSubmit, number, total, previous, editin
 }
 
 const slotsFor = exercise => Array.from({length: exercise.sets}, (_, i) => i + 1);
+// The heaviest completed set of this exercise in the client's earlier workouts.
+function priorBest(data, clientId, ex) {
+  let best = 0;
+  for (const s of data.sessions) if (s.clientId === clientId) for (const set of s.sets || [])
+    if (!set.skipped && (set.exerciseId === ex.id || set.name === ex.name)) best = Math.max(best, Number(set.weight) || 0);
+  return best;
+}
+
 export function Workout({onClose, onFinish}) {
   const {data, client, update, ask} = useApp();
   const draft = data.drafts[client.id];
@@ -159,11 +167,15 @@ export function Workout({onClose, onFinish}) {
       delete pendingInputs.current[ex.id]; clearWorkoutInput(draft.id, ex.id);
       setNow(Date.now()); lastSaved.current = {id: recordId, at: performance.now()};
       setAnnouncement(`Set ${next} ${skipped ? 'skipped' : 'saved'}.`);
-      if (!skipped) setSaved({id: recordId, number: next});
-      navigator.vibrate?.(15);
-      // The last set of an exercise is a small milestone; other sets get a light tap.
+      // Heavier than any earlier workout's set of this exercise: a small celebration.
+      const weight = Number(values.weight), best = priorBest(data, client.id, ex);
+      const record = !skipped && best > 0 && Number.isFinite(weight) && weight > best;
+      if (!skipped) setSaved({id: recordId, number: next, record: record ? weight : null});
+      // A new best gets the record haptic; the last set of an exercise is a small milestone;
+      // other sets get a light tap.
       const finishesExercise = slots.every(n => n === next || logged.some(s => s.set === n));
-      if (!skipped) (finishesExercise ? exerciseCompleteHaptic : setLoggedHaptic)();
+      if (record) haptic('record');
+      else if (!skipped) (finishesExercise ? exerciseCompleteHaptic : setLoggedHaptic)();
     } catch (e) {setError(e.message); lastSaved.current = null;}
     finally {operationLock.current = false; setSavingSet(false);}
   }
@@ -203,7 +215,7 @@ export function Workout({onClose, onFinish}) {
     <div ref={exerciseBody} className="logger-working-area">
       {(!complete || editing) && <SetEditor busy={savingSet || finishing} key={`${ex.id}-${ex.name}-${editing?.id || next}`} initial={initial} justLogged={Boolean(saved) && !editing} pips={pips} ready={ready && !editing} duration={ex.kind === 'Duration'} number={editing?.set || next} total={ex.sets} previous={previous} editing={Boolean(editing)} cancel={() => setEditId(null)} onChange={editing ? undefined : keepInputs} onSubmit={editing ? saveEdit : log}/>}
       {complete && !editing && <div className="logger-complete"><svg className="logger-complete-mark" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28" pathLength="1"/><path pathLength="1" d="M21 33.5l7.5 7.5L44 25"/></svg><span>{t('Exercise complete')}</span><p>{logged.filter(s => !s.skipped).length} {t('of')} {ex.sets} {t('sets logged')}{logged.some(s => s.skipped) ? t(' · {length} skipped', { length: logged.filter(s => s.skipped).length }) : ''}.</p>{nextExercise && <div className="logger-up-next"><small>{t('UP NEXT')}</small><b>{t(nextExercise.name)}</b><span>{nextExercise.sets} × {nextExercise.reps} {nextExercise.kind === 'Duration' ? 'sec' : 'reps'}</span></div>}<Button onClick={() => nextExercise ? chooseExercise(draft.exercises.indexOf(nextExercise)) : setConfirm(true)}>{nextExercise ? t('Next exercise') : t('Review & finish')}<ArrowRight size={18}/></Button></div>}
-      <div className="logger-feedback" role="status">{savingSet ? t('Saving set…') : saved ? <><Check size={14}/>{t('Set')} {saved.number} {t('saved')}{!complete ? t(' · Set {next} is ready', { next }) : ''}</> : null}</div>
+      <div className="logger-feedback" role="status">{savingSet ? t('Saving set…') : saved ? <><Check size={14}/>{t('Set')} {saved.number} {t('saved')}{saved.record ? <span className="logger-best">{t('New best · {weight} kg', { weight: saved.record })}</span> : !complete ? t(' · Set {next} is ready', { next }) : ''}</> : null}</div>
       <span className="sr-only" role="status">{announcement}</span>
       {error && <p className="error" role="alert">{error}</p>}
       {inputWarning && <p className="error" role="alert">{t('These unlogged values couldn’t be saved on this device. Keep this screen open and log the set before leaving.')}</p>}

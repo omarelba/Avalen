@@ -64,3 +64,96 @@
 @keyframes intake-in { from { transform: translateY(100%); } to { transform: none; } }
 @keyframes intake-step { from { opacity: 0; transform: translateX(var(--from)); } to { opacity: 1; transform: none; } }
 @keyframes intake-option { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+/* ---- December 2026: eight crisp steps ---- */
+/* The flow covers the whole screen (so nothing shows through the keyboard), and its bottom
+   padding grows by the keyboard's height, so the sticky Continue sits just above the keys. */
+.intake-flow { padding-bottom: calc(max(20px, env(safe-area-inset-bottom)) + (100dvh - var(--avalen-viewport-height, 100dvh))); }
+.intake-step { padding-top: clamp(18px, 5dvh, 56px); }
+.intake-actions { position: sticky; bottom: 0; display: grid; gap: 6px; margin: 0 -22px; padding: 12px 22px 0; background: linear-gradient(transparent, var(--bg) 18px); }
+.intake-skip-step { justify-self: center; min-height: 40px; color: var(--muted); font-size: 13px; background: none; border: 0; }
+.intake-hint { margin: 14px 0 0; text-align: center; font-size: 13px; color: var(--muted); }
+.intake-field-label { display: block; margin: 18px 0 10px; font-size: 13px; color: var(--muted); }
+.intake-options > button > span { flex: 1; }
+.intake-options.is-grid { grid-template-columns: repeat(var(--columns), minmax(0, 1fr)); gap: 8px; }
+.intake-options.is-grid > button { min-height: 52px; padding: 0 14px; font-size: 15px; }
+.intake-tick { width: 20px; height: 20px; flex: none; }
+.intake-tick path { fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation: intake-draw 160ms var(--ease-precise) forwards; }
+@keyframes intake-draw { to { stroke-dashoffset: 0; } }
+.intake-pills { display: grid; grid-template-columns: repeat(var(--count), minmax(0, 1fr)); gap: 6px; padding: 4px; border: 1px solid var(--line); border-radius: 999px; }
+.intake-pills > button { min-height: 44px; border: 0; border-radius: 999px; background: none; color: var(--muted); font-size: 15px; font-weight: 600; transition: background-color var(--motion-state) ease, color var(--motion-state) ease; }
+.intake-pills > button[aria-checked="true"] { background: var(--text); color: var(--bg); }
+.intake-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.intake-chips > button { min-height: 44px; padding: 0 16px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: var(--text); font-size: 14px; font-weight: 500; transition: background-color var(--motion-state) ease, color var(--motion-state) ease, border-color var(--motion-state) ease; }
+.intake-chips > button[aria-pressed="true"] { background: var(--text); color: var(--bg); border-color: transparent; }
+.intake-chips > button:active, .intake-pills > button:active, .intake-options > button:active { transform: scale(.975); }
+.intake-reveal { animation: intake-reveal var(--motion-panel) var(--ease-precise) both; }
+@keyframes intake-reveal { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+.intake-health { display: grid; gap: 10px; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line); }
+.intake-health > span { font-size: 14px; line-height: 1.45; }
+.intake-health .intake-pills { max-width: 220px; }
+.intake-step textarea.intake-reveal { min-height: 96px; }
+.intake-age { margin-top: 10px; }
+.intake-age-control { display: grid; grid-template-columns: 56px 1fr 56px; align-items: center; gap: 8px; }
+.intake-age-control > button { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface-inset); color: var(--text); touch-action: manipulation; -webkit-user-select: none; user-select: none; }
+.intake-age-control > button:disabled { opacity: .35; }
+.intake-age-control > input { width: 100%; height: 56px; text-align: center; font-size: 36px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text); background: none; border: 0; -moz-appearance: textfield; appearance: textfield; }
+.intake-age-control > input::-webkit-inner-spin-button { -webkit-appearance: none; }
+
+/* Ruler */
+.ruler-picker { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; min-width: 0; }
+.ruler-track, .ruler-readout { min-width: 0; }
+.ruler-readout { display: grid; justify-items: center; gap: 12px; }
+.ruler-value { display: inline-flex; align-items: baseline; gap: 8px; min-height: 64px; padding: 0 8px; background: none; border: 0; color: var(--text); }
+.ruler-value b { font-size: 56px; font-weight: 600; letter-spacing: -.04em; line-height: 1; font-variant-numeric: tabular-nums; }
+.ruler-value span { font-size: 18px; color: var(--muted); }
+.ruler-picker:not(.has-value) .ruler-value b { color: color-mix(in srgb, var(--text) 40%, transparent); }
+.ruler-readout .ruler-type { min-height: 0; padding: 0; font-size: 48px; font-weight: 600; line-height: 1; outline: none; box-shadow: none; border-radius: 0; border-top: 0; border-inline: 0; background: none; }
+.ruler-type { width: 6ch; height: 64px; text-align: center; font-size: 48px; font-weight: 600; color: var(--text); background: none; border: 0; border-bottom: 2px solid var(--text); -moz-appearance: textfield; appearance: textfield; }
+.ruler-type::-webkit-inner-spin-button { -webkit-appearance: none; }
+.ruler-units { display: inline-flex; padding: 3px; border: 1px solid var(--line); border-radius: 999px; }
+.ruler-units button { min-width: 64px; min-height: 36px; padding: 0 14px; border: 0; border-radius: 999px; background: none; color: var(--muted); font-size: 13px; font-weight: 600; }
+.ruler-units button[aria-pressed="true"] { background: var(--text); color: var(--bg); }
+.ruler-track { position: relative; height: 96px; }
+.ruler-needle { position: absolute; z-index: 2; top: 0; left: 50%; width: 3px; height: 62px; margin-left: -1.5px; border-radius: 2px; background: var(--green); pointer-events: none; }
+.ruler-scroll { height: 100%; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; scroll-snap-type: x mandatory; overscroll-behavior: contain; touch-action: pan-x; -webkit-mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent); mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent); }
+.ruler-scroll::-webkit-scrollbar { display: none; }
+.ruler-scroll:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; border-radius: 8px; }
+.ruler-ticks { display: flex; width: max-content; padding-inline: calc(50% - var(--gap) / 2); }
+.ruler-ticks > i { position: relative; flex: none; width: var(--gap); height: 96px; scroll-snap-align: center; }
+.ruler-ticks > i::before { content: ""; position: absolute; top: 14px; left: 50%; width: 1px; height: 18px; background: color-mix(in srgb, var(--text) 35%, transparent); }
+.ruler-ticks > i.is-major::before { height: 30px; width: 2px; margin-left: -.5px; background: color-mix(in srgb, var(--text) 60%, transparent); }
+.ruler-ticks > i.is-label::before { height: 40px; width: 2px; margin-left: -.5px; background: var(--text); }
+.ruler-ticks > i.is-label::after { content: attr(data-label); position: absolute; top: 64px; left: 50%; transform: translateX(-50%); font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* Sent */
+.intake-flow.is-sent .intake-sent-check { width: 84px; height: 84px; overflow: visible; }
+.intake-flow.is-sent .intake-sent-check circle { fill: color-mix(in srgb, var(--green) 14%, transparent); stroke: var(--green); stroke-width: 2.5; stroke-dasharray: 1; stroke-dashoffset: 1; animation: intake-draw 600ms var(--ease-precise) forwards; }
+.intake-flow.is-sent .intake-sent-check path { fill: none; stroke: var(--green); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation: intake-draw 380ms var(--ease-precise) 380ms forwards; }
+.intake-summary-pill { display: inline-block; max-width: 100%; margin: 0 0 6px; padding: 10px 16px; border: 1px solid var(--line); border-radius: 999px; font-size: 14px; font-weight: 600; }
+.intake-flow.is-sent .primary { width: min(100%, 360px); margin-top: 8px; }
+
+/* PDF */
+.pdf-pill { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; min-height: 40px; margin: 6px 0; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface-inset); color: var(--text); font-size: 13px; font-weight: 600; }
+.pdf-pill span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pdf-pages { display: grid; gap: 12px; margin-bottom: 16px; }
+.pdf-pages img { width: 100%; height: auto; border-radius: 4px; border: 1px solid var(--line); background: #fff; }
+.pdf-skeleton { display: grid; gap: 10px; margin-bottom: 16px; aspect-ratio: 1 / 1.414; padding: 24px; border: 1px solid var(--line); border-radius: 4px; }
+.pdf-skeleton i { display: block; height: 18px; border-radius: 4px; background: linear-gradient(90deg, var(--surface-inset), var(--surface-raised), var(--surface-inset)); background-size: 200% 100%; animation: pdf-shimmer 1.2s ease infinite; }
+.pdf-skeleton i:nth-child(2) { width: 70%; } .pdf-skeleton i:nth-child(3) { width: 45%; }
+@keyframes pdf-shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+
+/* Intake card in the chat */
+.intake-message { display: grid; gap: 6px; min-width: min(260px, 70vw); }
+.intake-message > b { font-size: 16px; }
+.intake-message-flag { justify-self: start; padding: 4px 10px; border-radius: 999px; background: color-mix(in srgb, var(--red) 16%, transparent); color: var(--red); font-size: 12px; font-weight: 600; }
+.intake-message dl { display: grid; gap: 0; margin: 4px 0; }
+.intake-message dl > div { display: grid; grid-template-columns: 86px minmax(0, 1fr); gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); }
+.intake-message dt { font-size: 12px; color: var(--muted); }
+.intake-message dd { margin: 0; font-size: 13px; line-height: 1.45; }
+
+@media (prefers-reduced-motion: reduce) {
+  .intake-tick path, .intake-flow.is-sent .intake-sent-check circle, .intake-flow.is-sent .intake-sent-check path { animation: none; stroke-dashoffset: 0; }
+  .intake-reveal, .pdf-skeleton i { animation: none; }
+}
+[data-motion="reduced"] .intake-tick path, [data-motion="reduced"] .intake-flow.is-sent .intake-sent-check circle, [data-motion="reduced"] .intake-flow.is-sent .intake-sent-check path { animation: none; stroke-dashoffset: 0; }

@@ -20,7 +20,7 @@ test("real accounts enforce client isolation, immutable memory, CSRF and revisio
     const client = await f.call("/api/join", {
       method: "POST",
       body: {
-        invite: invite.invite,
+        phone: "+20 100 123 4567", invite: invite.invite,
         email: "client@test.app",
         password: "client-password-123",
       },
@@ -148,7 +148,7 @@ test("private video is validated, streamed only to related accounts and deleted 
       accounts.push(
         await f.call("/api/join", {
           method: "POST",
-          body: { invite: inv.invite, email, password: "client-password-123" },
+          body: { phone: "+20 100 123 4567", invite: inv.invite, email, password: "client-password-123" },
         }),
       );
     }

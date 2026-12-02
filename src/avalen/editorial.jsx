@@ -1,6 +1,5 @@
 import { MotionNumber, WeeklyProgress, motionReduced } from './motion.jsx';
 import { PaymentDueNotice } from './payments.jsx';
-import { WeekRhythm } from './WeekRhythm.jsx';
 import { checkinSchedule } from './checkin-model.js';
 import React, { useEffect, useState } from 'react';
 import { ArrowLeft, ArrowRight, CalendarDays, Check, ChevronDown, ChevronRight, Clock3, Dumbbell, Footprints, MessageCircle, Play, Search, Share2, Star, Target } from 'lucide-react';
@@ -10,8 +9,9 @@ import { hasProgram } from './plan-week.js';
 import { bootWait, leaveBoot, nameBoot } from './BrandMark.jsx';
 import { Avatar, Button, Empty, Field, IconButton, Modal } from './ui.jsx';
 import { ResumeWorkout } from './resume.jsx';
-import {CoachNutritionHome} from './nutrition-home.jsx';
-import {RecoveryMap} from './RecoveryMap.jsx';
+import {CoachNutritionHome, NutritionGlance} from './nutrition-home.jsx';
+import {RecoveryGlance, RecoveryMap} from './RecoveryMap.jsx';
+import { WeekRhythm } from './WeekRhythm.jsx';
 import {ClientWearableHome} from './wearables.jsx';
 import {CLIENT_WIDGETS, availableWidgets, resolveLayout} from './home-layout.js';
 import {wearablesEnabled} from './features.js';
@@ -83,13 +83,21 @@ export function SessionCard({ day, date, index = 0, onSelect, saved = false }) {
 
 export function EditorialHome() {
   const { data, client, navigate, viewSession, openWorkout, openShare, ask, intakeDue, openIntake, openTrainingDate } = useApp();
-  const [mealEntry,setMealEntry]=useState(null), [plannedMeal, setPlannedMeal] = useState(null), [editingHome, setEditingHome] = useState(false);
+  const [mealEntry,setMealEntry]=useState(null), [plannedMeal, setPlannedMeal] = useState(null), [editingHome, setEditingHome] = useState(false), [recoverySheet, setRecoverySheet] = useState(false);
   const today = dayKey(), day = scheduleDay(client, today);
   // A client whose coach hasn't built a programme yet sees that, not a recovery day.
   const planReady = hasProgram(client);
   const weekStart = offsetDay(-((new Date().getDay() + 6) % 7));
   const weekEnd = offsetDay(6, weekStart);
   const weekSessions = data.sessions.filter(s => s.clientId === client.id && s.date >= weekStart && s.date <= weekEnd);
+  // Weeks in a row with at least one logged workout. This week counts once it has one, so
+  // the streak doesn't look broken on a Monday morning.
+  const streak = (() => {
+    const mine = data.sessions.filter(s => s.clientId === client.id);
+    let n = 0, start = mine.some(s => s.date >= weekStart && s.date <= weekEnd) ? weekStart : offsetDay(-7, weekStart);
+    while (n < 104 && mine.some(s => s.date >= start && s.date <= offsetDay(6, start))) { n += 1; start = offsetDay(-7, start); }
+    return n;
+  })();
   const planned = client.schedule.filter(s => s.date >= weekStart && s.date <= weekEnd && client.program.days.some(d => d.id === s.dayId)).length;
   const values = data.habitLogs.find(h => h.clientId === client.id && h.date === today)?.values || {};
   const upcoming = client.schedule.filter(s => s.date > today).sort((a,b) => a.date.localeCompare(b.date));
@@ -116,23 +124,23 @@ export function EditorialHome() {
       <div>{day ? <><Button onClick={() => completedToday ? openShare(completedToday) : openWorkout(day,today)}>{completedToday ? t('View workout result') : t('Start Workout')}<ArrowRight size={18}/></Button><button className="hero-detail" aria-label={t('View {name}', {name: day.name})} onClick={event => { document.querySelectorAll('[data-session-hero]').forEach(el => { el.style.viewTransitionName = 'none'; }); const image = event.currentTarget.closest('section').querySelector('img'); image.style.viewTransitionName = 'session-hero'; image.dataset.sessionSource = day.id; connectedHero = `${day.id}:${today}`; viewSession(day,today); }}>{t('Session details')}</button></> : <><Button onClick={() => navigate('plan','Habits')}>{t('Recovery habits')} <ArrowRight size={18}/></Button>{!completedToday && sessions[0] && <button className="hero-detail" onClick={() => openTrainingDate(sessions[0].date)}>{t('Train today instead')}</button>}</>}</div></div>
     </section>}
     </>,
-    essentials: <section className="home-essentials" aria-label={t('Daily essentials')}><button className={checkinDue.due ? 'is-due' : ''} onClick={() => navigate('coach', 'Check-in')}><CalendarDays size={19}/><span><b>{t('Check-in')}</b><small>{checkinDue.overdue ? t('Overdue · send your update') : checkinDue.due ? t('Due today') : t('Next {date}', {date: shortDate(checkinDue.dueDate)})}</small></span><ChevronRight size={16}/></button><button onClick={() => navigate('plan', 'Habits')}><Footprints size={19}/><span><b>{t('Daily habits')}</b><small>{client.habits.length ? t('{done} of {count} targets reached', {done: habitsDone, count: client.habits.length}) : t('No habits set yet')}</small></span><ChevronRight size={16}/></button></section>,
+    essentials: <section className="home-essentials" aria-label={t('Daily essentials')}><button className={checkinDue.due ? 'is-due' : ''} onClick={() => navigate('coach', 'Check-in')}><CalendarDays size={19}/><span><b>{t('Check-in')}</b><small>{checkinDue.overdue ? t('Overdue · send your update') : checkinDue.due ? <em className="due-pill">{t('Due today')}</em> : checkinDue.daysUntil <= 6 ? <em className="due-pill is-soon">{t('Due {weekday}', {weekday: formatDate(new Date(`${checkinDue.dueDate}T12:00:00`), {weekday: 'short'})})}</em> : t('Next {date}', {date: shortDate(checkinDue.dueDate)})}</small></span><ChevronRight size={16}/></button><button onClick={() => navigate('plan', 'Habits')}><Footprints size={19}/><span><b>{t('Daily habits')}</b><small>{client.habits.length ? t('{done} of {count} targets reached', {done: habitsDone, count: client.habits.length}) : t('No habits set yet')}</small></span><ChevronRight size={16}/></button></section>,
     wearables: <ClientWearableHome/>,
-    recovery: <RecoveryMap compact clientId={client.id} day={completedToday ? null : day} onOpen={() => navigate('progress','Recovery')}/>,
-    nutrition: <CoachNutritionHome onPhoto={()=>setMealEntry('photo')} onAdd={()=>setMealEntry('food')} onPlanMeal={setPlannedMeal}/>,
+    recovery: <RecoveryGlance clientId={client.id} onOpen={() => setRecoverySheet(true)}/>,
+    nutrition: <NutritionGlance onPhoto={()=>setMealEntry('photo')} onAdd={()=>setMealEntry('food')}/>,
     updates: <div className="home-coaching-updates"><CoachingUpdates/></div>,
     training: planReady && <>
     <div className="home-training-section"><div className="home-training-heading"><div><span className="eyebrow">{t('YOUR COACH’S PROGRAMME')}</span><h2>{t('Up next.')}</h2></div><button aria-label={t('Open training plan')} onClick={()=>navigate('plan','Training')}><ArrowRight size={20}/></button></div>
     <div className="home-training-summary"><span>{t(client.program.name)}</span><span><MotionNumber value={weekSessions.length} identity="week-sessions"/> / {t('{count} sessions this week', {count: planned})}</span></div>
     <WeeklyProgress value={weekSessions.length} target={planned} identity={`weekly:${weekStart}`}/>
     <WeekRhythm start={weekStart}/>
-    {sessions.length ? <section className="editorial-session-grid essential-upcoming" aria-label={t('Your training sessions')}>{sessions.slice(0,2).map((s, i) => <SessionCard key={s.day.id} {...s} index={i} saved={Boolean(client.savedSessions?.includes(s.day.id))} onSelect={() => viewSession(s.day, s.date)}/>)}</section> : <Empty icon={Dumbbell} title={t('Room for your next chapter.')} detail={t('Your coach will add your next training sessions here.')} action={<Button onClick={() => ask('My training plan')}>{t('Ask your coach')} <ArrowRight size={17}/></Button>}/>}
+    {sessions.length ? <><section className="editorial-session-grid essential-upcoming is-single" aria-label={t('Your training sessions')}>{sessions.slice(0,1).map((s, i) => <SessionCard key={s.day.id} {...s} index={i} saved={Boolean(client.savedSessions?.includes(s.day.id))} onSelect={() => viewSession(s.day, s.date)}/>)}</section><button type="button" className="text-link home-full-plan" onClick={() => navigate('plan','Training')}>{t('See full plan')} <ArrowRight size={16}/></button></> : <Empty icon={Dumbbell} title={t('Room for your next chapter.')} detail={t('Your coach will add your next training sessions here.')} action={<Button onClick={() => ask('My training plan')}>{t('Ask your coach')} <ArrowRight size={17}/></Button>}/>}
     </div>
     </>,
     coach: <section className="editorial-coach-note"><span className="eyebrow">{t('IN YOUR CORNER')}</span><div><Avatar name={data.coach.name}/><span><b>{t(data.coach.name)}</b><small>{t('Your coach')}</small></span><MessageCircle size={20}/></div><p>{coachMessage?.text || t('A plan built around you. Talk to your coach about your next session, your progress, or how you’re feeling.')}</p><button className="text-link" onClick={() => navigate('coach','Messages')}>{t('Open conversation')} <ArrowRight size={16}/></button></section>,
   };
   return <div className="editorial-home">
-    <div className="home-greeting"><div className="home-greeting-top"><p>{formatDate(new Date(), {weekday:'long',day:'numeric',month:'long'}).toUpperCase()}</p><EditHomeButton onClick={() => setEditingHome(true)}/></div><h1>{t('Make it count,')}<br/><span>{client.name.split(' ')[0]}.</span></h1><div><span className="home-coach-dot"/>{t('Your coach. Your plan. Your pace.')}</div></div>
+    <div className="home-greeting"><div className="home-greeting-top"><p>{formatDate(new Date(), {weekday:'long',day:'numeric',month:'long'}).toUpperCase()}{streak >= 2 && <span className="streak-pill" aria-label={t('{count} weeks in a row with a workout', {count: streak})}><b>{streak}</b>{t('WEEK STREAK')}</span>}</p><EditHomeButton onClick={() => setEditingHome(true)}/></div><h1>{t('Make it count,')}<br/><span>{client.name.split(' ')[0]}.</span></h1><div><span className="home-coach-dot"/>{t('Your coach. Your plan. Your pace.')}</div></div>
     <PaymentDueNotice/>
     {intakeDue && <button className="intake-prompt" onClick={openIntake}><span><b>{t('Tell {name} about you', {name: data.coach.name.split(' ')[0]})}</b><small>{t('8 quick questions, about a minute')}</small></span><ArrowRight size={18}/></button>}
     {data.drafts[client.id] && <div className="editorial-resume home-priority"><ResumeWorkout compact/></div>}
@@ -140,6 +148,7 @@ export function EditorialHome() {
     {editingHome && <CustomiseHome widgets={availableWidgets(CLIENT_WIDGETS, 'client', wearablesEnabled())} saved={client.homeLayout} role="client" onClose={() => setEditingHome(false)} write={(d, layout) => { const c = d.clients.find((x) => x.id === client.id); if (layout) c.homeLayout = layout; else delete c.homeLayout; }}/>}
     {mealEntry === 'photo' && <PhotoMealLogger onClose={()=>setMealEntry(null)}/>}
     {mealEntry === 'food' && <FoodLogger date={today} onClose={()=>setMealEntry(null)}/>}
+    {recoverySheet && <Modal title={t('Live recovery')} className="recovery-sheet" onClose={() => setRecoverySheet(false)}><RecoveryMap clientId={client.id} day={completedToday ? null : day}/><button type="button" className="text-link recovery-sheet-more" onClick={() => { setRecoverySheet(false); navigate('progress','Recovery'); }}>{t('Open in Progress')} <ArrowRight size={16}/></button></Modal>}
     {plannedMeal && <PhotoMealLogger initialMeal={plannedMeal} requirePhoto={false} onClose={() => setPlannedMeal(null)}/>}
   </div>;
 }

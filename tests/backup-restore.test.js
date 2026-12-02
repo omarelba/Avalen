@@ -42,7 +42,7 @@ test("a backup restores completely into an empty database, and the app runs on t
   const env = { AVALEN_BACKUP_R2_BUCKET: "avalen-backups", AVALEN_BACKUP_R2_ENDPOINT: r2.endpoint, AVALEN_BACKUP_R2_ACCESS_KEY_ID: "test-key", AVALEN_BACKUP_R2_SECRET_ACCESS_KEY: "test-secret" };
   try {
     const { code } = await f.call("/api/coach-code", { account: f.coach });
-    const client = await f.call("/api/signup/client", { method: "POST", body: { name: "Maya Chen", email: "maya@test.app", password: "client-password-123", code } });
+    const client = await f.call("/api/signup/client", { method: "POST", body: { phone: "+20 100 123 4567", name: "Maya Chen", email: "maya@test.app", password: "client-password-123", code } });
     const seen = await f.call("/api/workspace", { account: client });
     const next = structuredClone(seen.data);
     next.foodLogs.push({ id: "oats", clientId: client.user.clientId, date: "2026-11-14", name: "Oats", kcal: 300 });

@@ -94,6 +94,26 @@ const Pressure = ({ day, muscles }) => muscles.length > 0 && (
   <p className="recovery-pressure">{t('Today’s')} {t(day.name)} {t('hits')} <b>{muscles.slice(0, 2).map((muscle) => muscle.label).join(" and ")}</b>{t(', still recovering.')}</p>
 );
 
+// Home's slim summary: the muscles that need attention and how many are ready.
+// Tapping it opens the full map (in a sheet on Home).
+export function RecoveryGlance({ clientId, onOpen }) {
+  const { data } = useApp();
+  const map = useMemo(() => recoveryMap(data, clientId, Date.now()), [data.sessions, data.library, clientId]);
+  const urgent = byUrgency(map.muscles).filter((muscle) => muscle.state === 'hot' || muscle.state === 'recovering');
+  const ready = map.muscles.filter((muscle) => muscle.state === 'ready').length;
+  return (
+    <button type="button" className="recovery-glance" aria-label={t('Open live recovery')} onClick={onOpen}>
+      <span className="recovery-glance-dots" aria-hidden="true">{map.muscles.slice(0, 12).map((muscle) => <i key={muscle.id} className={`is-${muscle.state}`} />)}</span>
+      <span className="recovery-glance-copy">
+        <span className="eyebrow">{t('LIVE RECOVERY')}</span>
+        <b>{!map.logged ? t('Log a workout to see recovery') : urgent.length ? t('{list} recovering', { list: urgent.slice(0, 2).map((muscle) => t(muscle.label)).join(t(', ')) }) : t('Everything is ready to train')}</b>
+        {map.logged && <small>{t('{count} muscle groups ready', { count: ready })}</small>}
+      </span>
+      <ChevronRight size={18} aria-hidden="true" />
+    </button>
+  );
+}
+
 export function RecoveryMap({ clientId, compact = false, coach = false, day = null, onOpen }) {
   const { data } = useApp();
   const [side, setSide] = useState("front"), [ahead, setAhead] = useState(0), [selected, setSelected] = useState(null);

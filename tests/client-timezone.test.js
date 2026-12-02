@@ -51,7 +51,7 @@ test("a client can record their own time zone, but not an invalid one", async ()
   const f = await fixture();
   try {
     const { code } = await f.call("/api/coach-code", { account: f.coach });
-    const client = await f.call("/api/signup/client", { method: "POST", body: { name: "Omar Client", email: "zone@test.app", password: "client-password-123", code } });
+    const client = await f.call("/api/signup/client", { method: "POST", body: { phone: "+20 100 123 4567", name: "Omar Client", email: "zone@test.app", password: "client-password-123", code } });
     const save = async (timezone) => {
       const current = await f.call("/api/workspace", { account: client });
       const data = structuredClone(current.data);

@@ -6,7 +6,7 @@ import { toLastStep } from "./helpers/checkin-flow.js";
 // shows a confirmation once the check-in is saved.
 const state = (page) => page.evaluate(() => JSON.parse(localStorage.getItem("avalen.workspace.v1")));
 
-test("weight is chosen on the wheel with decimals, steps move forward and back, and sending confirms", async ({ page }) => {
+test("weight is chosen on the ruler in tenths, steps move forward and back, and sending confirms", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Explore demo", exact: true }).click();
   await page.goto("/#/client/coach?tab=Check-in");
@@ -17,14 +17,13 @@ test("weight is chosen on the wheel with decimals, steps move forward and back, 
   await expect(dialog.getByRole("progressbar", { name: "Check-in progress" })).toHaveAttribute("aria-valuenow", "1");
   await expect(dialog.getByRole("button", { name: "Continue" })).toBeDisabled();
 
-  const whole = dialog.getByRole("spinbutton", { name: "Weight, whole number" });
-  const tenths = dialog.getByRole("spinbutton", { name: "Weight, tenths" });
-  await whole.focus();
-  await whole.press("ArrowDown");
-  await tenths.focus();
-  await tenths.press("ArrowDown");
-  await tenths.press("ArrowDown");
-  await expect(weight).toHaveValue(/^\d+\.2$/);
+  // The ruler rests at the last weigh-in; each arrow step is a tenth.
+  const ruler = dialog.getByRole("slider", { name: "Weight", exact: true });
+  const rest = Number(await ruler.getAttribute("aria-valuenow"));
+  await ruler.focus();
+  await ruler.press("ArrowLeft");
+  await ruler.press("ArrowLeft");
+  await expect(weight).toHaveValue(String(Math.round((rest - 0.2) * 10) / 10));
   const chosen = Number(await weight.inputValue());
 
   await dialog.getByRole("button", { name: "Continue" }).click();

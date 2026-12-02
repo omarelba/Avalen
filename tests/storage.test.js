@@ -149,7 +149,7 @@ test("postgres: a second sign-up racing with the same email is told the email is
   const f = await fixture();
   try {
     const signup = () =>
-      f.call("/api/signup/coach", { method: "POST", body: { name: "Racer", email: "race@test.app", password: "strong-password-123" } });
+      f.call("/api/signup/coach", { method: "POST", body: { phone: "+20 100 123 4567", name: "Racer", email: "race@test.app", password: "strong-password-123" } });
     const statuses = (await Promise.all([signup(), signup(), signup()])).map((r) => r.status).sort();
     assert.deepEqual(statuses, [200, 409, 409]);
   } finally {

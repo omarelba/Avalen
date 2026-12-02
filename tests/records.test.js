@@ -42,7 +42,7 @@ test("a save that reorders a list is stored in exactly that order", async () => 
   const f = await fixture();
   try {
     const { code } = await f.call("/api/coach-code", { account: f.coach });
-    const client = await f.call("/api/signup/client", { method: "POST", body: { name: "Sophie Williams", email: "sophie@test.app", password: "client-password-123", code } });
+    const client = await f.call("/api/signup/client", { method: "POST", body: { phone: "+20 100 123 4567", name: "Sophie Williams", email: "sophie@test.app", password: "client-password-123", code } });
     const workspaceId = (await f.db.get("SELECT workspace_id FROM users WHERE role='coach'")).workspace_id;
     const seed = (await f.store.workspaces.get(workspaceId)).data;
     const other = seed.clients.find((c) => c.id !== client.user.clientId).id;

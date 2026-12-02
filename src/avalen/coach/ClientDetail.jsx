@@ -2,7 +2,7 @@
 // (plan, nutrition, progress, intelligence, form reviews, check-ins, memory,
 // billing, documents) reached from it.
 import { useEffect, useState } from 'react';
-import { ArrowLeft, ArrowRight, Bell, ChevronRight, MessageCircle } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Bell, ChevronRight, Mail, MessageCircle, Phone } from 'lucide-react';
 import { useApp } from '../context.js';
 import { useWorkspaceSave } from '../workspace-save.js';
 import { reviewQueue, reviewAction, dismissFlag } from '../coach-review.js';
@@ -39,6 +39,23 @@ function ClientSections({value, onChange}) {
 }
 
 
+// How to reach the client outside the app: the email and mobile number from their account.
+// Shown only to their coach; a missing detail says so instead of looking empty.
+function ClientContact({ client }) {
+  const email = String(client.email || '').trim(), phone = String(client.phone || '').trim();
+  const rows = [
+    { key: 'email', label: t('Email'), value: email, href: email && `mailto:${email}`, Icon: Mail },
+    { key: 'phone', label: t('Mobile number'), value: phone, href: phone && `tel:${phone.replace(/[^\d+]/g, '')}`, Icon: Phone },
+  ];
+  return <section className="client-contact" aria-label={t('Contact details')}>
+    <h3 className="eyebrow">{t('CONTACT')}</h3>
+    {rows.map(({ key, label, value, href, Icon }) => <div className="client-contact-row" key={key}>
+      <Icon size={17} aria-hidden="true"/>
+      <span><small>{label}</small>{value ? <a href={href} dir="ltr">{value}</a> : <em>{t('Not provided')}</em>}</span>
+    </div>)}
+  </section>;
+}
+
 export function ClientDetail({ client, tab, setTab }) {
   const { data, update, selectClient, navigate, ask, setMessageContext, notify } = useApp();
   const {save, saving, error:saveError} = useWorkspaceSave();
@@ -74,6 +91,7 @@ export function ClientDetail({ client, tab, setTab }) {
       <ClientSections value={tab} onChange={setTab}/>
       {tab === "Overview" && (
         <>
+          <ClientContact client={client} />
           <IntakeCard client={client} />
           <ClientChanges key={client.id} client={client} />
           <RecoveryMap compact coach clientId={client.id} day={trainedToday ? null : scheduleDay(client, dayKey())} onOpen={() => { setProgressTab("Recovery"); setTab("Progress"); }} />

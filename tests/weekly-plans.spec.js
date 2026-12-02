@@ -94,6 +94,7 @@ test("signing up asks for the password twice, and a new client is told their pla
     await page.getByLabel("Coach code").fill(code);
     await page.getByLabel("Your name").fill("Maya Chen");
     await page.getByLabel("Email", { exact: true }).fill("maya@test.app");
+    await page.getByLabel("Mobile number", { exact: true }).fill("+20 100 123 4567");
     await page.getByLabel("Password", { exact: true }).fill("client-password-123");
     await page.getByLabel("Confirm password").fill("client-password-124");
     await page.getByRole("button", { name: "Join your coach", exact: true }).click();

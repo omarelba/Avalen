@@ -16,7 +16,7 @@ async function save(f, account, edit) {
 }
 async function joinedClient(f, email = "maya@test.app", name = "Maya Chen") {
   const { code } = await f.call("/api/coach-code", { account: f.coach });
-  const client = await f.call("/api/signup/client", { method: "POST", body: { name, email, password: "client-password-123", code } });
+  const client = await f.call("/api/signup/client", { method: "POST", body: { phone: "+20 100 123 4567", name, email, password: "client-password-123", code } });
   if (client.status === 200) await givePlan(f, client.user.clientId);
   return client;
 }
@@ -24,11 +24,11 @@ async function joinedClient(f, email = "maya@test.app", name = "Maya Chen") {
 test("audit: coach sign-up, sign-in, sign-out and wrong-password handling", async () => {
   const f = await fixture();
   try {
-    const coach = await f.call("/api/signup/coach", { method: "POST", body: { name: "Laila Hassan", email: "laila@test.app", password: "coach-password-123" } });
+    const coach = await f.call("/api/signup/coach", { method: "POST", body: { phone: "+20 100 123 4567", name: "Laila Hassan", email: "laila@test.app", password: "coach-password-123" } });
     assert.equal(coach.status, 200);
     assert.equal(coach.user.role, "coach");
     assert.equal(await count(f, "SELECT COUNT(*) AS n FROM users WHERE email='laila@test.app' AND role='coach'"), 1);
-    assert.equal((await f.call("/api/signup/coach", { method: "POST", body: { name: "Dup", email: "laila@test.app", password: "coach-password-123" } })).status, 409);
+    assert.equal((await f.call("/api/signup/coach", { method: "POST", body: { phone: "+20 100 123 4567", name: "Dup", email: "laila@test.app", password: "coach-password-123" } })).status, 409);
     assert.equal((await f.call("/api/login", { method: "POST", body: { email: "laila@test.app", password: "wrong-password-1" } })).status, 401);
     const signedIn = await f.call("/api/login", { method: "POST", body: { email: "laila@test.app", password: "coach-password-123" } });
     assert.equal(signedIn.status, 200);
@@ -45,14 +45,14 @@ test("audit: client onboarding by coach code and by single-use invitation", asyn
     const byCode = await joinedClient(f);
     assert.equal(byCode.status, 200);
     assert.equal((await f.db.get("SELECT status FROM coaching_relationships WHERE client_user_id=$1", [byCode.user.id])).status, "active");
-    assert.equal((await f.call("/api/signup/client", { method: "POST", body: { name: "X", email: "x@test.app", password: "client-password-123", code: "ZZZ-ZZZ" } })).status, 404);
+    assert.equal((await f.call("/api/signup/client", { method: "POST", body: { phone: "+20 100 123 4567", name: "X", email: "x@test.app", password: "client-password-123", code: "ZZZ-ZZZ" } })).status, 404);
 
     const clientId = f.coach.data.clients[0].id;
     const invite = await f.call("/api/invitations", { method: "POST", account: f.coach, body: { clientId } });
-    const joined = await f.call("/api/join", { method: "POST", body: { invite: invite.invite, email: "invited@test.app", password: "client-password-123" } });
+    const joined = await f.call("/api/join", { method: "POST", body: { phone: "+20 100 123 4567", invite: invite.invite, email: "invited@test.app", password: "client-password-123" } });
     assert.equal(joined.status, 200);
     assert.equal(joined.user.clientId, clientId);
-    assert.equal((await f.call("/api/join", { method: "POST", body: { invite: invite.invite, email: "again@test.app", password: "client-password-123" } })).status, 404, "an invitation works once");
+    assert.equal((await f.call("/api/join", { method: "POST", body: { phone: "+20 100 123 4567", invite: invite.invite, email: "again@test.app", password: "client-password-123" } })).status, 404, "an invitation works once");
   } finally {
     await f.close();
   }

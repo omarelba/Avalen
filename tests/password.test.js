@@ -21,9 +21,9 @@ test("strength runs weak, fair, good, strong and never praises a short or common
 test("the server accepts an 8-character password and refuses 7", async () => {
   const f = await fixture();
   try {
-    const seven = await f.call("/api/signup/coach", { method: "POST", body: { name: "Seven", email: "seven@test.app", password: "Abcde1!" } });
+    const seven = await f.call("/api/signup/coach", { method: "POST", body: { phone: "+20 100 123 4567", name: "Seven", email: "seven@test.app", password: "Abcde1!" } });
     assert.equal(seven.status, 400);
-    const eight = await f.call("/api/signup/coach", { method: "POST", body: { name: "Eight", email: "eight@test.app", password: "Abcde12!" } });
+    const eight = await f.call("/api/signup/coach", { method: "POST", body: { phone: "+20 100 123 4567", name: "Eight", email: "eight@test.app", password: "Abcde12!" } });
     assert.equal(eight.status, 200, eight.error);
     const login = await f.call("/api/login", { method: "POST", body: { email: "eight@test.app", password: "Abcde12!" } });
     assert.equal(login.status, 200, "an 8-character password signs in");

@@ -41,7 +41,7 @@ async function patch(f, account, seen, edit) {
 async function twoClients(f) {
   const { code } = await f.call("/api/coach-code", { account: f.coach });
   const join = async (name, email) => {
-    const client = await f.call("/api/signup/client", { method: "POST", body: { name, email, password: "client-password-123", code } });
+    const client = await f.call("/api/signup/client", { method: "POST", body: { phone: "+20 100 123 4567", name, email, password: "client-password-123", code } });
     await givePlan(f, client.user.clientId);
     return client;
   };

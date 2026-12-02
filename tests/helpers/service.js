@@ -81,7 +81,7 @@ export async function fixture(options = {}) {
   const coach = await call("/api/setup", {
     method: "POST",
     body: {
-      setupToken: "test-owner-token",
+      phone: "+20 100 123 4567", setupToken: "test-owner-token",
       email: "coach@test.app",
       password: "strong-password-123",
       name: "Coach",

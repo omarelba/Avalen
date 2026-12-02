@@ -7,12 +7,12 @@ import { consistencyState, latestMeasurement } from '../validation.js';
 import { dayKey, metrics, offsetDay, round, saveFile, scheduleDay, shortDate, sum, uid } from '../store.js';
 import { targetsFor } from '../nutrition-model.js';
 import { RecoveryMap } from '../RecoveryMap.jsx';
-import { Bars, Button, Empty, Field, Heading, LineChart, Media, Modal, Notice, SectionHead, Stat, Tabs } from '../ui.jsx';
+import { Bars, Button, Empty, EmptyTrend, Field, Heading, LineChart, Media, Modal, Notice, SectionHead, Stat, Tabs } from '../ui.jsx';
 import { t } from '../i18n.js';
 
 const PROGRESS_TABS = ["Overview", "Recovery", "Strength", "Body", "Consistency", "Photos"];
 export function Progress({ clientOverride, startTab = "Overview" }) {
-  const { data, client: active, subtab, setSubtab, openShare, ask, openExercise } = useApp();
+  const { data, client: active, subtab, setSubtab, openShare, ask, openExercise, navigate } = useApp();
   const client = clientOverride || active;
   const [ownTab, setOwnTab] = useState(startTab);
   const tab = clientOverride
@@ -56,7 +56,7 @@ export function Progress({ clientOverride, startTab = "Overview" }) {
               </button>
             }
           />
-          <div className="weight-summary">
+          {m.weights.length ? <><div className="weight-summary">
             <div>
               <strong>
                 {delta !== null ? t('{value}{delta} kg', { value: delta > 0 ? "+" : "", delta }) : "—"}
@@ -70,14 +70,16 @@ export function Progress({ clientOverride, startTab = "Overview" }) {
               <span className="green">{t('{length} measurements', { length: m.weights.length })}</span>
             </div>
           </div>
-          <LineChart records={m.weights} />
+          <LineChart records={m.weights} /></>
+          : coachView ? <EmptyTrend title={t('No weigh-ins yet')} detail={t('Weight appears here after the first check-in or measurement.')}/>
+          : <EmptyTrend title={t('Log your first weigh-in')} detail={t('Your trend starts with one number.')} action={t('Log weight')} onAction={() => setMeasure(true)}/>}
         </section>
       )}
       {tab === "Overview" && (
         <>
-          <section className="progress-snapshot" aria-label={t('Your progress snapshot')}><button onClick={() => change('Strength')}><small>{t('Training · 28 days')}</small><b>{m.sessions.length}<em> {sessionWord}</em></b><span>{coachView ? t('View lifts') : t('View your lifts')} <ChevronRight size={13}/></span></button><button onClick={() => change('Body')}><small>{t('Latest weight')}</small><b>{m.lastWeight ?? '—'}<em> kg</em></b><span>{m.weights.at(-1) ? shortDate(m.weights.at(-1).date) : t('Add a measurement')} <ChevronRight size={13}/></span></button></section>
+          <section className="progress-snapshot" aria-label={t('Your progress snapshot')}><button onClick={() => change('Strength')}><small>{t('Training · 28 days')}</small>{m.sessions.length ? <b>{m.sessions.length}<em> {sessionWord}</em></b> : <b className="is-empty">{t('First session ahead')}</b>}<span>{coachView ? t('View lifts') : t('View your lifts')} <ChevronRight size={13}/></span></button><button onClick={() => change('Body')}><small>{t('Latest weight')}</small>{m.lastWeight != null ? <b>{m.lastWeight}<em> kg</em></b> : <b className="is-empty">{t('No weigh-in yet')}</b>}<span>{m.weights.at(-1) ? shortDate(m.weights.at(-1).date) : t('Add a measurement')} <ChevronRight size={13}/></span></button></section>
           <section className="progress-focus"><span className="eyebrow">{coachView ? t('FOCUS') : t('YOUR FOCUS')}</span><h2>{client.goal}</h2><p>{m.sessions.length ? `${t('{count} sessions in the last 28 days.', { count: m.sessions.length })} ${coachView ? t('Open Strength to review how lifts are progressing.') : t('Explore Strength to see how your lifts are progressing.')}` : coachView ? t('No sessions logged in the last 28 days.') : t('Start with your next session. Your progress will build here.')}</p><Button secondary small onClick={() => change(/body|weight|fat/i.test(client.goal) && !/strength/i.test(client.goal) ? 'Body' : 'Strength')}>{coachView ? t('Explore progress') : t('Explore your progress')} <ArrowRight size={16}/></Button></section>
-          <div className="two-stats">
+          {!m.sessions.length && m.nutrition === null ? <EmptyTrend title={coachView ? t('No training or nutrition data yet') : t('Complete your first session to unlock trends')} detail={coachView ? t('Adherence appears after the first logged session or completed nutrition day.') : t('Adherence for training and nutrition builds from here.')} action={coachView ? undefined : t('See your plan')} onAction={() => navigate('plan', 'Training')}/> : <div className="two-stats">
             <Stat
               label={t('Training adherence')}
               value={m.training === null ? "—" : `${m.training}%`}
@@ -103,7 +105,7 @@ export function Progress({ clientOverride, startTab = "Overview" }) {
                 )}
               />
             </Stat>
-          </div>
+          </div>}
           <Photos clientId={client.id} compact onAll={() => change("Photos")} />
           <SectionHead
             title={t('Recent sessions')}

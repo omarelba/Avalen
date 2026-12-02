@@ -1,5 +1,5 @@
 import React from 'react';
-import { useAnimatedNumber, MotionNumber } from './motion.jsx';
+import { useAnimatedNumber, MotionNumber, CountUp } from './motion.jsx';
 import { ArrowRight, Camera, ChevronRight, Plus, Utensils } from 'lucide-react';
 import { useApp } from './context.js';
 import { dayKey, sum } from './store.js';
@@ -36,6 +36,33 @@ export function CoachNutritionHome({onPhoto, onAdd, onPlanMeal}) {
     <div className="nutrition-home-remaining"><span><b><MotionNumber value={Math.abs(remaining)} identity="calories-remaining"/></b> kcal {remaining >= 0 ? 'remaining' : t('above target')}</span><span>{foods.length} {foods.length===1?'entry':'entries'} {t('today')}</span></div>
     <div className="nutrition-home-actions"><button onClick={onPhoto}><Camera size={18}/>{t('Photo meal')}</button><button onClick={onAdd}><Plus size={18}/>{t('Log food')}</button></div>
     <div className="home-planned-meal"><button className="coach-plan-link" aria-label={t('Open coach meal plan')} onClick={()=>navigate('nutrition', 'Coach plan')}><span className="coach-plan-symbol"><Utensils size={18}/></span><span><small className="plan-preview-label">{target.mode==='Structured'?t('YOUR COACH’S MEAL PLAN'):t('YOUR COACH’S MEAL IDEA')}</small><b>{nextMeal?.description || t('Your nutrition plan')}</b><small>{nextMeal ? t('{name} · {kcal} kcal', { name: nextMeal.name, kcal: nextMeal.kcal }) : t('Set by {name}', { name: data.coach.name })}</small></span><ChevronRight size={18}/></button>{nextMeal && onPlanMeal && <button className="home-log-planned" aria-label={t('Quick log planned {name}', { name: nextMeal.name })} onClick={() => onPlanMeal(nextMeal)}><Plus size={16}/>{t('Log this meal')}</button>}</div>
+  </section>;
+}
+
+// Home's nutrition at a glance: what's left today, one thin macro bar and quick logging.
+// The full diary, rings and the coach's meals live on the Nutrition tab.
+export function NutritionGlance({onPhoto, onAdd}) {
+  const {data,client,navigate} = useApp();
+  const foods=data.foodLogs.filter(f=>f.clientId===client.id && f.date===dayKey());
+  const target=nutritionPlanFor(client, dayKey());
+  const kcal=sum(foods,'kcal');
+  const macros=[['Protein','p','var(--macro-protein)'],['Carbs','c','var(--macro-carbs)'],['Fat','f','var(--macro-fat)']];
+  const remaining=target ? target.kcal-kcal : null;
+  const hasMeals=Boolean(target?.meals?.length);
+  return <section className="home-nutrition-glance" aria-label={t('Today’s nutrition')}>
+    <button type="button" className="glance-open" onClick={()=>navigate('nutrition')} aria-label={t('Open your food diary')}>
+      <span className="eyebrow">{t('NUTRITION')}</span>
+      {target ? <span className="glance-figure"><b><CountUp value={Math.abs(remaining)} identity={`glance-kcal:${client.id}`}/></b><small>{remaining >= 0 ? t('kcal left today') : t('kcal above target')}</small></span>
+        : <><span className="glance-figure"><b><CountUp value={kcal} identity={`glance-kcal:${client.id}`}/></b><small>{t('kcal logged today')}</small></span><small className="glance-hint">{t('Your coach hasn’t set your nutrition targets yet. You can still log what you eat.')}</small></>}
+      {target && <span className="glance-macros" aria-hidden="true">{macros.map(([label,key,color])=><span key={key}><i style={{'--fill':Math.min(1,Math.max(0,sum(foods,key)/(target[key]||1))),'--macro':color}}/><small>{t(label)} {Math.round(sum(foods,key))}/{target[key]}g</small></span>)}</span>}
+      {foods.some(f=>f.missingMacros?.length) && <small className="glance-note">{t('Some logged meals still need macro values.')}</small>}
+      <ChevronRight size={18} className="glance-chevron" aria-hidden="true"/>
+    </button>
+    <div className="glance-actions">
+      <button type="button" className="glance-log" onClick={onAdd}><Plus size={17}/>{t('Log food')}</button>
+      <button type="button" className="glance-icon" aria-label={t('Photo meal')} onClick={onPhoto}><Camera size={18}/></button>
+      {hasMeals && <button type="button" className="glance-plan" aria-label={t('Open coach meal plan')} onClick={()=>navigate('nutrition','Coach plan')}><Utensils size={16}/>{t('Meal plan')}</button>}
+    </div>
   </section>;
 }
 

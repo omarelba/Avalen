@@ -59,6 +59,28 @@ export function checkinSummary(data, row) {
       "No log does not prove that training did not happen. Ratings and comments are client reports, not diagnoses.",
   };
 }
+// What a check-in shows at a glance, for its chat card and the progress PDF: which
+// check-in it is, the weight and change since the last one, and training adherence
+// (planned sessions completed) over the days it covers.
+export function checkinHighlights(data, client, row) {
+  const rows = data.checkins.filter((r) => r.clientId === client.id).sort((a, b) => a.date.localeCompare(b.date));
+  const index = rows.findIndex((r) => r.id === row.id);
+  const previous = index > 0 ? rows[index - 1] : null;
+  const weightOf = (r) => { const v = r?.answers?.weight ?? r?.weight; return v === '' || v == null || !Number.isFinite(Number(v)) ? null : Number(v); };
+  const weight = weightOf(row), before = rows.slice(0, Math.max(0, index)).map(weightOf).filter((v) => v != null).at(-1) ?? null;
+  const from = previous ? previous.date : utcAdd(row.date, -7);
+  const planned = (client.schedule || []).filter((s) => s.date > from && s.date <= row.date).length;
+  const done = data.sessions.filter((s) => s.clientId === client.id && s.date > from && s.date <= row.date).length;
+  return {
+    number: index + 1,
+    weight,
+    delta: weight != null && before != null ? Math.round((weight - before) * 10) / 10 : null,
+    adherence: planned ? Math.min(100, Math.round((done / planned) * 100)) : null,
+    sessions: done,
+    planned,
+  };
+}
+
 export function submitCheckin(data, user, client, p, media) {
   const today = zonedDay(clientTimezone(client)),
     existing = data.checkins.find((r) => r.id === p.id);
@@ -145,6 +167,10 @@ export function submitCheckin(data, user, client, p, media) {
   saveCheckin(data, client, row);
   const saved = data.checkins.find((r) => r.id === row.id);
   saved.summary = checkinSummary(data, saved);
+  // The first submission posts a compact card into the coach chat. A same-day correction
+  // updates the check-in itself; the card reads the live record, so it never goes stale.
+  if (!existing)
+    data.messages.push({ id: newId(), clientId: client.id, from: "client", kind: "checkin", checkinId: saved.id, text: "My check-in is in.", at: new Date().toISOString(), read: false });
   memory(
     data,
     client.id,

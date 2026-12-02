@@ -35,7 +35,7 @@ const dropConnections = (name) => admin("SELECT pg_terminate_backend(pid) FROM p
 // A client with a meal ready to save; returns the request body so it can be retried.
 async function pendingMeal(f, id = "meal-1") {
   const { code } = await f.call("/api/coach-code", { account: f.coach });
-  const client = await f.call("/api/signup/client", { method: "POST", body: { name: "Maya Chen", email: "maya@test.app", password: "client-password-123", code } });
+  const client = await f.call("/api/signup/client", { method: "POST", body: { phone: "+20 100 123 4567", name: "Maya Chen", email: "maya@test.app", password: "client-password-123", code } });
   const seen = await f.call("/api/workspace", { account: client });
   const next = structuredClone(seen.data);
   next.foodLogs.push({ id, clientId: client.user.clientId, date: today, name: "Oats", kcal: 300 });

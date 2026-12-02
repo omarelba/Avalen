@@ -21,7 +21,7 @@ import recovery from "../assets/share-recovery-v2.jpg";
 import night from "../assets/share-night-gym-v2.jpg";
 import mountain from "../assets/avalen-mountains.jpg";
 import { t, locale } from './i18n.js';
-import { tickHaptic } from './haptics.js';
+import { haptic, tickHaptic } from './haptics.js';
 export const IMAGES = [rack, weights, track, recovery, night];
 export { mountain };
 export const BACKGROUNDS = [
@@ -349,6 +349,36 @@ export function Calendar({ selected, onChange, client, sessions = [] }) {
     </>
   );
 }
+// Page scrolling is locked while any sheet is open. Sheets often overlap (the workout,
+// its review and the result open and close in sequence), so the lock is counted: the
+// page unlocks when the last sheet closes, never earlier or later. Each sheet used to
+// save and restore the previous value itself, which could restore "locked" after
+// everything had closed and freeze scrolling after a workout.
+let openSheets = 0, openModals = 0;
+// While a sheet is open on a phone the page behind it eases back a little (Phase 5). The
+// page scales around the middle of what is on screen, so nothing appears to jump.
+function markSheet(open) {
+  const root = document.documentElement;
+  if (!open) { delete root.dataset.sheet; return; }
+  const main = document.getElementById('main-content');
+  if (main) root.style.setProperty('--sheet-origin-y', `${Math.round(innerHeight / 2 - main.getBoundingClientRect().top)}px`);
+  root.dataset.sheet = 'open';
+}
+export function lockPageScroll(sheet = false) {
+  openSheets += 1;
+  if (sheet && ++openModals === 1) markSheet(true);
+  document.body.style.overflow = "hidden";
+}
+export function unlockPageScroll(sheet = false) {
+  openSheets = Math.max(0, openSheets - 1);
+  if (sheet && (openModals = Math.max(0, openModals - 1)) === 0) markSheet(false);
+  if (openSheets === 0) { document.body.style.overflow = ""; openModals = 0; markSheet(false); }
+}
+// A safety net for anything that bypasses the count (an interrupted close, hot reload):
+// when no sheet is actually open, the page can always scroll.
+export function releaseStalePageLock() {
+  if (!document.querySelector("dialog[open]")) { openSheets = 0; openModals = 0; document.body.style.overflow = ""; markSheet(false); }
+}
 export function Modal({ title, onClose, children, wide = false, className = "", canClose = true }) {
   const ref = useRef(null), closing = useRef(false), closeAnimation = useRef(null), latestClose = useRef(onClose), gesture = useRef(null);
   latestClose.current = onClose;
@@ -401,10 +431,9 @@ export function Modal({ title, onClose, children, wide = false, className = "", 
     // A field that asks for focus (autofocus, such as search) keeps it.
     const landed = document.activeElement;
     if (!landed || landed === el || landed.closest('.modal-drag-handle')) el.querySelector(':scope > .modal-drag-handle > h2')?.focus({ preventScroll: true });
-    const old = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    lockPageScroll(true);
     return () => {
-      document.body.style.overflow = old;
+      unlockPageScroll(true);
       closeAnimation.current?.cancel();
       if (el.open) el.close();
       if (prior?.isConnected) prior.focus?.({preventScroll:true});
@@ -467,6 +496,15 @@ export function Field({ label, hint, children, ...props }) {
       {error && <small id={errorId} className="error" role="alert">{error}</small>}
     </label>
   );
+}
+// An empty chart, shown as a faint ghost of the trend that will appear, with one way forward.
+export function EmptyTrend({ title, detail, action, onAction }) {
+  return <div className="empty-trend">
+    <svg className="empty-trend-ghost" viewBox="0 0 240 64" preserveAspectRatio="none" aria-hidden="true"><path d="M0 50 C30 46 42 30 70 34 S120 52 150 36 S204 14 240 18"/></svg>
+    <b>{title}</b>
+    {detail && <p>{detail}</p>}
+    {action && <Button small onClick={onAction}>{action}</Button>}
+  </div>;
 }
 // A password input with a show/hide button. New passwords (strength) get a live meter
 // that updates as the person types, and the minimum length the server accepts.
@@ -571,7 +609,7 @@ export function LineChart({
     const next = pts.reduce((best,point,index) => Math.abs(point[0] - pointer) < Math.abs(pts[best][0] - pointer) ? index : best,0);
     if (next !== active) {
       setActive(next);
-      navigator.vibrate?.(5);
+      haptic('scrub');
     }
   }
   return (

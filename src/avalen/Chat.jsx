@@ -1,0 +1,366 @@
+// The coach conversation. On a phone the client opens it full screen, like a messaging
+// app: grouped bubbles, swipe a message to reply, press and hold for reactions and copy,
+// hold the mic for a voice note, and attach photos, videos or a finished workout.
+// Every message and reaction is shown as sent only once it is saved; a failed send keeps
+// the draft. Sent messages never change, apart from read state and your own reaction.
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { ArrowDown, ArrowLeft, Check, CheckCheck, ChevronRight, CornerUpLeft, Copy, Dumbbell, FileText, Image as ImageIcon, Info, MessageCircle, Mic, Pause, Play, Plus, Send, Trash2, X } from 'lucide-react';
+import { useApp } from './context.js';
+import { dayKey, saveFile, uid, useFile } from './store.js';
+import { Avatar, Empty, Field, IconButton, Media, Modal, Notice, lockPageScroll, unlockPageScroll } from './ui.jsx';
+import { useEditDraft } from './edit-draft.jsx';
+import { connection } from './ecosystem/connection.js';
+import { useMotionReduced } from './motion.jsx';
+import { language, locale, t, formatDate } from './i18n.js';
+import { lightHaptic, mediumHaptic, tickHaptic, warningHaptic } from './haptics.js';
+import { useVoiceRecorder, VOICE_MAX_SECONDS } from './voice-recorder.js';
+import { IntakePdfButton } from './IntakePdf.jsx';
+import './chat.css';
+import { CheckinPdfButton } from './CheckinPdf.jsx';
+import { checkinHighlights } from './ecosystem/checkin-service.js';
+import { formatHeight, formatWeight } from './IntakeFlow.jsx';
+
+export const REACTIONS = ['✓', '🔥', '💪', '👍'];
+const GROUP_MS = 2 * 60 * 1000;
+const rtl = () => language() === 'ar';
+const excerpt = (m) => (m.text ? m.text.slice(0, 140) : m.audio ? t('Voice note') : m.card ? t('Workout') : m.file ? (m.file.type?.startsWith('video') ? t('Video') : t('Photo')) : m.kind === 'intake' ? t('Intake') : m.kind === 'checkin' ? t('Check-in') : '');
+const timeOf = (iso) => new Date(iso).toLocaleTimeString(locale(), { hour: 'numeric', minute: '2-digit' });
+const duration = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+
+// The client's intake as a structured card in the thread, with its PDF.
+export function IntakeMessage({ intake, clientId }) {
+  const { data } = useApp();
+  const client = data.clients.find((row) => row.id === clientId) || { name: '' };
+  const a = intake.answers || {};
+  const rows = [
+    ['Goal', a.goal && t(a.goal)],
+    ['Body', [a.weightKg && formatWeight(a.weightKg, a.weightUnit), a.heightCm && formatHeight(a.heightCm, a.heightUnit), a.age && t('{age} yrs', { age: a.age })].filter(Boolean).join(' · ')],
+    ['Schedule', [a.days && t('{days} days/wk', { days: a.days }), a.length && t(a.length)].filter(Boolean).join(' · ')],
+    ['Where', [a.place && t(a.place), a.equipment?.length ? a.equipment.map((x) => t(x)).join(', ') : ''].filter(Boolean).join(' · ')],
+    ['Injuries', (a.injuries || []).map((x) => t(x)).join(', ')],
+    ['Nutrition', [(Array.isArray(a.food) ? a.food.map((x) => t(x)).join(', ') : a.food), a.foodNote].filter(Boolean).join(' · ')],
+  ].filter(([, v]) => v);
+  return <div className="intake-message">
+    <span className="eyebrow">{t('INTAKE')} · {formatDate(new Date(intake.submittedAt), { day: 'numeric', month: 'short' })}</span>
+    <b>{t(client.name)}</b>
+    {intake.flagged && <span className="intake-message-flag">{t('Health answer to review')}</span>}
+    <dl>{rows.map(([label, value]) => <div key={label}><dt>{t(label)}</dt><dd>{value}</dd></div>)}</dl>
+    <IntakePdfButton intake={intake} client={client}/>
+  </div>;
+}
+
+// ---- A submitted check-in as a card; it reads the live record, so review status updates ----
+function CheckinMessage({ checkinId, clientId }) {
+  const { data } = useApp();
+  const client = data.clients.find((c) => c.id === clientId), row = data.checkins.find((r) => r.id === checkinId);
+  if (!client || !row) return <p>{t('My check-in is in.')}</p>;
+  const h = checkinHighlights(data, client, row);
+  return <div className="checkin-message">
+    <span className="eyebrow">{t('CHECK-IN')} · {formatDate(new Date(`${row.date}T12:00:00`), { day: 'numeric', month: 'short' })}</span>
+    <b>{t('Week {number} check-in', { number: h.number })}</b>
+    <span className="checkin-message-stats">
+      {h.weight != null && <span><b>{h.weight} kg</b>{h.delta != null && <small className={h.delta < 0 ? 'is-down' : h.delta > 0 ? 'is-up' : ''}>{h.delta > 0 ? '+' : ''}{h.delta}</small>}</span>}
+      {h.adherence != null && <span><b>{h.adherence}%</b><small>{t('adherence')}</small></span>}
+    </span>
+    <span className={`checkin-message-status ${row.reviewed ? 'is-reviewed' : ''}`}>{row.reviewed ? t('Reviewed') : t('Pending review')}</span>
+    <CheckinPdfButton client={client} row={row} />
+  </div>;
+}
+
+// ---- Voice note bubble: play, a waveform that fills as it plays, and speed ----
+function VoiceBubble({ file }) {
+  const url = useFile(file.id);
+  const audio = useRef(null);
+  const [playing, setPlaying] = useState(false), [progress, setProgress] = useState(0), [rate, setRate] = useState(1), [length, setLength] = useState(file.duration || 0);
+  const bars = useMemo(() => { let seed = [...String(file.id)].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7); return Array.from({ length: 28 }, () => { seed = (seed * 1103515245 + 12345) >>> 0; return 0.25 + (seed % 1000) / 1333; }); }, [file.id]);
+  useEffect(() => { if (audio.current) audio.current.playbackRate = rate; }, [rate]);
+  return <div className="voice-bubble">
+    <button type="button" className="voice-play" aria-label={playing ? t('Pause voice note') : t('Play voice note')} disabled={!url} onClick={() => { const a = audio.current; if (!a) return; if (a.paused) a.play().catch(() => {}); else a.pause(); }}>{playing ? <Pause size={18} /> : <Play size={18} />}</button>
+    <span className="voice-wave" aria-hidden="true">{bars.map((h, i) => <i key={i} style={{ '--h': h }} className={i / bars.length < progress ? 'is-played' : ''} />)}</span>
+    <span className="voice-time">{duration(playing || progress ? (audio.current?.currentTime || 0) : length)}</span>
+    <button type="button" className="voice-rate" aria-label={t('Playback speed {rate}×', { rate })} onClick={() => { tickHaptic(); setRate(rate === 1 ? 1.5 : rate === 1.5 ? 2 : 1); }}>{rate}×</button>
+    <audio ref={audio} src={url || undefined} preload="metadata" onLoadedMetadata={(e) => { if (Number.isFinite(e.currentTarget.duration)) setLength(e.currentTarget.duration); e.currentTarget.playbackRate = rate; }}
+      onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={() => { setPlaying(false); setProgress(0); }}
+      onTimeUpdate={(e) => setProgress(e.currentTarget.duration ? e.currentTarget.currentTime / e.currentTarget.duration : 0)} />
+  </div>;
+}
+
+// ---- A finished workout shared into the thread ----
+function WorkoutCard({ card }) {
+  const { data, openShare } = useApp();
+  const session = data.sessions.find((s) => s.id === card.sessionId);
+  return <button type="button" className="chat-workout-card" disabled={!session} onClick={() => session && openShare(session)}>
+    <span className="eyebrow">{t('WORKOUT')} · {formatDate(new Date(`${card.date}T12:00:00`), { day: 'numeric', month: 'short' })}</span>
+    <b>{t(card.title)}</b>
+    <span className="chat-workout-stats"><span><b>{card.minutes}</b><small>{t('min')}</small></span><span><b>{card.sets}</b><small>{t('sets')}</small></span><span><b>{Number(card.volume).toLocaleString()}</b><small>{t('kg volume')}</small></span></span>
+    {card.prs?.length > 0 && <span className="chat-workout-pr">{t('{count} personal records · {list}', { count: card.prs.length, list: card.prs.map((n) => t(n)).join(t(', ')) })}</span>}
+  </button>;
+}
+
+// ---- One message: swipe sideways to reply, press and hold for the menu ----
+function Bubble({ message, mine, ownRole, first, last, highlighted, onReply, onMenu, onQuote }) {
+  const row = useRef(null), gesture = useRef(null), hold = useRef(null);
+  const [dx, setDx] = useState(0), [pressing, setPressing] = useState(false);
+  const dir = rtl() ? -1 : 1;
+  const end = (reply) => { clearTimeout(hold.current); setPressing(false); const g = gesture.current; gesture.current = null; if (reply && g?.axis === 'x' && g.armed) onReply(message); setDx(0); };
+  const reactions = Object.entries(message.reactions || {}).filter(([, v]) => v);
+  return <div id={`msg-${message.id}`} ref={row} className={`chat-row ${mine ? 'is-mine' : ''} ${first ? 'is-first' : ''} ${last ? 'is-last' : ''} ${highlighted ? 'is-highlighted' : ''}`}
+    onPointerDown={(e) => {
+      if (e.button > 0 || e.target.closest('button, a, audio, video, input')) return;
+      gesture.current = { x: e.clientX, y: e.clientY, axis: null, armed: false };
+      setPressing(true);
+      hold.current = setTimeout(() => { if (gesture.current && !gesture.current.axis) { gesture.current = null; setPressing(false); mediumHaptic(); onMenu(message, row.current); } }, 420);
+    }}
+    onPointerMove={(e) => {
+      const g = gesture.current; if (!g) return;
+      const mx = e.clientX - g.x, my = e.clientY - g.y;
+      if (!g.axis && (Math.abs(mx) > 8 || Math.abs(my) > 8)) { g.axis = Math.abs(mx) > Math.abs(my) && mx * dir > 0 ? 'x' : 'y'; clearTimeout(hold.current); setPressing(false); if (g.axis === 'x') e.currentTarget.setPointerCapture?.(e.pointerId); }
+      if (g.axis !== 'x') return;
+      const pull = Math.max(0, mx * dir), eased = pull < 56 ? pull : 56 + (pull - 56) * 0.3;
+      if (eased >= 56 && !g.armed) { g.armed = true; lightHaptic(); } else if (eased < 50) g.armed = false;
+      setDx(Math.min(84, eased) * dir);
+    }}
+    onPointerUp={() => end(true)} onPointerCancel={() => end(false)} onPointerLeave={() => { if (gesture.current?.axis !== 'x') end(false); }}
+    onContextMenu={(e) => { e.preventDefault(); onMenu(message, row.current); }}>
+    <span className="chat-reply-hint" aria-hidden="true" style={{ opacity: Math.min(1, Math.abs(dx) / 56) }}><CornerUpLeft size={18} /></span>
+    <div className={`chat-bubble ${pressing ? 'is-pressing' : ''} ${message.kind === 'intake' || message.kind === 'checkin' || message.card ? 'is-card' : ''}`} style={{ transform: dx ? `translateX(${dx}px)` : undefined, transition: dx ? 'none' : undefined }}
+      tabIndex={0} aria-label={t('Message from {name} at {time}', { name: mine ? t('you') : t(message.from === 'coach' ? 'your coach' : 'the client'), time: timeOf(message.at) })}
+      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ' || e.key === 'ContextMenu') { e.preventDefault(); onMenu(message, row.current); } }}>
+      {message.replyTo && <button type="button" className="chat-quote" onClick={() => onQuote(message.replyTo.id)}><b>{message.replyTo.from === ownRole ? t('You') : message.replyTo.from === 'coach' ? t('Coach') : t('Client')}</b><span>{message.replyTo.text}</span></button>}
+      {message.context && <blockquote className="chat-context">{t(message.context)}</blockquote>}
+      {message.kind === 'intake' && message.intake ? <IntakeMessage intake={message.intake} clientId={message.clientId} /> : message.kind === 'checkin' ? <CheckinMessage checkinId={message.checkinId} clientId={message.clientId} /> : message.card?.type === 'workout' ? <WorkoutCard card={message.card} /> : message.text ? <p>{message.text}</p> : null}
+      {message.audio && <VoiceBubble file={message.audio} />}
+      {message.file && <ChatMedia file={message.file} />}
+      <small className="chat-meta"><time dateTime={message.at}>{timeOf(message.at)}</time>{mine && (message.read ? <CheckCheck size={13} aria-label={t('Read')} /> : <Check size={13} aria-label={t('Saved')} />)}</small>
+    </div>
+    {reactions.length > 0 && <span className="chat-reactions" aria-label={t('Reactions: {list}', { list: reactions.map(([, v]) => v).join(' ') })}>{reactions.map(([who, v]) => <i key={who}>{v}</i>)}</span>}
+  </div>;
+}
+
+function ChatMedia({ file }) {
+  const url = useFile(file.id);
+  if (file.type?.startsWith('video')) return url ? <video className="chat-media" src={url} muted loop playsInline autoPlay controls aria-label={t(file.name)} /> : <div className="chat-media is-loading" />;
+  if (file.type?.startsWith('audio')) return <VoiceBubble file={file} />;
+  return <Media fileId={file.id} type={file.type} alt={file.name} className="chat-media" />;
+}
+
+// ---- Press-and-hold menu: quick reactions, reply, copy ----
+function MessageMenu({ message, mine, ownRole, onClose, onReact, onReply }) {
+  const first = useRef(null);
+  const [copied, setCopied] = useState(false);
+  useEffect(() => { first.current?.focus(); const key = (e) => { if (e.key === 'Escape') onClose(); }; document.addEventListener('keydown', key); return () => document.removeEventListener('keydown', key); }, []);
+  const mineReaction = message.reactions?.[ownRole];
+  return <div className="chat-menu-layer" onPointerDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+    <div className={`chat-menu ${mine ? 'is-mine' : ''}`} role="menu" aria-label={t('Message options')}>
+      <div className="chat-menu-reactions" role="group" aria-label={t('React')}>
+        {REACTIONS.map((emoji, i) => <button ref={i === 0 ? first : undefined} type="button" key={emoji} aria-pressed={mineReaction === emoji} aria-label={t('React with {emoji}', { emoji })} onClick={() => onReact(message, mineReaction === emoji ? null : emoji)}>{emoji}</button>)}
+      </div>
+      {excerpt(message) && <p className="chat-menu-preview">{excerpt(message)}</p>}
+      <button type="button" role="menuitem" onClick={() => { onReply(message); onClose(); }}><CornerUpLeft size={18} />{t('Reply')}</button>
+      {message.text && <button type="button" role="menuitem" onClick={async () => { try { await navigator.clipboard.writeText(message.text); setCopied(true); lightHaptic(); setTimeout(onClose, 500); } catch { setCopied(false); } }}><Copy size={18} />{copied ? t('Copied') : t('Copy')}</button>}
+    </div>
+  </div>;
+}
+
+// ---- Attach: a photo or video, or one of your finished workouts ----
+function AttachSheet({ coach, clientId, busy, onFile, onWorkout, onClose }) {
+  const { data } = useApp();
+  const sessions = coach ? [] : data.sessions.filter((s) => s.clientId === clientId).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5);
+  return <Modal title={t('Attach')} onClose={onClose} className="chat-attach-sheet">
+    <label className="chat-attach-option"><ImageIcon size={20} /><span><b>{t('Photo or video')}</b><small>{t('Meals, progress or a form check')}</small></span><input type="file" accept="image/*,video/*" disabled={busy} aria-label={t('Attach photo, video or audio')} onChange={(e) => { const f = e.currentTarget.files?.[0]; e.currentTarget.value = ''; if (f) { onFile(f); onClose(); } }} /></label>
+    {!coach && <>
+      <h3 className="section-label">{t('Share a workout')}</h3>
+      {sessions.length ? sessions.map((s) => <button type="button" key={s.id} className="chat-attach-option" disabled={busy} onClick={() => { onWorkout(s); onClose(); }}><Dumbbell size={20} /><span><b>{t(s.title)}</b><small>{formatDate(new Date(`${s.date}T12:00:00`), { weekday: 'short', day: 'numeric', month: 'short' })} · {s.sets.filter((x) => !x.skipped).length} {t('sets')}</small></span><ChevronRight size={16} /></button>)
+        : <p className="muted">{t('Finished workouts appear here to share.')}</p>}
+    </>}
+  </Modal>;
+}
+
+export function Conversation({ clientId, coach = false, full = false }) {
+  const { data, update, messageContext, setMessageContext } = useApp();
+  const draft = useEditDraft(`message.${connection()?.user?.id || 'device'}.${coach ? 'coach' : 'client'}.${clientId}`, { text: '', file: null, replyTo: null });
+  const { text, file, replyTo } = draft.value;
+  const [error, setError] = useState(''), [uploading, setUploading] = useState(false), [sending, setSending] = useState(false), [newMessages, setNewMessages] = useState(false);
+  const [menu, setMenu] = useState(null), [attach, setAttach] = useState(false), [highlight, setHighlight] = useState(null), [hint, setHint] = useState('');
+  const uploadLock = useRef(false), sendLock = useRef(false), thread = useRef(null), composer = useRef(null), nearBottom = useRef(true), previousThread = useRef(''), touchY = useRef(null);
+  const reduced = useMotionReduced();
+  const ownRole = coach ? 'coach' : 'client';
+  const person = coach ? data.clients.find((client) => client.id === clientId)?.name : data.coach.name;
+  const messages = data.messages.filter((message) => message.clientId === clientId).sort((a, b) => a.at.localeCompare(b.at));
+  const setText = (value) => draft.setValue((previous) => ({ ...previous, text: value }));
+  const setFile = (value) => draft.setValue((previous) => ({ ...previous, file: value }));
+  const setReply = (value) => draft.setValue((previous) => ({ ...previous, replyTo: value }));
+  useEffect(() => {
+    if (messages.some((message) => message.from !== ownRole && !message.read))
+      update((workspace) => workspace.messages.filter((message) => message.clientId === clientId && message.from !== ownRole).forEach((message) => { message.read = true; }));
+  }, [clientId, coach, messages.length]);
+  useEffect(() => {
+    if (messageContext && (!messageContext.clientId || messageContext.clientId === clientId) && messageContext.text)
+      draft.setValue((previous) => ({ ...previous, text: previous.text || messageContext.text }));
+  }, [messageContext]);
+  useLayoutEffect(() => { const element = composer.current; if (element) { element.style.height = 'auto'; element.style.height = `${Math.min(120, element.scrollHeight)}px`; } }, [text]);
+  function latest(instant = false) { thread.current?.scrollTo({ top: thread.current.scrollHeight, behavior: instant || reduced ? 'instant' : 'smooth' }); nearBottom.current = true; setNewMessages(false); }
+  useLayoutEffect(() => {
+    const key = `${clientId}:${ownRole}`, initial = previousThread.current !== key;
+    if (initial || nearBottom.current || messages.at(-1)?.from === ownRole) latest(initial); else setNewMessages(true);
+    previousThread.current = key;
+  }, [clientId, coach, messages.length]);
+
+  async function push(fields) {
+    const context = !messageContext?.clientId || messageContext.clientId === clientId ? messageContext?.title || '' : '';
+    const message = { id: uid(), clientId, from: ownRole, text: '', context, at: new Date().toISOString(), read: false, ...(replyTo ? { replyTo } : {}), ...fields };
+    const result = await update((workspace) => workspace.messages.push(message));
+    if (result?.error) throw new Error(result.error);
+    mediumHaptic();
+    setMessageContext(null);
+    latest();
+  }
+  async function send(event) {
+    event?.preventDefault();
+    if (uploadLock.current || sendLock.current || (!text.trim() && !file)) return;
+    sendLock.current = true; setSending(true); setError('');
+    try { await push({ text: text.trim(), file }); draft.clear(); composer.current?.focus(); }
+    catch (issue) { setError(issue.message || t('Your message was not sent. Your draft is still here.')); }
+    finally { sendLock.current = false; setSending(false); }
+  }
+  async function sendOnce(fields, failMessage) {
+    if (sendLock.current) return false;
+    sendLock.current = true; setSending(true); setError('');
+    try { await push(fields); setReply(null); return true; }
+    catch (issue) { setError(issue.message || failMessage); return false; }
+    finally { sendLock.current = false; setSending(false); }
+  }
+  async function upload(selected) {
+    if (uploadLock.current) return;
+    uploadLock.current = true; setUploading(true); setError('');
+    try { setFile(await saveFile(selected, { types: ['image/', 'video/', 'audio/'], maxMB: 30, clientId })); }
+    catch (issue) { setError(issue.message); } finally { uploadLock.current = false; setUploading(false); }
+  }
+  async function shareWorkout(session) {
+    const done = session.sets.filter((s) => !s.skipped);
+    const card = { type: 'workout', sessionId: session.id, title: session.title, date: session.date, minutes: Math.max(1, Math.round((session.duration || 60) / 60)), sets: done.length, volume: Math.round(done.reduce((n, s) => n + (s.kind === 'Duration' ? 0 : s.weight * s.reps), 0)), prs: session.prs || [] };
+    await sendOnce({ card, text: '' }, t('The workout was not shared. Try again.'));
+  }
+  async function react(message, emoji) {
+    const result = await update((workspace) => { const row = workspace.messages.find((m) => m.id === message.id); if (!row) return; const next = { ...(row.reactions || {}) }; if (emoji) next[ownRole] = emoji; else delete next[ownRole]; if (Object.keys(next).length) row.reactions = next; else delete row.reactions; });
+    if (result?.error) { setError(result.error); warningHaptic(); return; }
+    lightHaptic(); setMenu(null);
+  }
+  function quote(id) {
+    const target = document.getElementById(`msg-${id}`);
+    if (!target) return;
+    target.scrollIntoView({ block: 'center', behavior: reduced ? 'instant' : 'smooth' });
+    setHighlight(id); setTimeout(() => setHighlight(null), 1200);
+  }
+  const startReply = (message) => { setReply({ id: message.id, from: message.from, text: excerpt(message) }); composer.current?.focus(); };
+
+  const rows = messages.map((m, i) => {
+    const prev = messages[i - 1], next = messages[i + 1];
+    const close = (a, b) => a && b && a.from === b.from && Math.abs(Date.parse(b.at) - Date.parse(a.at)) < GROUP_MS && dayKey(new Date(a.at)) === dayKey(new Date(b.at));
+    return { m, first: !close(prev, m), last: !close(m, next), newDay: !prev || dayKey(new Date(prev.at)) !== dayKey(new Date(m.at)) };
+  });
+
+  return <section className={`card messages refined-messages chat ${full ? 'is-full' : ''}`} aria-label={t('Conversation with {person}', { person })}>
+    {!full && <div className="conversation-heading"><Avatar name={person || 'Coach'} /><span><h2>{person}</h2><small>{coach ? t('Client conversation') : t('Your coach')}</small></span><span className="conversation-privacy">{t('Private')}</span></div>}
+    <div ref={thread} className="message-thread chat-thread" role="log" aria-label={t('Conversation history')} aria-relevant="additions"
+      onScroll={() => { const element = thread.current; nearBottom.current = element.scrollHeight - element.scrollTop - element.clientHeight < 60; if (nearBottom.current) setNewMessages(false); }}
+      onLoadCapture={() => { if (nearBottom.current) latest(true); }}
+      onTouchStart={(e) => { touchY.current = e.touches[0].clientY; }}
+      onTouchMove={(e) => { if (touchY.current != null && e.touches[0].clientY - touchY.current > 14 && document.activeElement === composer.current) { composer.current.blur(); touchY.current = null; } }}>
+      {rows.map(({ m, first, last, newDay }) => <React.Fragment key={m.id}>
+        {newDay && <div className="message-date"><span>{dayKey(new Date(m.at)) === dayKey() ? t('Today') : dayKey(new Date(m.at)) === dayKey(new Date(Date.now() - 864e5)) ? t('Yesterday') : new Date(m.at).toLocaleDateString(locale(), { month: 'short', day: 'numeric' })}</span></div>}
+        <Bubble message={m} mine={m.from === ownRole} ownRole={ownRole} first={first} last={last} highlighted={highlight === m.id} onReply={startReply} onQuote={quote} onMenu={(message) => setMenu(message)} />
+      </React.Fragment>)}
+      {!messages.length && <Empty icon={MessageCircle} title={t('Start the conversation')} detail={t('Questions, small wins, or a technique check—send it here.')} />}
+    </div>
+    {newMessages && <button className="message-jump" onClick={() => latest()}><ArrowDown size={15} />{t('Jump to latest')}</button>}
+    {coach && <details className="saved-replies"><summary>{t('Saved replies')}<ChevronRight size={14} /></summary><Field label={t('Quick reply')}><select defaultValue="" onChange={(event) => { setText(event.target.value); event.target.value = ''; composer.current?.focus(); }}><option value="" disabled>{t('Choose a saved reply')}</option>{data.savedReplies.map((reply) => <option key={reply}>{reply}</option>)}</select></Field></details>}
+    {messageContext?.title && (!messageContext.clientId || messageContext.clientId === clientId) && <Notice>{t('About:')} {t(messageContext.title)} <button className="text-link" onClick={() => setMessageContext(null)}>{t('Remove')}</button></Notice>}
+    {replyTo && <div className="chat-reply-bar"><CornerUpLeft size={16} aria-hidden="true" /><span><b>{t('Replying to {name}', { name: replyTo.from === ownRole ? t('yourself') : replyTo.from === 'coach' ? t('your coach') : t(person || 'the client') })}</b><small>{replyTo.text}</small></span><IconButton label={t('Cancel reply')} onClick={() => setReply(null)}><X size={17} /></IconButton></div>}
+    {file && <div className="message-attachment chat-attachment"><ImageIcon size={16} /><span>{t(file.name)}</span><IconButton label={t('Remove attachment')} disabled={sending} onClick={() => setFile(null)}><X size={17} /></IconButton></div>}
+    <Composer coach={coach} composer={composer} text={text} file={file} sending={sending} uploading={uploading} onText={setText} onSend={send} onAttach={() => setAttach(true)} clientId={clientId}
+      onVoice={async (recording) => {
+        setUploading(true); setError('');
+        try { const saved = await saveFile(recording.file, { types: ['audio/'], maxMB: 12, clientId, purpose: 'voice' }); setUploading(false); await sendOnce({ audio: { ...saved, duration: recording.duration } }, t('The voice note was not sent. Try again.')); }
+        catch (issue) { setUploading(false); setError(issue.message); }
+      }} onHint={setHint} />
+    <div className="message-status" role="status">{uploading ? t('Saving attachment…') : sending ? t('Saving message…') : hint || (text || file ? t('Draft saved on this device') : full ? '' : connection() ? t('Saved to your private coaching account') : t('Device preview · messages stay on this device'))}</div>
+    {(error || draft.error) && <p className="error" role="alert">{error || draft.error}</p>}
+    {menu && <MessageMenu message={menu} mine={menu.from === ownRole} ownRole={ownRole} onClose={() => setMenu(null)} onReact={react} onReply={startReply} />}
+    {attach && <AttachSheet coach={coach} clientId={clientId} busy={sending || uploading} onClose={() => setAttach(false)} onFile={upload} onWorkout={shareWorkout} />}
+  </section>;
+}
+
+// ---- Composer: attach, write, then send, or hold the mic for a voice note ----
+function Composer({ coach, composer, text, file, sending, uploading, onText, onSend, onAttach, onVoice, onHint }) {
+  const hold = useRef(null);
+  const [cancelArmed, setCancelArmed] = useState(false), [locked, setLocked] = useState(false);
+  const recorder = useVoiceRecorder({ onLimit: () => finish(false) });
+  const recording = recorder.state !== 'idle';
+  const canSend = Boolean(text.trim() || file);
+  async function finish(cancel) {
+    hold.current = null; setLocked(false); setCancelArmed(false);
+    const result = await recorder.stop(cancel);
+    if (result) onVoice(result);
+    else if (!cancel) onHint(t('Hold the mic to record, release to send.'));
+  }
+  useEffect(() => { if (recorder.error) onHint(recorder.error); }, [recorder.error]);
+  const dir = rtl() ? 1 : -1;
+  return <form className={`message-compose chat-compose ${recording ? 'is-recording' : ''}`} onSubmit={onSend} aria-busy={sending}>
+    {!recording && <IconButton label={t('Attach')} disabled={uploading || sending} onClick={onAttach}><Plus size={20} /></IconButton>}
+    {recording
+      ? <div className="chat-recording" role="status" aria-live="polite">
+          <span className="chat-recording-dot" aria-hidden="true" />
+          <span className="chat-recording-time">{duration(recorder.seconds)}</span>
+          <span className="chat-recording-wave" aria-hidden="true">{recorder.levels.map((v, i) => <i key={i} style={{ '--h': Math.max(0.12, v) }} />)}</span>
+          {locked ? <IconButton label={t('Cancel voice note')} onClick={() => finish(true)}><Trash2 size={18} /></IconButton>
+            : <span className={`chat-recording-cancel ${cancelArmed ? 'is-armed' : ''}`}>{cancelArmed ? t('Release to cancel') : t('‹ Slide to cancel')}</span>}
+        </div>
+      : <textarea ref={composer} aria-label={t('Message')} rows={1} value={text} maxLength={4000} disabled={sending} placeholder={t('Write a message…')} onChange={(event) => onText(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) onSend(event); }} />}
+    {canSend && !recording
+      ? <IconButton label={sending ? t('Sending message') : t('Send message')} type="submit" disabled={uploading || sending}><Send size={19} /></IconButton>
+      : locked
+        ? <IconButton label={t('Send voice note')} onClick={() => finish(false)}><Send size={19} /></IconButton>
+        : <button type="button" className={`chat-mic ${recording ? 'is-live' : ''}`} aria-label={t('Hold to record a voice note')} disabled={uploading || sending}
+            onPointerDown={async (e) => {
+              if (e.button > 0) return;
+              e.preventDefault(); e.currentTarget.setPointerCapture?.(e.pointerId);
+              hold.current = { x: e.clientX, at: performance.now(), released: false };
+              onHint('');
+              const ok = await recorder.start();
+              if (ok) lightHaptic();
+              if (ok && hold.current?.released) finish(hold.current.cancel || performance.now() - hold.current.at < 350);
+            }}
+            onPointerMove={(e) => { const h = hold.current; if (!h || locked) return; const armed = (e.clientX - h.x) * dir > 90; if (armed !== cancelArmed) { setCancelArmed(armed); if (armed) warningHaptic(); } h.cancel = armed; }}
+            onPointerUp={() => { const h = hold.current; if (!h || locked) return; h.released = true; if (recorder.state === 'recording') finish(h.cancel || performance.now() - h.at < 350); }}
+            onPointerCancel={() => { if (hold.current && !locked) finish(true); }}
+            onKeyDown={async (e) => { if ((e.key === 'Enter' || e.key === ' ') && !recording) { e.preventDefault(); if (await recorder.start()) setLocked(true); } }}
+            onContextMenu={(e) => e.preventDefault()}>
+            <Mic size={20} />
+          </button>}
+  </form>;
+}
+
+// ---- The client's full-screen chat ----
+export function ChatScreen({ onBack }) {
+  const { data, client, navigate } = useApp();
+  const [dossier, setDossier] = useState(false);
+  useEffect(() => { lockPageScroll(); return () => unlockPageScroll(); }, []);
+  const checkins = data.checkins.filter((c) => c.clientId === client.id);
+  return <section className="chat-screen" aria-label={t('Chat with {person}', { person: t(data.coach.name) })}>
+    <header className="chat-header">
+      <IconButton label={t('Back')} onClick={onBack}><ArrowLeft size={22} className="chat-back-icon" /></IconButton>
+      <Avatar name={data.coach.name} />
+      <span className="chat-title"><b>{t(data.coach.name)}</b><small>{t('Your coach · Private conversation')}</small></span>
+      <IconButton label={t('Shared documents')} onClick={() => setDossier(true)}><Info size={21} /></IconButton>
+    </header>
+    <Conversation clientId={client.id} full />
+    {dossier && <Modal title={t('Shared documents')} onClose={() => setDossier(false)} className="chat-dossier">
+      <p className="muted">{t('What you’ve shared with {coach}. Only the two of you can open these.', { coach: t(data.coach.name.split(' ')[0]) })}</p>
+      <h3 className="section-label">{t('Intake')}</h3>
+      {client.intake ? <IntakePdfButton intake={client.intake} client={client} /> : <p className="muted">{t('Not sent yet.')}</p>}
+      <h3 className="section-label">{t('Check-ins')}</h3>
+      <button type="button" className="chat-attach-option" onClick={() => { setDossier(false); navigate('coach', 'Check-in'); }}><FileText size={20} /><span><b>{t('{count} check-ins', { count: checkins.length })}</b><small>{t('Open your check-in history')}</small></span><ChevronRight size={16} /></button>
+    </Modal>}
+  </section>;
+}

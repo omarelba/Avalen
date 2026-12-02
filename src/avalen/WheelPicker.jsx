@@ -2,7 +2,7 @@
 // for decimals. It reports a value only after the person scrolls, taps or uses the arrow
 // keys, never because it was positioned on screen, so a reading is always deliberate.
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { tickHaptic } from './haptics.js';
+import { haptic, tickHaptic } from './haptics.js';
 import { t } from './i18n.js';
 
 const ITEM = 44;
@@ -35,7 +35,7 @@ function WheelColumn({ items, index, fallback, onPick, label, format = String })
   function onScroll() {
     const el = ref.current;
     const i = Math.max(0, Math.min(items.length - 1, Math.round(el.scrollTop / ITEM)));
-    if (i !== liveRef.current) { liveRef.current = i; setLive(i); if (performance.now() > quietUntil.current) tickHaptic(); }
+    if (i !== liveRef.current) { liveRef.current = i; setLive(i); if (performance.now() > quietUntil.current) haptic('step'); }
     if (performance.now() < quietUntil.current) return;
     clearTimeout(settle.current);
     settle.current = setTimeout(() => onPick(i), 110);

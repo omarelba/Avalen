@@ -36,7 +36,7 @@ test("server: a client saves their own home layout; a malformed one is refused",
   try {
     const clientId = f.coach.data.clients[0].id;
     const invite = await f.call("/api/invitations", { method: "POST", account: f.coach, body: { clientId } });
-    const client = await f.call("/api/join", { method: "POST", body: { invite: invite.invite, email: "client@test.app", password: "client-password-123" } });
+    const client = await f.call("/api/join", { method: "POST", body: { phone: "+20 100 123 4567", invite: invite.invite, email: "client@test.app", password: "client-password-123" } });
     let ws = await f.call("/api/workspace", { account: client });
     const bad = structuredClone(ws.data);
     bad.clients[0].homeLayout = { order: ["<img>"], hidden: [] };

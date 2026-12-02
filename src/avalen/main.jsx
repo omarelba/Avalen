@@ -57,6 +57,7 @@ import {
   Mark,
   Modal,
   Notice,
+  releaseStalePageLock,
 } from "./ui.jsx";
 import { Plan, Progress, Nutrition } from "./client.jsx";
 import { Appearance, ConnectedDevices } from "./preferences.jsx";
@@ -68,7 +69,7 @@ import { ResumeWorkout } from "./resume.jsx";
 import { IntakeFlow } from "./IntakeFlow.jsx";
 import { EditorialHome, SessionDetail, SessionSearch, Splash } from "./editorial.jsx";
 import { ExerciseDetail } from "./ExerciseDetail.jsx";
-import { BrandMark, leaveBoot } from "./BrandMark.jsx";
+import { leaveBoot } from "./BrandMark.jsx";
 import { findExercise } from "./exercise-stats.js";
 import { CoachHome } from "./communication.jsx";
 import { Welcome } from "./more/Welcome.jsx";
@@ -82,6 +83,7 @@ const Programs = coachPage('Programs');
 const Inbox = coachPage('Inbox');
 const Business = coachPage('Business');
 import { Workout, ShareWorkout, makeDraft } from "./workout.jsx";
+import { ChatScreen } from "./Chat.jsx";
 import { tickHaptic, warningHaptic } from './haptics.js';
 import "./tokens.css";
 import "./avalen.css";
@@ -105,6 +107,7 @@ import "./payments.css";
 import "./native.css";
 import "./refresh.css";
 import "./rtl.css";
+import "./motion-language.css";
 import { ClientPayments } from "./payments.jsx";
 import { AvalenAssistant } from "./AvalenAssistant.jsx";
 
@@ -142,6 +145,7 @@ function App() {
   const [route,visit] = useAppRoute(savedRole());
   const { screen, subtab, selectedClientId, clientTab } = route;
   const role = connection()?.user.role || route.role;
+  const chatOpen = role === 'client' && screen === 'chat' && !data.coachless;
   const [accountSettings,setAccountSettings]=useState(false);
   useEffect(()=>{if(connection() && route.role!==role) visit({role,screen:role==='coach'?'dashboard':'today',subtab:'',clientTab:'Overview'} ,true);},[route.role,role]);
   const setSubtab = subtab => visit({ ...route, subtab });
@@ -202,6 +206,8 @@ function App() {
   useSectionReveal(`${role}:${screen}:${subtab}:${route.clientTab}`, (!splash || curtainUp) && data.onboarded && !welcomePreview && !sessionDetail && !exerciseDetail);
   function navigate(page, tab = '') {
     if (role === 'client' && page === 'plan' && tab === 'Nutrition') { page = 'nutrition'; tab = ''; }
+    // The client's coach conversation opens full screen, from every link that used to show the Messages tab.
+    if (role === 'client' && page === 'coach' && tab === 'Messages') { page = 'chat'; tab = ''; }
     visit({ ...route, screen: page, subtab: tab, viewDate: page === screen ? route.viewDate : null, sessionId: null, date: null, exercise: null, selectedClientId: page === 'clients' ? null : selectedClientId });
   }
   function changeRole(role) {
@@ -219,6 +225,9 @@ function App() {
   function viewSession(day, date) {
     visit({ ...route, sessionId: day.id, date: date || null });
   }
+  // After the workout, its result or a screen changes, the page can always scroll again
+  // unless a sheet is genuinely still open (see releaseStalePageLock in ui.jsx).
+  useEffect(() => { const frame = requestAnimationFrame(releaseStalePageLock); return () => cancelAnimationFrame(frame); }, [workout, share, screen]);
   async function openWorkout(day, date) {
     if (
       date !== dayKey() ||
@@ -370,7 +379,8 @@ function App() {
             </div>
           </aside>
           <div className={`app-content ${role === 'client' && data.drafts[client.id] ? 'has-workout' : ''}`}>
-            <header className="app-header">
+            {role === 'client' && screen === 'chat' && !data.coachless && <ChatScreen onBack={() => (history.state?.avalenParent ? history.back() : navigate('coach', 'Overview'))} />}
+            <header className="app-header" inert={chatOpen || undefined}>
               <div className="header-identity">
                 <button className="profile-button" aria-label={role === 'coach' ? t('Coach brand settings') : t('Your profile')} onClick={() => navigate(role === 'coach' ? 'business' : 'you', role === 'coach' ? 'Brand' : '')}><Avatar name={role === 'coach' ? data.coach.name : client.name}/></button>
                 <span className="header-wordmark">AVALEN</span>
@@ -379,13 +389,14 @@ function App() {
               <div className="header-actions">{role === 'client' && <><IconButton label={t('Search sessions')} disabled={navigatingBack} onClick={()=>setSearch(true)}><Search size={22}/></IconButton></>}<IconButton label={role === "client" ? t('Coach messages') : t('Notifications')} onClick={()=>role === "client" ? navigate("coach","Messages") : setNotifications(true)}>{role === "client" ? <MessageCircle size={20}/> : <Bell size={20}/>}{unread > 0 && <i className="notification-dot"/>}</IconButton></div>
             </header>
             <main
+              inert={chatOpen || undefined}
               key={`${screen}-${client.id}`}
               className={`page page-${screen}`}
               id="main-content"
               tabIndex={-1}
             >
               {storageError && <Notice>{storageError}{unsavedAction()&&<div className="button-row"><Button small onClick={async()=>{try{await retryUnsent();notify(t('Action saved. Reload this view before repeating it.'));}catch(e){notify(e.message);}}}>{t('Retry unsaved action')}</Button><Button small secondary onClick={()=>download(new Blob([JSON.stringify(unsavedAction(),null,2)],{type:'application/json'}),'avalen-unsaved-action.json')}>{t('Download recovery copy')}</Button><button className="text-link muted" onClick={()=>{discardUnsent();notify(t('Unconfirmed action removed from this device. Reload to check the server before entering it again.'));}}>{t('Discard local retry')}</button></div>}</Notice>}
-              <Suspense fallback={<div className="route-loader" role="status" aria-label={t('Loading workspace')} aria-busy="true"><BrandMark/></div>}>
+              <Suspense fallback={<div className="route-loader route-skeleton" role="status" aria-label={t('Loading workspace')} aria-busy="true"><i className="sk-eyebrow"/><i className="sk-title"/><i className="sk-block"/><i className="sk-row"/><i className="sk-row"/></div>}>
               {data.coachless ? <CoachlessHome coachless={data.coachless} /> : noClients ? <FirstClient onAccount={() => setAccountSettings(true)} /> : exerciseDetail ? <ExerciseDetail key={exerciseDetail.name} exercise={exerciseDetail} client={viewedClient} coachView={role === 'coach'} onBack={closeExercise}/> : sessionDetail ? <SessionDetail key={sessionDetail.day.id} session={sessionDetail} onBack={closeSession}/> : screen === "today" ? (
                 <EditorialHome />
               ) : screen === "plan" ? (
@@ -394,7 +405,7 @@ function App() {
                 <><Heading title={t('Nutrition.')} subtitle={t('Your coach’s plan. Your daily progress.')}/><Nutrition /></>
               ) : screen === "progress" ? (
                 <Progress />
-              ) : screen === "coach" ? (
+              ) : screen === "coach" || screen === "chat" ? (
                 <CoachHome />
               ) : screen === "you" ? (
                 <You />
@@ -412,12 +423,10 @@ function App() {
                 <Business />
               )}
               </Suspense>
-              <footer className="page-footer">
-                {connection()?t('Connected workspace · Private account'):t('{value} · Saved on this device', { value: data.demo ? "Demo workspace" : "Local workspace" })}
-              </footer>
+              {/* Where data is saved is explained once, in More → Privacy & this preview, not under every screen. */}
             </main>
             {role === 'client' && screen !== 'today' && !(screen === 'plan' && ['', 'Training'].includes(subtab) && (!route.viewDate || route.viewDate === dayKey())) && data.drafts[client.id] && <ResumeWorkout compact />}
-            <nav ref={bottomNav} className={`bottom-nav ${noClients || data.coachless ? 'is-hidden' : ''}`} aria-label={t('Main navigation')} style={{'--nav-count': nav.length}}>
+            <nav ref={bottomNav} className={`bottom-nav ${noClients || data.coachless || chatOpen ? 'is-hidden' : ''}`} aria-label={t('Main navigation')} style={{'--nav-count': nav.length}}>
               
               <MovingIndicator container={bottomNav} value={screen} selector='[aria-current="page"]' className="motion-nav-indicator"/>
               {nav.map(([id, label, Icon]) => (

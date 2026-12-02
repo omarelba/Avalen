@@ -10,7 +10,7 @@ const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a
 // A client who has joined by code and logged a workout, a meal and a progress photo.
 async function activeClient(f, email = "maya@test.app") {
   const { code } = await f.call("/api/coach-code", { account: f.coach });
-  const client = await f.call("/api/signup/client", { method: "POST", body: { name: "Maya Chen", email, password: "client-password-123", code } });
+  const client = await f.call("/api/signup/client", { method: "POST", body: { phone: "+20 100 123 4567", name: "Maya Chen", email, password: "client-password-123", code } });
   await givePlan(f, client.user.clientId);
   const seen = await f.call("/api/workspace", { account: client });
   const upload = await fetch(`${f.base}/api/media`, {
@@ -70,7 +70,7 @@ test("a client between coaches can download everything and join a new coach, who
     assert.equal(exported.coaching[0].status, "ended");
 
     // A second coach on the same service.
-    const second = await f.call("/api/signup/coach", { method: "POST", body: { name: "Second Coach", email: "second@test.app", password: "strong-password-456" } });
+    const second = await f.call("/api/signup/coach", { method: "POST", body: { phone: "+20 100 123 4567", name: "Second Coach", email: "second@test.app", password: "strong-password-456" } });
     const { code } = await f.call("/api/coach-code", { account: second });
     const joined = await f.call("/api/account/join-coach", { method: "POST", account: client, body: { code } });
     assert.equal(joined.status, 200, joined.error);

@@ -128,7 +128,7 @@ test("at most 3 codes an hour are emailed per account, and a failing email servi
 
     email.state.fail = true;
     const { code } = await f.call("/api/coach-code", { account: f.coach });
-    await f.call("/api/signup/client", { method: "POST", body: { name: "Maya", email: "maya@test.app", password: "client-password-123", code } });
+    await f.call("/api/signup/client", { method: "POST", body: { phone: "+20 100 123 4567", name: "Maya", email: "maya@test.app", password: "client-password-123", code } });
     const res = await forgot(f, "maya@test.app");
     assert.equal(res.status, 200, "the reply doesn't reveal a sending failure");
     await email.waitFor(4);
@@ -144,7 +144,7 @@ test("deleting an account deletes its reset codes", async () => {
   const f = await fixture({ emailEnv, fetchImpl: email.fetchImpl });
   try {
     const { code } = await f.call("/api/coach-code", { account: f.coach });
-    const client = await f.call("/api/signup/client", { method: "POST", body: { name: "Maya", email: "maya@test.app", password: "client-password-123", code } });
+    const client = await f.call("/api/signup/client", { method: "POST", body: { phone: "+20 100 123 4567", name: "Maya", email: "maya@test.app", password: "client-password-123", code } });
     await forgot(f, "maya@test.app");
     await email.waitFor(1);
     assert.equal(Number((await f.db.get("SELECT COUNT(*) AS n FROM password_resets WHERE user_id=$1", [client.user.id])).n), 1);

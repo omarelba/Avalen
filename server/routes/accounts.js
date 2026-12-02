@@ -10,6 +10,7 @@ import { randomInt, timingSafeEqual } from "node:crypto";
 import { NOT_HANDLED, body } from "../http-utils.js";
 import { resetCodeEmail, passwordChangedEmail } from "../email.js";
 import { log, errorFields } from "../log.js";
+import { validPhone } from "../paymob.js";
 
 // Password reset by emailed code. A code is 6 random digits, stored only as a hash,
 // valid for 15 minutes, allows 5 wrong guesses and works once. At most 3 codes an hour
@@ -19,6 +20,14 @@ import { log, errorFields } from "../log.js";
 const RESET_MINUTES = 15, RESET_GUESSES = 5, RESET_PER_HOUR = 3;
 const resetMessage = "If an account exists for that email, we’ve sent a 6-digit code. It works for 15 minutes.";
 const badCode = "That code is wrong or has expired. Check the latest email, or ask for a new code.";
+// Every new account gives a mobile number, so a coach can reach their client (and the
+// service can reach a coach). Spaces are tidied; digits, +, brackets and dashes are kept.
+const signupPhone = (input) => {
+  const phone = typeof input.phone === "string" ? input.phone.trim().replace(/\s+/g, " ") : "";
+  if (!phone) fail(400, "Enter your mobile number.");
+  if (!validPhone(phone)) fail(400, "Enter a valid mobile number, including the country code.");
+  return phone;
+};
 const validEmail = (value) => typeof value === "string" && value.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
 
 // Routes that work without a signed-in session: checking the service, signing in,
@@ -110,7 +119,8 @@ export function createOpenAccountRoutes(ctx) {
     if (url.pathname === "/api/setup" && req.method === "POST") {
       limit(req, "setup");
       const input = await body(req, 8192),
-        email = account(input);
+        email = account(input),
+        phone = signupPhone(input);
       if (await store.users.any())
         fail(409, "This service already has an owner.");
       if (typeof input.setupToken !== "string" || hash(input.setupToken) !== hash(bootstrap))
@@ -126,7 +136,7 @@ export function createOpenAccountRoutes(ctx) {
       data.activeClientId = data.clients[0].id;
       data.demo = false;
       data.onboarded = true;
-      data.coach = { name: input.name.trim().slice(0, 100), brand: "Avalen", logo: null };
+      data.coach = { name: input.name.trim().slice(0, 100), brand: "Avalen", logo: null, phone };
       foundations(data);
       const user = { id: randomUUID(), email, password: passwordHash(input.password), role: "coach", workspace_id: randomUUID(), client_id: null };
       await transaction(async () => {
@@ -144,8 +154,10 @@ export function createOpenAccountRoutes(ctx) {
         email = account(input),
         name = String(input.name || "").trim();
       if (!name) fail(400, "Enter your name.");
+      const phone = signupPhone(input);
       if (await emailTaken(email)) fail(409, "An account with this email already exists. Sign in instead.");
       const data = emptyWorkspace(name);
+      data.coach.phone = phone;
       data.clients = [];
       data.activeClientId = null;
       foundations(data);
@@ -165,6 +177,7 @@ export function createOpenAccountRoutes(ctx) {
         email = account(input),
         name = String(input.name || "").trim();
       if (!name) fail(400, "Enter your name.");
+      const phone = signupPhone(input);
       const workspaceId = await ctx.codes.find(input.code);
       if (!workspaceId) fail(404, "This coach code was not found. Check it with your coach.");
       if (await emailTaken(email)) fail(409, "An account with this email already exists. Sign in instead.");
@@ -174,6 +187,7 @@ export function createOpenAccountRoutes(ctx) {
         if (!row) fail(404, "This coach code was not found. Check it with your coach.");
         const data = foundations(row.data),
           client = freshClient(name, email);
+        client.phone = phone;
         data.clients.push(client);
         data.activeClientId ||= client.id;
         memory(data, client.id, "Account", "Joined with your coach code", "", { by: "client" });
@@ -188,6 +202,7 @@ export function createOpenAccountRoutes(ctx) {
       limit(req, "join");
       const input = await body(req, 4096),
         email = account(input),
+        phone = signupPhone(input),
         invite = await store.invitations.findOpen(hash(String(input.invite || "")), Date.now());
       if (!invite) fail(404, "This invitation has expired or was already used.");
       const user = { id: randomUUID(), email, role: "client", workspace_id: invite.workspace_id, client_id: invite.client_id };
@@ -200,6 +215,7 @@ export function createOpenAccountRoutes(ctx) {
           client = data.clients.find((c) => c.id === user.client_id);
         if (!client) fail(404, "The invited client is no longer available.");
         client.email = email;
+        client.phone = phone;
         await store.workspaces.save(user.workspace_id, data);
       });
       return login(res, user);
@@ -342,6 +358,7 @@ export function createAccountRoutes(ctx) {
         const row = await store.workspaces.getForUpdate(workspaceId);
         if (!row) fail(404, "This coach code was not found. Check it with your coach.");
         const data = foundations(row.data), client = ctx.freshClient(name, user.email);
+        if (profile?.phone) client.phone = profile.phone;
         data.clients.push(client);
         data.activeClientId ||= client.id;
         memory(data, client.id, "Account", "Joined with your coach code", "", { by: "client" });

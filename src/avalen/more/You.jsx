@@ -27,6 +27,7 @@ export function You() {
     [form, setForm] = useState({
       name: client.name,
       email: client.email,
+      phone: client.phone || '',
       goal: client.goal,
     });
   return (
@@ -153,7 +154,8 @@ export function You() {
               if (await save((d) =>
                 Object.assign(
                   d.clients.find((c) => c.id === client.id),
-                  Object.fromEntries(Object.entries(form).map(([key, value]) => [key, value.trim()])),
+                  // An empty mobile number leaves the saved one as it is.
+                  Object.fromEntries(Object.entries(form).map(([key, value]) => [key, String(value || '').trim()]).filter(([key, value]) => key !== 'phone' || value)),
                 ),
               )) setEdit(false);
             }}
@@ -162,15 +164,21 @@ export function You() {
             {[
               ["name", "Full name"],
               ["email", "Email"],
+              ["phone", "Mobile number"],
               ["goal", "Your goal"],
             ].map(([k, label]) => (
               <Field
                 key={k}
-                label={label}
-                required
-                type={k === "email" ? "email" : "text"}
+                label={t(label)}
+                required={k !== "phone" || Boolean(client.phone)}
+                type={k === "email" ? "email" : k === "phone" ? "tel" : "text"}
+                inputMode={k === "phone" ? "tel" : undefined}
+                autoComplete={k === "phone" ? "tel" : undefined}
+                dir={k === "phone" || k === "email" ? "ltr" : undefined}
+                placeholder={k === "phone" ? "+20 100 123 4567" : undefined}
+                hint={k === "phone" ? t('Include your country code. Your coach can see it.') : undefined}
                 value={form[k]}
-                maxLength={k === "goal" ? 200 : 80}
+                maxLength={k === "goal" ? 200 : k === "phone" ? 24 : 80}
                 onChange={(e) => setForm({ ...form, [k]: e.target.value })}
               />
             ))}

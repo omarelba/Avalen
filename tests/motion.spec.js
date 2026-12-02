@@ -78,10 +78,9 @@ for (const preference of ["system", "app"])
         d.settings.reducedMotion = true;
         localStorage.setItem("avalen.workspace.v1", JSON.stringify(d));
       });
-    const before = await p
-      .locator(".home-macro")
-      .first()
-      .getAttribute("aria-label");
+    // Home's nutrition glance shows calories left today.
+    const figure = p.locator(".home-nutrition-glance .glance-figure b");
+    const before = Number((await figure.textContent()).replace(/,/g, ""));
     await revise(p, () => {
       const d = JSON.parse(localStorage.getItem("avalen.workspace.v1"));
       const n = new Date(),
@@ -100,18 +99,8 @@ for (const preference of ["system", "app"])
       });
       localStorage.setItem("avalen.workspace.v1", JSON.stringify(d));
     });
-    await expect(p.locator(".home-macro").first()).not.toHaveAttribute(
-      "aria-label",
-      before,
-    );
-    const target = Number(
-      (await p.locator(".home-macro").first().getAttribute("aria-label")).match(
-        /Calories: (\d+)/,
-      )[1],
-    );
-    await expect(p.locator(".home-macro-ring b").first()).toHaveText(
-      target.toLocaleString(),
-    );
+    // With reduced motion the number lands on the exact new value without counting.
+    await expect(figure).toHaveText(Math.abs(before - 420).toLocaleString());
     await nav(p, "Nutrition").click();
     await expect(nav(p, "Nutrition")).toHaveAttribute("aria-current", "page");
     expect(
@@ -127,13 +116,13 @@ test("macro progress starts at actual values on revisit, without recounting from
   page: p,
 }) => {
   await demo(p);
-  const initial = await p.locator(".home-macro-ring b").first().textContent();
+  const figure = p.locator(".home-nutrition-glance .glance-figure b");
+  await expect(figure).not.toHaveText("0");
+  const initial = await figure.textContent();
   await nav(p, "Nutrition").click();
   await nav(p, "Home").click();
-  await expect(p.locator(".home-macro-ring b").first()).toHaveText(initial);
-  expect(await p.locator(".home-macro-ring b").first().textContent()).toBe(
-    initial,
-  );
+  await expect(figure).toHaveText(initial);
+  expect(await figure.textContent()).toBe(initial);
 });
 
 test("rest pause, adjustment and resume survive reload and never change logged performance", async ({

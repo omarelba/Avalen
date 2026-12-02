@@ -203,6 +203,7 @@ export function AccountGate({ children }) {
           )}
           {notice && <p role="status" className="account-notice">{notice}</p>}
           <Field label={t('Email')} name="email" type="email" required autoComplete="email" dir="ltr" defaultValue={(mode === "login" && resetEmail) || draft.fields?.email} />
+          {mode !== "login" && <Field label={t('Mobile number')} name="phone" type="tel" required inputMode="tel" autoComplete="tel" dir="ltr" maxLength={24} placeholder="+20 100 123 4567" hint={mode === "coach" || mode === "setup" ? t('Include your country code.') : t('Include your country code. Your coach can see it.')} defaultValue={draft.fields?.phone} />}
           <PasswordField
             key={mode === "login" ? "current" : "new"}
             label={t('Password')}

@@ -1,6 +1,6 @@
 // Pure route helpers: reading and writing the URL, and how one route leads to the next.
 const screens = {
-  client: ["today", "plan", "nutrition", "progress", "you", "coach"],
+  client: ["today", "plan", "nutrition", "progress", "you", "coach", "chat"],
   coach: ["dashboard", "clients", "programs", "inbox", "business", "more"],
 };
 const validDate = (value) =>
@@ -54,6 +54,9 @@ export function routeMotion(previous, next) {
   if (change && Boolean(previous.sessionId) !== Boolean(next.sessionId))
     return { kind: "expand", direction: change > 0 ? "forward" : "back" };
   if (change) return { kind: "push", direction: change > 0 ? "forward" : "back" };
+  // The full-screen chat slides over the screen it was opened from, and back again.
+  if (previous.screen !== next.screen && (next.screen === "chat" || previous.screen === "chat"))
+    return { kind: "push", direction: next.screen === "chat" ? "forward" : "back" };
   if (previous.screen !== next.screen) {
     const order = screens[next.role];
     return {

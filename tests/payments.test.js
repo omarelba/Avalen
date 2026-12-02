@@ -97,7 +97,7 @@ test("server: coach connects Paymob, client pays, only a signed callback marks i
 
     const clientId = f.coach.data.clients[0].id;
     const invite = await f.call("/api/invitations", { method: "POST", account: f.coach, body: { clientId } });
-    const client = await f.call("/api/join", { method: "POST", body: { invite: invite.invite, email: "client@test.app", password: "client-password-123" } });
+    const client = await f.call("/api/join", { method: "POST", body: { phone: "+20 100 123 4567", invite: invite.invite, email: "client@test.app", password: "client-password-123" } });
     assert.equal(client.status, 200);
     assert.equal(JSON.stringify(client).includes("SECRET999"), false);
     assert.equal((await f.call("/api/payments/account", { account: client })).status, 403);
@@ -116,7 +116,7 @@ test("server: coach connects Paymob, client pays, only a signed callback marks i
     assert.equal((await f.call("/api/workspace", { method: "PATCH", account: client, body: { revision: clientNow.revision, changes: workspaceChanges(clientNow.data, forged) } })).status, 403);
 
     assert.equal((await f.call(`/api/payments/${request.id}/checkout`, { method: "POST", account: f.coach, body: {} })).status, 403);
-    assert.equal((await f.call(`/api/payments/${request.id}/checkout`, { method: "POST", account: client, body: {} })).status, 400);
+    // The client gave a mobile number at sign-up, so checkout no longer has to ask for one.
     const checkout = await f.call(`/api/payments/${request.id}/checkout`, { method: "POST", account: client, body: { phone: "+201001234567" } });
     assert.equal(checkout.status, 200);
     assert.equal(checkout.url, "https://accept.paymob.com/unifiedcheckout/?publicKey=egy_pk_test_PUBLIC123&clientSecret=egy_csk_test_abc");
@@ -136,7 +136,7 @@ test("server: coach connects Paymob, client pays, only a signed callback marks i
     const after = await f.call("/api/workspace", { account: f.coach });
     const paid = after.data.payments.find((p) => p.id === request.id);
     assert.deepEqual([paid.status, paid.method, paid.verified, paid.paymob.transactionId, paid.paymob.cardLast4], ["paid", "paymob", true, "192036465", "2346"]);
-    assert.equal((await f.call("/api/workspace", { account: client })).data.clients[0].phone, "+201001234567");
+    assert.equal((await f.call("/api/workspace", { account: client })).data.clients[0].phone, "+20 100 123 4567");
 
     const tampered = structuredClone(after.data);
     tampered.payments.find((p) => p.id === request.id).status = "void";

@@ -18,11 +18,11 @@ test('client adds an optional progress photo to a check-in and the coach sees it
   }
   await form.locator('summary', { hasText: 'Add progress photos' }).click();
   await expect(form.locator('summary', { hasText: 'Add progress photos' })).toContainText('Optional');
-  await form.getByLabel('Add progress photos').setInputFiles({ name: 'front.png', mimeType: 'image/png', buffer: png });
+  await form.getByLabel('Add front photo').setInputFiles({ name: 'front.png', mimeType: 'image/png', buffer: png });
   await expect(form.locator('.checkin-photo-disclosure .checkin-photos img')).toHaveCount(1);
   await form.getByRole('button', { name: 'Remove front.png' }).click();
   await expect(form.locator('.checkin-photo-disclosure .checkin-photos img')).toHaveCount(0);
-  await form.getByLabel('Add progress photos').setInputFiles({ name: 'front.png', mimeType: 'image/png', buffer: png });
+  await form.getByLabel('Add front photo').setInputFiles({ name: 'front.png', mimeType: 'image/png', buffer: png });
   await expect(form.locator('.checkin-photo-disclosure .checkin-photos img')).toHaveCount(1);
   await form.getByRole('button', { name: /Send/ }).click();
   await expect(form).toHaveCount(0);

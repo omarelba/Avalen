@@ -33,7 +33,7 @@ test("postgres: a SQLite workspace converts exactly, and the converted server si
   const target = await emptyDatabase();
   try {
     const { code } = await f.call("/api/coach-code", { account: f.coach });
-    const client = await f.call("/api/signup/client", { method: "POST", body: { name: "Maya Chen", email: "maya@test.app", password: "client-password-123", code } });
+    const client = await f.call("/api/signup/client", { method: "POST", body: { phone: "+20 100 123 4567", name: "Maya Chen", email: "maya@test.app", password: "client-password-123", code } });
     assert.equal(client.status, 200);
     await givePlan(f, client.user.clientId);
     const today = new Date().toISOString().slice(0, 10);

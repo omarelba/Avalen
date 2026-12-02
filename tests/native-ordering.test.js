@@ -56,7 +56,7 @@ function iPhoneApp(f, cookie) {
 
 async function coachAndClient(f) {
   const { code } = await f.call("/api/coach-code", { account: f.coach });
-  const signup = await f.call("/api/signup/client", { method: "POST", body: { name: "Maya Chen", email: "maya@test.app", password: "client-password-123", code } });
+  const signup = await f.call("/api/signup/client", { method: "POST", body: { phone: "+20 100 123 4567", name: "Maya Chen", email: "maya@test.app", password: "client-password-123", code } });
   await givePlan(f, signup.user.clientId);
   const client = iPhoneApp(f), coach = iPhoneApp(f);
   assert.equal((await client.signIn("maya@test.app", "client-password-123")).status, 200);

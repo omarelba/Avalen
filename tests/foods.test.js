@@ -54,7 +54,7 @@ test("a coach's custom foods are saved and checked; clients can find them but no
     assert.equal(bad.status, 400, "invalid numbers are refused");
 
     const { code } = await f.call("/api/coach-code", { account: f.coach });
-    const client = await f.call("/api/signup/client", { method: "POST", body: { name: "Maya Chen", email: "maya@test.app", password: "client-password-123", code } });
+    const client = await f.call("/api/signup/client", { method: "POST", body: { phone: "+20 100 123 4567", name: "Maya Chen", email: "maya@test.app", password: "client-password-123", code } });
     assert.equal(client.status, 200);
     assert.deepEqual((await f.call("/api/workspace", { account: client })).data.customFoods, [food], "clients receive the coach's foods to log them");
     const sneaky = await save(f, client, (d) => d.customFoods.push({ ...food, id: "x" }));

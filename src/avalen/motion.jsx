@@ -21,9 +21,13 @@ export const timing = {
   sheet: 420,
   achievement: 640,
 };
+// Avalen's spring: quick to move, a small settle past the mark (about 3%), then still.
+// Browsers without linear() easing fall back to the earlier overshooting curve.
+export const SPRING = "linear(0, 0.06 2.5%, 0.24 6%, 0.5 11%, 0.76 17%, 0.92 23%, 1.01 30%, 1.03 36%, 1.02 45%, 1.005 60%, 1)";
+const springSupported = typeof CSS !== "undefined" && CSS.supports?.("animation-timing-function", "linear(0, 1)");
 export const ease = {
   out: "cubic-bezier(.2,.8,.2,1)",
-  spring: "cubic-bezier(.16,1.08,.32,1)",
+  spring: springSupported ? SPRING : "cubic-bezier(.16,1.08,.32,1)",
   sheetOut: "cubic-bezier(.4,0,1,1)",
 };
 export function motionReduced() {

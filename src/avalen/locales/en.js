@@ -25,4 +25,5 @@ export default {
   '{count} sessions this week': { one: '{count} session this week', other: '{count} sessions this week' },
   '{count} days ago': { one: '{count} day ago', other: '{count} days ago' },
   '{count} sets': { one: '{count} set', other: '{count} sets' },
+  '{count} check-ins': { one: '{count} check-in', other: '{count} check-ins' },
 };

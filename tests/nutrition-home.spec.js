@@ -2,15 +2,17 @@ import {test,expect} from '@playwright/test';
 async function demo(page){await page.goto('/');await page.getByRole('button',{name:'Explore demo'}).click();await expect(page.getByRole('heading',{name:/Make it count,/})).toBeVisible();}
 const state=page=>page.evaluate(()=>{const d=JSON.parse(localStorage.getItem('avalen.workspace.v1'));const now=new Date();const today=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;return {client:d.clients.find(c=>c.id===d.activeClientId),foods:d.foodLogs,active:d.activeClientId,totalCalories:d.foodLogs.filter(f=>f.clientId===d.activeClientId&&f.date===today).reduce((n,f)=>n+f.kcal,0)};});
 const nav=(page,name)=>page.getByRole('navigation',{name:'Main navigation'}).getByRole('button',{name,exact:true});
-const ringValue=page=>page.locator('.home-macro').first().locator('.home-macro-ring b');
+// Home shows what's left today; the full rings live on the Nutrition tab.
+const left=page=>page.locator('.home-nutrition-glance .glance-figure b');
+const leftText=(target,total)=>Math.abs(target-total).toLocaleString();
 
 test('home has real coach targets, direct nutrition access and matching campaign imagery',async({page})=>{
  await demo(page);
  const s=await state(page);
  await expect(page.getByRole('region',{name:'Today’s nutrition'})).toBeVisible();
- await expect(page.locator('.home-macro')).toHaveCount(4);
- await expect(page.locator('.home-macro').first()).toContainText(`of ${s.client.nutrition.kcal.toLocaleString()}`);
- await expect(page.getByRole('button',{name:'Open coach meal plan'})).toContainText('YOUR COACH’S MEAL');
+ await expect(page.locator('.home-nutrition-glance .glance-macros > span')).toHaveCount(3);
+ await expect(left(page)).toHaveText(leftText(s.client.nutrition.kcal,s.totalCalories));
+ await expect(page.getByRole('button',{name:'Open coach meal plan'})).toContainText('Meal plan');
  await expect(page.locator('.home-today-session img')).toHaveAttribute('src','/design/campaign-strength-v2.webp');
  await expect(page.locator('.editorial-session-photo img').first()).toHaveAttribute('src',/cover-lower-strength/);
  await nav(page,'Nutrition').click();
@@ -35,8 +37,8 @@ test('coach meal plan changes reach home and a client can log the eaten portion'
  await page.getByLabel('Why are you making this change?').fill('Updated meals for the training block.');
  await page.getByRole('button',{name:'Save nutrition plan'}).click();
  await page.getByLabel('Workspace role').selectOption('client');
- await expect(page.locator('.home-macro').first()).toContainText('2,700');
- await expect(page.getByRole('button',{name:'Open coach meal plan'})).toContainText('YOUR COACH’S MEAL PLAN');
+ await expect(left(page)).toHaveText(leftText(2700,baseline));
+ await expect(page.getByRole('button',{name:'Open coach meal plan'})).toBeVisible();
  await nav(page,'Nutrition').click();
  await page.locator('.nutrition-plan-disclosure > summary').click();
  await page.getByRole('button',{name:'Log planned Breakfast',exact:true}).click();
@@ -47,8 +49,8 @@ test('coach meal plan changes reach home and a client can log the eaten portion'
  const s=await state(page);const log=s.foods.at(-1);
  expect(log).toMatchObject({name:'Eggs, toast and fruit',kcal:320,p:21,source:'coach-plan',confirmed:true});
  await nav(page,'Home').click();
- await expect(ringValue(page)).toContainText((baseline+320).toLocaleString());
- await page.reload();await expect(ringValue(page)).toContainText((baseline+320).toLocaleString());
+ await expect(left(page)).toHaveText(leftText(2700,baseline+320));
+ await page.reload();await expect(left(page)).toHaveText(leftText(2700,baseline+320));
 });
 
 test('photo upload reviews coach food and portion before updating calories and rings',async({page})=>{
@@ -67,8 +69,8 @@ test('photo upload reviews coach food and portion before updating calories and r
  const after=await state(page);const log=after.foods.at(-1);
  expect(after.foods).toHaveLength(initialCount+1);
  expect(log).toMatchObject({source:'photo-coach-plan',kcal:1083,confirmed:true,meal:'Lunch'});expect(log.photo.id).toBeTruthy();
- await expect(ringValue(page)).toContainText((before.totalCalories+1083).toLocaleString());
- await page.reload();await expect(ringValue(page)).toContainText((before.totalCalories+1083).toLocaleString());
+ await expect(left(page)).toHaveText(leftText(before.client.nutrition.kcal,before.totalCalories+1083));
+ await page.reload();await expect(left(page)).toHaveText(leftText(before.client.nutrition.kcal,before.totalCalories+1083));
  await nav(page,'Nutrition').click();
  const proteinRing=page.locator('.ring-item.macro-protein');const protein=Number((await proteinRing.getAttribute('aria-label')).match(/Protein: ([\d.]+)/)[1]);await expect(proteinRing.locator('.ring b')).toHaveText(`${protein.toLocaleString()}g`);
  await page.getByRole('button').filter({hasText:'Chicken, rice & vegetables'}).click();

@@ -19,7 +19,7 @@ test('training prioritises starting and resuming above planning tools on a small
 
 test('conversation drafts survive navigation and reload; Shift Enter creates a line and Enter sends once', async ({page}) => {
  await demo(page); await conversation(page); const input=page.getByLabel('Message',{exact:true});
- await input.fill('A question about my training'); await nav(page,'Home').click(); await conversation(page); await expect(input).toHaveValue('A question about my training');
+ await input.fill('A question about my training'); await page.getByRole('button',{name:'Back',exact:true}).click(); await conversation(page); await expect(input).toHaveValue('A question about my training');
  await page.reload(); await expect(input).toHaveValue('A question about my training');
  await input.evaluate(element=>element.setSelectionRange(element.value.length,element.value.length)); await input.press('Shift+Enter'); await input.pressSequentially('Can we discuss recovery?');
  const text=await input.inputValue(), before=(await state(page)).messages.length;

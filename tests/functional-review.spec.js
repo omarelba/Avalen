@@ -174,7 +174,7 @@ for(const kind of ['profile','billing'])test(`connected ${kind} guards pending s
     let email='coach@test.app',password='strong-password-123';
     if(kind==='profile') {
       const invite=await service.call('/api/invitations',{method:'POST',account:service.coach,body:{clientId}});
-      await service.call('/api/join',{method:'POST',body:{invite:invite.invite,email:'client@test.app',password:'client-password-123'}});
+      await service.call('/api/join',{method:'POST',body:{phone: "+20 100 123 4567", invite:invite.invite,email:'client@test.app',password:'client-password-123'}});
       email='client@test.app';password='client-password-123';
     }
     await page.goto(`${service.base}/?connected=1${kind==='profile'?'#/client/you':`#/coach/clients?client=${clientId}&section=Billing`}`);
@@ -206,7 +206,7 @@ test('connected client can save, search and unsave sessions without changing the
   try {
     const clientId=service.coach.data.clients[0].id;
     const invite=await service.call('/api/invitations',{method:'POST',account:service.coach,body:{clientId}});
-    await service.call('/api/join',{method:'POST',body:{invite:invite.invite,email:'client@test.app',password:'client-password-123'}});
+    await service.call('/api/join',{method:'POST',body:{phone: "+20 100 123 4567", invite:invite.invite,email:'client@test.app',password:'client-password-123'}});
     await page.goto(`${service.base}/?connected=1`);
     await page.getByRole('button',{name:'Sign in',exact:true}).click();
     await page.getByLabel('Email',{exact:true}).fill('client@test.app');await page.getByLabel('Password',{exact:true}).fill('client-password-123');

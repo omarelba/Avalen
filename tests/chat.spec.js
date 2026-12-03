@@ -15,7 +15,7 @@ async function openChat(page) {
   await page.goto('/');
   await page.getByRole('button', { name: 'Explore demo', exact: true }).click();
   await page.getByRole('navigation', { name: 'Main navigation' }).waitFor();
-  await page.getByRole('button', { name: 'Coach messages' }).click();
+  await page.getByRole('button', { name: 'Chat', exact: true }).filter({ visible: true }).click();
   await expect(page.getByRole('region', { name: /^Chat with/ })).toBeVisible();
 }
 

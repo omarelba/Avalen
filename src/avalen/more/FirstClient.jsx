@@ -1,7 +1,8 @@
 // A new coach before their first client joins: their code, a way to check for a
 // new client or add one directly, and the settings they need.
 import React, { useState } from 'react';
-import { ChevronRight, MessageCircle, Shield } from 'lucide-react';
+import { ChevronRight, Compass, MessageCircle, Shield } from 'lucide-react';
+import { replayWalkthrough } from '../Walkthrough.jsx';
 import { AppContext } from '../context.js';
 import { useWorkspaceSave } from '../workspace-save.js';
 import { connection, refreshConnection } from '../ecosystem/connection.js';
@@ -40,6 +41,7 @@ export function FirstClient({ onAccount }) {
       <Appearance />
       <div className="card list">
         {connection() && <button className="simple-row" onClick={onAccount}><Shield size={19} /><span><b>{t('Account')}</b><small>{t('Sign in details, privacy and sign out')}</small></span><ChevronRight size={16} /></button>}
+        <button className="simple-row" onClick={replayWalkthrough}><Compass size={19} /><span><b>{t('Replay walkthrough')}</b><small>{t('A 30-second tour of where everything is')}</small></span><ChevronRight size={16} /></button>
         <a className="simple-row" href="/support.html" target="_blank" rel="noreferrer"><MessageCircle size={19} /><span><b>{t('Help & support')}</b><small>{t('Questions, problems and feedback')}</small></span><ChevronRight size={16} /></a>
       </div>
       <SignOutSection />

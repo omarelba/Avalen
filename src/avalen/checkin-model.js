@@ -10,6 +10,9 @@ export const CHECKIN_FIELDS = [
   metric('hips','Hips','cm',20,250),
   { id:'sleepHours',label:'Sleep duration',type:'number',unit:'hours',min:0,max:24,enabled:false,required:false,builtin:true },
   ...['Mood','Sleep','Energy','Hunger','Stress','Training','Nutrition'].map(rating),
+  // Quick ratings asked by default: how recovered the body feels and how closely the plan was followed.
+  { id:'score-soreness',label:'Soreness',type:'rating',unit:'/ 5',min:1,max:5,enabled:true,required:false,builtin:true,hint:'1 = very sore · 5 = fully recovered' },
+  { id:'score-adherence',label:'Adherence',type:'rating',unit:'/ 5',min:1,max:5,enabled:true,required:false,builtin:true,hint:'1 = barely followed · 5 = followed fully' },
   { id:'wins',label:'What went well?',type:'text',enabled:false,required:false,builtin:true },
   { id:'struggles',label:'What felt difficult?',type:'text',enabled:false,required:false,builtin:true },
   { id:'note',label:'Anything else for your coach?',type:'text',enabled:true,required:false,builtin:true },
@@ -21,7 +24,13 @@ export function localDay(date = new Date()) {
 export function addDays(date,days) { const d=new Date(`${date}T12:00:00`); d.setDate(d.getDate()+Number(days)); return localDay(d); }
 const distance = (a,b) => Math.round((new Date(`${b}T12:00:00`)-new Date(`${a}T12:00:00`))/86400000);
 export function checkinPlanFor(client,today=localDay()) {
-  return client.checkinPlan || { timezone:'',reminderTime:'18:00',reminders:true,intervalDays:7,startDate:addDays(client.created || today,7),fields:structuredClone(CHECKIN_FIELDS) };
+  // A saved plan also lists built-in questions added in later versions, switched off, so
+  // the coach can turn them on; what the client is asked doesn't change by itself.
+  if (client.checkinPlan) {
+    const missing=CHECKIN_FIELDS.filter(f=>!client.checkinPlan.fields?.some(x=>x.id===f.id)).map(f=>({...structuredClone(f),enabled:false}));
+    return missing.length ? {...client.checkinPlan,fields:[...(client.checkinPlan.fields || []),...missing]} : client.checkinPlan;
+  }
+  return { timezone:'',reminderTime:'18:00',reminders:true,intervalDays:7,startDate:addDays(client.created || today,7),fields:structuredClone(CHECKIN_FIELDS) };
 }
 export function checkinSchedule(client,rows,today=zonedDay(clientTimezone(client))) {
   const plan=checkinPlanFor(client,today);
@@ -29,7 +38,9 @@ export function checkinSchedule(client,rows,today=zonedDay(clientTimezone(client
   let first=plan.startDate;
   if(plan.scheduleMode==='weekly' && [7,14].includes(Number(plan.intervalDays)) && Number.isInteger(Number(plan.preferredWeekday)))first=utcAdd(first,(Number(plan.preferredWeekday)-weekday(first)+7)%7);
   const next=last?addDays(plan.scheduleMode==='weekly'?(last.periodDate || last.date):last.date,plan.intervalDays):first;
-  const dueDate=next>first?next:first;
+  let dueDate=next>first?next:first;
+  // The coach asked for a check-in now: it's due from that day until one is sent.
+  if(plan.requestedOn && (!last || last.date<plan.requestedOn) && plan.requestedOn<dueDate)dueDate=plan.requestedOn;
   return { dueDate,daysUntil:distance(today,dueDate),due:dueDate<=today,overdue:dueDate<today,intervalDays:Number(plan.intervalDays),last };
 }
 export function answerFor(row,field) {
@@ -55,6 +66,7 @@ export function checkinError(fields,answers) {
 export function checkinPlanError(plan) {
   if(plan.scheduleMode==='weekly' && (![7,14].includes(Number(plan.intervalDays)) || !Number.isInteger(Number(plan.preferredWeekday)) || plan.preferredWeekday<0 || plan.preferredWeekday>6))return 'A fixed check-in day needs a weekly or every-two-weeks cadence and a weekday.';
   if(plan.timezone && !validTimezone(plan.timezone))return 'Enter a valid timezone, such as Africa/Cairo.';
+  if(plan.requestedOn != null && !/^\d{4}-\d{2}-\d{2}$/.test(plan.requestedOn))return 'Choose a valid date for the check-in request.';
   if(plan.reminderTime && !/^([01]\d|2[0-3]):[0-5]\d$/.test(plan.reminderTime))return 'Choose a valid local reminder time.';
   if (!Number.isInteger(Number(plan.intervalDays)) || plan.intervalDays<1 || plan.intervalDays>365) return 'Choose a whole number of days from 1 to 365.';
   if (!/^\d{4}-\d{2}-\d{2}$/.test(plan.startDate || '') || !Number.isFinite(new Date(`${plan.startDate}T12:00:00`).getTime())) return 'Choose the first check-in date.';

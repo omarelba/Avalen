@@ -30,7 +30,7 @@ test('launch, privacy and quick setup lead into the new home', async ({page}) =>
   await page.getByRole('button',{name:'Join my coach'}).click();
   await page.getByRole('button',{name:'Skip for now',exact:true}).click();
   await expect(page.getByRole('heading',{name:/Make it count,/})).toBeVisible();
-  await nav(page,'More').click();
+  await page.getByRole('button',{name:'More',exact:true}).first().click();
   await expect(page.getByRole('heading',{name:'Nadine Test',exact:true})).toBeVisible();
   await expect(page.getByText('Build a consistent routine',{exact:true})).toBeVisible();
   const count = await page.evaluate(()=>JSON.parse(localStorage.getItem('avalen.workspace.v1')).clients.length);
@@ -116,7 +116,7 @@ for (const width of [320,390,768,1440]) test(`navigation, themes and layout fit 
   await demo(page);
   const menu=width>760?page.locator('aside nav'):page.getByRole('navigation',{name:'Main navigation'});
   if(width<=760) {
-    for(const label of ['Home','Train','Nutrition','Progress','More']) await expect(menu.getByRole('button',{name:label,exact:true})).toBeInViewport();
+    for(const label of ['Home','Train','Chat','Nutrition','Progress']) await expect(menu.getByRole('button',{name:label,exact:true})).toBeInViewport();
     const box=await menu.boundingBox();expect(box.x).toBe(0);expect(box.width).toBe(width);
   }
   // Measure the destination, not whichever screen was still up when the click returned.
@@ -126,12 +126,13 @@ for (const width of [320,390,768,1440]) test(`navigation, themes and layout fit 
     await expect(item).toHaveAttribute('aria-current','page');
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   };
-  for(const label of ['Train','Nutrition','Progress','More']) await open(label);
+  for(const label of ['Train','Nutrition','Progress']) await open(label);
+  await page.getByRole('button',{name:'More',exact:true}).first().click();
   await page.getByRole('button',{name:/Light A clean/}).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme','light');
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-theme','light');
   await page.getByLabel('Workspace role').selectOption('coach');
-  for(const label of ['Clients','Programs','Inbox','Business','More','Home']) await open(label);
+  for(const label of ['Clients','Programs','Chats','Business','More','Home']) await open(label);
   expect(errors).toEqual([]);
 });

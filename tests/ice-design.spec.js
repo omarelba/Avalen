@@ -44,6 +44,6 @@ test('adopting the smoked-glass reference preserves saved sets and later appeara
   await page.getByRole('button',{name:/^Resume workout:/}).click();
   await expect(page.getByText('62.5 × 11',{exact:true})).toBeVisible();
   await page.getByRole('button',{name:'Close dialog',exact:true}).click();
-  await nav(page,'More').click();await page.getByRole('group',{name:'Colour theme'}).getByRole('button',{name:/^Light /}).click();
+  await page.getByRole('button',{name:'More',exact:true}).first().click();await page.getByRole('group',{name:'Colour theme'}).getByRole('button',{name:/^Light /}).click();
   await page.reload();await expect(page.locator('html')).toHaveAttribute('data-theme','light');
 });

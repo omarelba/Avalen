@@ -28,6 +28,7 @@ export function CustomiseHome({ widgets, saved, role, onClose, write }) {
   }
   return <Modal title={t('Customise home')} onClose={onClose} canClose={!saving} className="home-editor">
     <p className="muted">{t('Choose what you see on your home screen and in what order.')}</p>
+    <p className="muted home-editor-tip">{t('Tip: on your phone, press and hold any card on Home to move it.')}</p>
     <ol className="home-editor-list" aria-label={t('On your home screen')}>
       {shown.map((row) => { const index = rows.indexOf(row); const first = index === rows.findIndex((r) => r.visible), last = index === rows.findLastIndex((r) => r.visible);
         return <li key={row.id}>

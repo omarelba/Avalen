@@ -32,7 +32,7 @@ test("coach branding is inherited by every client, new clients, shares and deskt
   await expect(page).toHaveTitle(/North Coaching/);
   await page.getByLabel("Workspace role").selectOption("client");
   await page.setViewportSize(phone);
-  await nav("More").click();
+  await page.getByRole("button", { name: "More", exact: true }).first().click();
   for (const id of [
     "client-0",
     "client-1",
@@ -58,9 +58,9 @@ test("coach branding is inherited by every client, new clients, shares and deskt
   await page.getByRole("button", { name: "Save image", exact: true }).click();
   expect((await dl).suggestedFilename()).toBe("avalen-progress.png");
   await page.getByRole("button", { name: "Close dialog" }).click();
-  await nav("More").click();
+  await page.getByRole("button", { name: "More", exact: true }).first().click();
   await page
-    .getByRole("button", { name: "Start a fresh test profile" })
+    .getByRole("button", { name: "Start a fresh demo profile" })
     .click();
   await page.getByRole("button", { name: "Return to Get Started" }).click();
   await page.getByRole("button", { name: "Get Started", exact: true }).click();
@@ -77,7 +77,7 @@ test("coach branding is inherited by every client, new clients, shares and deskt
   await page.getByRole("button", { name: "Use Avalen mark" }).click();
   await page.getByRole("button", { name: "Save brand", exact: true }).click();
   await page.getByLabel("Workspace role").selectOption("client");
-  await nav("More").click();
+  await page.getByRole("button", { name: "More", exact: true }).first().click();
   await page.getByLabel("Client preview").selectOption("client-0");
   await page.setViewportSize(desktop);
   await expect(sidebarLogo).toHaveCount(0);

@@ -1,7 +1,8 @@
 // A client's More: their profile, coaching updates, connected devices, privacy,
 // data export, settings, and (in the local preview) switching who you're viewing as.
 import React, { useState } from 'react';
-import { ArrowRight, ChevronRight, Download, MessageCircle, Settings, Shield } from 'lucide-react';
+import { ArrowRight, ChevronRight, Compass, Download, MessageCircle, Settings, Shield } from 'lucide-react';
+import { replayWalkthrough } from '../Walkthrough.jsx';
 import { AppContext } from '../context.js';
 import { useWorkspaceSave } from '../workspace-save.js';
 import { connection, request } from '../ecosystem/connection.js';
@@ -50,6 +51,7 @@ export function You() {
       {!connection() && <MotionDetails className="settings-disclosure"><summary>{t('Account & connection')}<ChevronRight size={18}/></summary><a className="simple-row" href="/?connected=1">{t('Connect a private coaching workspace')} <ArrowRight size={18}/></a></MotionDetails>}
       {wearablesEnabled() && <MotionDetails className="settings-disclosure" open={openDevicesOnReturn() || undefined}><summary>{wearableSync() ? t('Connected devices') : t('Sleep & recovery')}<small>{wearableSync() ? t('Sleep, recovery and activity from your wearable') : t('Readings you enter for your coach')}</small><ChevronRight size={18}/></summary><ConnectedDevices /></MotionDetails>}
       <div className="card list">
+        <button className="simple-row" onClick={replayWalkthrough}><Compass size={19} /><span><b>{t('Replay walkthrough')}</b><small>{t('A 30-second tour of where everything is')}</small></span><ChevronRight size={16} /></button>
         <button className="simple-row" onClick={() => setPrivacy(true)}>
           <Shield size={19} />
           <span>
@@ -124,9 +126,9 @@ export function You() {
         </label>
       </div>
       {!connection() && <section className="card">
-        <h3>{t('Test another perspective')}</h3>
+        <h3>{t('Explore the demo')}</h3>
         <p className="muted">
-          {t('Preview a client, or use the role selector at the top to explore the coach workspace. This switch is for testing only.')}
+          {t('Preview another client, or switch to the coach view with the selector at the top.')}
         </p>
         <Field label={t('Client preview')}>
           <select
@@ -141,7 +143,7 @@ export function You() {
           </select>
         </Field>
         <Button secondary onClick={() => setReset(true)}>
-          {t('Start a fresh test profile')}
+          {t('Start a fresh demo profile')}
         </Button>
       </section>}
       {connection() && <LeaveCoachSection />}
@@ -213,13 +215,13 @@ export function You() {
           <p>
             {t('Your records are saved in this browser. Uploaded photos, videos and PDFs are stored on this device. Anyone with access to this browser profile can access them.')}
           </p>
-          <h3>{t('Use test data only')}</h3>
+          <h3>{t('Demo data only')}</h3>
           <p>
-            {t('The coach/client switch and code 00000 are demo tools, not authentication. Don’t use this version for real private health records.')}
+            {t('The coach/client switch and code 00000 are part of the demo, not sign-in. Use your own Avalen account for real coaching records.')}
           </p>
-          <h3>{t('What isn’t connected yet')}</h3>
+          <h3>{t('What the demo doesn’t include')}</h3>
           <p>
-            {t('Secure sign-in, cloud sync, real payments, push notifications, wearable imports and AI food/report recognition require production services. App-store submission also requires a native build and a full security and privacy review.')}
+            {t('Secure sign-in and syncing between your phone and laptop need an Avalen account. This demo keeps everything on this device.')}
           </p></>}
         </Modal>
       )}

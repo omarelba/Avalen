@@ -65,10 +65,10 @@ for(const width of [320,390,1440]) test(`refined screens fit ${width}px in both 
  await p.setViewportSize({width,height:900});await demo(p);const menu=n=>width>760?p.locator('aside nav').getByRole('button',{name:n,exact:true}):nav(p,n);
  const errors=[];p.on('pageerror',e=>errors.push(e.message));
  for(const theme of ['dark','light']) {
-  if(theme==='light'){await menu('More').click();await p.getByRole('button',{name:/Light A clean/}).click();}
-  for(const name of ['Home','Train','Nutrition','Progress','More']){await menu(name).click();expect(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);}
+  if(theme==='light'){await p.getByRole('button',{name:'More',exact:true}).first().click();await p.getByRole('button',{name:/Light A clean/}).click();}
+  for(const name of ['Home','Train','Nutrition','Progress']){await menu(name).click();expect(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);}
  }
- await p.getByLabel('Workspace role').selectOption('coach');for(const name of ['Home','Clients','Programs','Inbox','Business','More']){await menu(name).click();await p.locator('main h1').waitFor();expect(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);}
+ await p.getByLabel('Workspace role').selectOption('coach');for(const name of ['Home','Clients','Programs','Chats','Business','More']){await menu(name).click();await p.locator('main h1').waitFor();expect(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);}
  expect(errors).toEqual([]);
 });
 

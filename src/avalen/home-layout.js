@@ -10,6 +10,7 @@ export const CLIENT_WIDGETS = [
   { id: 'nutrition', label: 'Nutrition', detail: 'Today’s food and your coach’s meals' },
   { id: 'updates', label: 'Coaching updates', detail: 'Recent changes from your coach' },
   { id: 'training', label: 'Up next', detail: 'This week and your next sessions' },
+  { id: 'milestones', label: 'Milestones', detail: 'Workouts, records, streaks and check-ins earned' },
   { id: 'coach', label: 'Your coach', detail: 'Latest note from your coach' },
 ];
 export const COACH_WIDGETS = [

@@ -292,7 +292,7 @@ input::file-selector-button { background: var(--surface-raised); color: var(--te
 .coach-plan-link > span:nth-child(2) { flex: 1; }
 .coach-plan-link b { font-size: 12px; font-weight: 600; }
 .coach-plan-link small { display: block; font-size: 12px; color: var(--muted); margin-top: 3px; }
-.coach-plan-symbol { display: grid; place-items: center; width: 32px; height: 32px; border: 1px solid var(--line); border-radius: 50%; color: #c9b898; }
+.coach-plan-symbol { display: grid; place-items: center; width: 32px; height: 32px; border: 1px solid var(--line); border-radius: 50%; color: var(--accent-name); }
 .home-training-heading { display: flex; justify-content: space-between; align-items: center; margin: 38px 0 13px; }
 .home-training-heading .eyebrow { font-size: 11px; }
 .home-training-heading h2 { font-size: clamp(24px,2.5vw,34px); line-height: 1.2; letter-spacing: -.035em; margin-top: 10px; }
@@ -315,7 +315,7 @@ input::file-selector-button { background: var(--surface-raised); color: var(--te
 .planned-meal { display: flex; align-items: center; gap: 15px; padding: 24px 0; border-top: 1px solid var(--line); }
 .planned-meal-number { color: var(--muted); font: 11px ui-monospace,monospace; }
 .planned-meal > div { flex: 1; min-width: 0; }
-.planned-meal > div > span { color: #c9b898; font: 11px ui-monospace,monospace; text-transform: uppercase; letter-spacing: .1em; }
+.planned-meal > div > span { color: var(--accent-name); font: 11px ui-monospace,monospace; text-transform: uppercase; letter-spacing: .1em; }
 .planned-meal h3 { font-size: 16px; font-weight: 600; margin-top: 7px; }
 .planned-meal p { font-size: 12px; color: var(--muted); margin-top: 6px; }
 .planned-meal > button { width: 44px; min-height: 44px; border: 1px solid var(--line); display: grid; place-items: center; border-radius: 50%; }
@@ -350,7 +350,7 @@ input::file-selector-button { background: var(--surface-raised); color: var(--te
 .photo-pick-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .photo-pick-actions .primary,.photo-pick-actions .secondary { font-size: 12px; padding-inline: 8px; min-height: 48px; gap: 7px; }
 .photo-ai-status { display: flex; align-items: center; gap: 12px; padding: 20px 0; margin: 4px 0 10px; }
-.photo-ai-status > svg { color: #c9b898; }
+.photo-ai-status > svg { color: var(--accent-name); }
 .photo-ai-status > span:nth-child(2) { flex: 1; }
 .photo-ai-status b { font-size: 12px; font-weight: 600; }
 .photo-ai-status small { display: block; color: var(--muted); font-size: 12px; margin-top: 5px; line-height: 1.6; }
@@ -361,7 +361,7 @@ input::file-selector-button { background: var(--surface-raised); color: var(--te
 .meal-portion-options { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 7px; margin: 14px 0 24px; }
 .meal-portion-options > button { border: 1px solid var(--line); min-height: 60px; font-size: 17px; font-weight: 650; }
 .meal-portion-options small { display: block; font-size: 12px; color: var(--muted); font-weight: 400; margin-top: 4px; }
-.meal-portion-options button[aria-pressed=true] { border-color: #c9b898; background: #c9b89810; }
+.meal-portion-options button[aria-pressed=true] { border-color: var(--accent-name); background: color-mix(in srgb, var(--accent-name) 6%, transparent); }
 .portion-source { font-size: 12px; color: var(--muted); line-height: 1.6; }
 .photo-meal-nutrients { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
 .meal-goal-impact { border-top: 1px solid var(--line); margin: 20px 0; padding-top: 18px; }

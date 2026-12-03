@@ -12,7 +12,7 @@ async function demo(page, role = 'client') {
   if (role === 'coach') await page.getByLabel('Workspace role').selectOption('coach');
 }
 async function openDevices(page) {
-  await nav(page, 'More').click();
+  await page.getByRole('button',{name:'More',exact:true}).first().click();
   await page.locator('.settings-disclosure > summary').filter({ hasText: 'Connected devices' }).click();
   return page.locator('.wearable-connections');
 }

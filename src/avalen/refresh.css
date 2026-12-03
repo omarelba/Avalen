@@ -373,10 +373,11 @@ input, textarea, [contenteditable]:not([contenteditable="false"]),
 }
 :root[data-theme='light'] body { background: var(--bg); }
 :root[data-theme='light'] .card, :root[data-theme='light'] .recovery-card, :root[data-theme='light'] .next-up { box-shadow: var(--card-shadow); border-color: #00000012; }
-:root[data-theme='light'] .bottom-nav { background: color-mix(in srgb, var(--card) 94%, transparent); border-top: 1px solid var(--line); box-shadow: 0 -1px 0 #00000008; }
-:root[data-theme='light'] .bottom-nav button:not(.active) { color: #7a7a72; }
+:root[data-theme='light'] .bottom-nav { background: var(--card); border-top: 1px solid var(--line); box-shadow: 0 -1px 0 #00000008; }
+:root[data-theme='light'] .bottom-nav button:not(.active) { color: #6b6b64; }
 :root[data-theme='light'] .modal::backdrop { background: #1a1a1a52; }
 :root[data-theme='light'] .calendar [aria-pressed="true"] { background: var(--text); color: var(--card); border-color: transparent; }
+:root[data-theme='light'] .calendar [aria-pressed="true"] b, :root[data-theme='light'] .calendar [aria-pressed="true"] small { color: var(--card); }
 :root[data-theme='light'] .secondary { border-color: #00000024; }
 
 /* Live recovery: a light instrument in light mode; heat colours deepened for white */

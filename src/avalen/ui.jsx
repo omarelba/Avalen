@@ -364,6 +364,17 @@ function markSheet(open) {
   if (main) root.style.setProperty('--sheet-origin-y', `${Math.round(innerHeight / 2 - main.getBoundingClientRect().top)}px`);
   root.dataset.sheet = 'open';
 }
+// A sheet starts closing: the page behind comes back and scrolls again from the first
+// frame, together with the sheet sliding away, instead of after it has gone. If the
+// close doesn't go through, resumeSheet() puts things back.
+export function beginSheetClose() {
+  if (openModals <= 1) markSheet(false);
+  if (openSheets <= 1) document.body.style.overflow = "";
+}
+export function resumeSheet() {
+  if (openModals >= 1) markSheet(true);
+  if (openSheets >= 1) document.body.style.overflow = "hidden";
+}
 export function lockPageScroll(sheet = false) {
   openSheets += 1;
   if (sheet && ++openModals === 1) markSheet(true);
@@ -392,14 +403,20 @@ export function Modal({ title, onClose, children, wide = false, className = "", 
     const currentTransform = getComputedStyle(el).transform;
     const from = currentTransform === 'none' ? 'translateY(0)' : currentTransform;
     el.dataset.closing = "true";
+    beginSheetClose();
     // Phone sheets leave the way they arrived; desktop dialogs fade.
     closeAnimation.current = matchMedia("(max-width: 760px)").matches
-      ? animate(el, [{ transform: from }, { transform: `${from} translateY(100%)` }], { duration: timing.panel, easing: ease.sheetOut })
-      : animate(el, [{ opacity: 1, transform: from }, { opacity: 0, transform: `${from} translateY(14px)` }], { duration: timing.state });
+      ? animate(el, [{ transform: from }, { transform: `${from} translateY(100%)` }], { duration: timing.panel, easing: ease.sheetOut, fill: 'forwards' })
+      : animate(el, [{ opacity: 1, transform: from }, { opacity: 0, transform: `${from} translateY(14px)` }], { duration: timing.state, fill: 'forwards' });
     try { await closeAnimation.current?.finished; } catch {}
     if (!ref.current) return;
-    delete el.dataset.closing;
-    try { await latestClose.current(); } finally { closing.current = false; }
+    // The sheet stays where the animation left it (off screen, dim faded) until it is
+    // removed, so it never flashes back for a frame while the screen behind updates.
+    try { await latestClose.current(); } finally {
+      closing.current = false;
+      // Still open (the close was refused): show it again as it was.
+      if (ref.current?.open) { closeAnimation.current?.cancel(); delete ref.current.dataset.closing; resumeSheet(); }
+    }
   }
   function beginDrag(event) {
     if (closing.current || !closeAllowed.current || event.pointerType !== 'touch' || event.target.closest('button')) return;

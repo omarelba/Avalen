@@ -157,6 +157,8 @@ button:focus-visible,summary:focus-visible,a:focus-visible { outline:2px solid v
 }
 :root[data-keyboard='open'] .bottom-nav { visibility:hidden; }
 :root[data-keyboard='open'] .edit-save-bar { bottom:0; }
+/* With the keyboard up, the strip under iOS's translucent keyboard bar continues the sheet instead of showing the page. */
+:root[data-keyboard='open'] .modal::backdrop { background-image:linear-gradient(to bottom, transparent calc(var(--avalen-viewport-top,0px) + var(--avalen-viewport-height,100dvh)), var(--card) 0); }
 @media (prefers-reduced-motion:reduce) { .refined-messages .message-thread { scroll-behavior:auto; } }
 [data-motion='reduced'] .refined-messages .message-thread { scroll-behavior:auto; }
 .checkin-answers { border:0; padding:0; margin:0; min-width:0; }

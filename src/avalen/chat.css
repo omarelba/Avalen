@@ -4,10 +4,34 @@
    ===================================================================== */
 
 /* Full-screen chat: covers the app (tab bar included); the composer rides on the keyboard. */
-.chat-screen { position: fixed; inset: 0; z-index: 70; display: flex; flex-direction: column; background: var(--bg); color: var(--text);
-  padding-bottom: calc(100dvh - var(--avalen-viewport-height, 100dvh)); animation: chat-in var(--motion-screen, 320ms) var(--ease-sheet, cubic-bezier(.32,.72,0,1)) both; }
+/* The chat fills exactly what is visible. When the iPhone keyboard opens, iOS shrinks the
+   visible area and scrolls it within the page; following its top and height keeps the
+   header at the top, the messages in between and the composer right above the keyboard.
+   (Padding by the keyboard height as well moved everything twice and left a black screen.) */
+.chat-screen { position: fixed; inset-inline: 0; top: var(--avalen-viewport-top, 0px); height: var(--avalen-viewport-height, 100dvh); z-index: 70; display: flex; flex-direction: column; background: var(--bg); color: var(--text);
+  overscroll-behavior: contain; animation: chat-in var(--motion-screen, 320ms) var(--ease-sheet, cubic-bezier(.32,.72,0,1)) both; }
 @keyframes chat-in { from { transform: translateX(28px); opacity: .4; } to { transform: none; opacity: 1; } }
 :root[lang="ar"] .chat-screen { animation-name: chat-in-rtl; }
+/* Once a chat has slid in, the screen underneath and the tab bar are hidden, so nothing
+   from them shows through the iPhone keyboard's translucent toolbar. While you swipe back
+   from the edge they show again underneath the chat. */
+:root[data-chat-open] .app-content > .app-header,
+:root[data-chat-open] .app-content > main,
+:root[data-chat-open] .bottom-nav { animation: under-chat-hide 1ms linear 360ms forwards; }
+:root[data-chat-open] .bottom-nav { pointer-events: none; }
+@keyframes under-chat-hide { to { visibility: hidden; } }
+:root[data-chat-open][data-chat-swiping] .app-content > .app-header,
+:root[data-chat-open][data-chat-swiping] .app-content > main,
+:root[data-chat-open][data-chat-swiping] .bottom-nav { animation: none; visibility: visible; }
+:root[data-motion="reduced"][data-chat-open]:not([data-chat-swiping]) .app-content > .app-header,
+:root[data-motion="reduced"][data-chat-open]:not([data-chat-swiping]) .app-content > main,
+:root[data-motion="reduced"][data-chat-open]:not([data-chat-swiping]) .bottom-nav { animation: none; visibility: hidden; }
+.chat-screen { box-shadow: -12px 0 32px rgba(0, 0, 0, .35); }
+:root[lang="ar"] .chat-screen { box-shadow: 12px 0 32px rgba(0, 0, 0, .35); }
+/* A larger back button (44 pt and more) for coaches moving between many threads. */
+.chat-header .chat-back { width: 48px; height: 48px; min-width: 48px; min-height: 48px; margin-inline-start: -4px; border-radius: 50%; }
+.chat-header .chat-back:active { background: var(--surface-inset, rgba(127,127,127,.15)); }
+.chat-thread { touch-action: pan-y; }
 @keyframes chat-in-rtl { from { transform: translateX(-28px); opacity: .4; } to { transform: none; opacity: 1; } }
 .chat-header { position: relative; z-index: 2; display: flex; align-items: center; gap: 10px; flex: none; min-height: 60px; padding: max(8px, env(safe-area-inset-top, 0px)) 8px 8px; background: var(--bg); border-bottom: 1px solid var(--line); }
 .chat-header .avatar { width: 38px; height: 38px; flex: none; }
@@ -129,3 +153,18 @@
 .checkin-message-stats small.is-down { color: var(--green); }
 .checkin-message-status { justify-self: start; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: color-mix(in srgb, var(--amber) 18%, transparent); color: var(--amber); }
 .checkin-message-status.is-reviewed { background: color-mix(in srgb, var(--green) 16%, transparent); color: var(--green); }
+
+/* On a laptop the chat keeps the sidebar in view and reads in a centred column, like the
+   coach's inbox, instead of stretching across the whole window. */
+@media (min-width: 761px) {
+  .chat-screen { inset-inline-start: calc(max(0px, (100vw - 1600px) / 2) + 230px); inset-inline-end: max(0px, calc((100vw - 1600px) / 2)); }
+  .chat-screen .chat-header { padding-inline: max(16px, calc((100% - 880px) / 2)); }
+  .chat-screen .chat.is-full .chat-thread { padding-inline: max(16px, calc((100% - 880px) / 2)); }
+  .chat-screen .chat.is-full .chat-compose,
+  .chat-screen .chat.is-full > .error, .chat-screen .chat.is-full > .notice,
+  .chat-screen .chat.is-full > .chat-reply-bar, .chat-screen .chat.is-full > .chat-attachment { margin-inline: max(16px, calc((100% - 880px) / 2)); }
+  .chat-screen .chat.is-full .message-status { padding-bottom: 12px; }
+}
+@media (min-width: 761px) and (max-width: 1100px) {
+  .chat-screen { inset-inline-start: 190px; inset-inline-end: 0; }
+}

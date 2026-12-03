@@ -1,6 +1,7 @@
 // The coach's More: the same settings a client finds under More.
 import React from 'react';
-import { ChevronRight, FileText, MessageCircle, Settings, Shield } from 'lucide-react';
+import { ChevronRight, Compass, FileText, MessageCircle, Settings, Shield } from 'lucide-react';
+import { replayWalkthrough } from '../Walkthrough.jsx';
 import { AppContext } from '../context.js';
 import { connection } from '../ecosystem/connection.js';
 import { Avatar, Button, Heading } from '../ui.jsx';
@@ -35,6 +36,7 @@ export function CoachMore({ onAccount }) {
         {connection() ? <button className="simple-row" onClick={onAccount}><Shield size={19} /><span><b>{t('Account')}</b><small>{t('Sign in details, privacy and sign out')}</small></span><ChevronRight size={16} /></button>
           : <a className="simple-row" href="/?connected=1"><Shield size={19} /><span><b>{t('Account & connection')}</b><small>{t('Connect a private coaching workspace')}</small></span><ChevronRight size={16} /></a>}
         <a className="simple-row" href="/privacy.html" target="_blank" rel="noreferrer"><FileText size={19} /><span><b>{t('Privacy policy')}</b><small>{t('Understand how your data is stored')}</small></span><ChevronRight size={16} /></a>
+        <button className="simple-row" onClick={replayWalkthrough}><Compass size={19} /><span><b>{t('Replay walkthrough')}</b><small>{t('A 30-second tour of where everything is')}</small></span><ChevronRight size={16} /></button>
         <a className="simple-row" href="/support.html" target="_blank" rel="noreferrer"><MessageCircle size={19} /><span><b>{t('Help & support')}</b><small>{t('Questions, problems and feedback')}</small></span><ChevronRight size={16} /></a>
       </div>
       <SignOutSection />

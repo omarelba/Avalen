@@ -38,7 +38,7 @@ test('coach exercise media plays in the logger, can pause, and falls back when v
   await page.locator('.exercise-editor summary').first().click();
   await page.getByLabel('Attach exercise photo').first().setInputFiles('src/assets/share-track-dawn-v2.jpg');
   await expect(page.getByText('share-track-dawn-v2.jpg', { exact: true })).toBeVisible();
-  await page.getByLabel('Attach demonstration video').first().setInputFiles('tests/fixtures/coach-video.mp4');
+  await page.getByLabel(/^Add form video for /).first().setInputFiles('tests/fixtures/coach-video.mp4');
   await expect(page.getByText('coach-video.mp4', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Save programme', exact: true }).click();
   await page.getByLabel('Workspace role').selectOption('client');

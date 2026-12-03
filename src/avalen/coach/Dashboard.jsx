@@ -6,12 +6,31 @@ import { reviewQueue, reviewAction, matchesReview, dismissFlag } from '../coach-
 import { Intelligence } from '../ecosystem/intelligence.jsx';
 import { useApp } from '../context.js';
 import { metrics } from '../store.js';
+import { awaitingPlan } from '../plan-week.js';
 import { ClientRecoveryWidget, useWearableSummary } from '../wearables.jsx';
 import { COACH_WIDGETS, availableWidgets, resolveLayout } from '../home-layout.js';
 import { wearablesEnabled } from '../features.js';
 import { CustomiseHome, EditHomeButton } from '../HomeEditor.jsx';
 import { Avatar, Button, Empty, Heading, SectionHead, Tabs } from '../ui.jsx';
 import { t } from '../i18n.js';
+
+// New clients and clients still waiting for their plan: straight into building it.
+function AwaitingPlans() {
+  const {data, selectClient, navigate} = useApp();
+  const rows = data.clients.map((client) => ({client, state: awaitingPlan(client)})).filter((row) => row.state);
+  if (!rows.length) return null;
+  return <section className="awaiting-plans" aria-label={t('Awaiting a plan')}>
+    <SectionHead title={t('Awaiting a plan')} action={<span className="muted">{rows.length === 1 ? t('1 client') : t('{count} clients', {count: rows.length})}</span>}/>
+    <p className="muted">{t('Build and send their plan; the badge clears as soon as it’s saved.')}</p>
+    <div className="awaiting-plan-list">{rows.slice(0, 4).map(({client, state}) => <button key={client.id} className="awaiting-plan-row" onClick={() => selectClient(client.id, state.training ? 'Plan' : 'Nutrition')} aria-label={t('Build a plan for {name}', {name: client.name})}>
+      <Avatar name={client.name}/>
+      <span><b>{t(client.name)}</b><small>{t(state.missing)}</small></span>
+      <span className={`plan-badge ${state.isNew ? 'is-new' : ''}`}>{t(state.label)}</span>
+      <ArrowRight size={16} aria-hidden="true"/>
+    </button>)}</div>
+    {rows.length > 4 && <button className="text-link" onClick={() => navigate('clients')}>{t('See all {count}', {count: rows.length})}</button>}
+  </section>;
+}
 
 function ReviewQueue({category = 'All'}) {
   const {data, update, selectClient, ask} = useApp();
@@ -51,6 +70,7 @@ export function Dashboard() {
   return <>
     <div className="home-top-actions"><EditHomeButton onClick={() => setEditingHome(true)}/></div>
     <Heading title={(new Date().getHours() < 12 ? t('Good morning, {name}.', { name: data.coach.name.split(' ')[0] }) : t('Good afternoon, {name}.', { name: data.coach.name.split(' ')[0] }))} subtitle={t('Review, respond, and get your clients moving.')}/>
+    <AwaitingPlans/>
     {resolveLayout(data.coach.homeLayout, availableWidgets(COACH_WIDGETS, 'coach', wearablesEnabled()), 'coach').filter((w) => w.visible).map((w) => <React.Fragment key={w.id}>{homeWidgets[w.id]}</React.Fragment>)}
     {editingHome && <CustomiseHome widgets={availableWidgets(COACH_WIDGETS, 'coach', wearablesEnabled())} saved={data.coach.homeLayout} role="coach" onClose={() => setEditingHome(false)} write={(d, layout) => { if (layout) d.coach.homeLayout = layout; else delete d.coach.homeLayout; }}/>}
   </>;

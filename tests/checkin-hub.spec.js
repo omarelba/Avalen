@@ -39,7 +39,7 @@ test('a sent check-in appears in the timeline and as a chat card with its own PD
   await expect(cardInChat).toContainText(/Week \d+ check-in/);
   await expect(cardInChat).toContainText('Pending review');
   await cardInChat.getByRole('button', { name: 'View PDF', exact: true }).click();
-  const preview = p.getByRole('dialog', { name: /^Check-in_.+\.pdf$/ });
+  const preview = p.getByRole('dialog', { name: /^CheckIn_.+\.pdf$/ });
   await expect(preview.locator('.pdf-pages img').first()).toBeVisible({ timeout: 15000 });
 
   // Correcting today's check-in updates the same card rather than posting another.

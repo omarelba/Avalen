@@ -22,6 +22,16 @@ const addDays = (date, n) => {
 
 export const emptyProgram = () => ({ id: uid(), name: "", phase: "", weeks: 12, progression: "", days: [], week: [null, null, null, null, null, null, null] });
 export const hasProgram = (client) => Array.isArray(client?.program?.days) && client.program.days.length > 0;
+// A client still waiting for their coach's plan: no training programme yet, or no
+// nutrition targets yet. Worked out from the plan itself, so it clears the moment the
+// coach saves one. Paused clients and clients who ended coaching are left out.
+export function awaitingPlan(client, today = new Date().toISOString().slice(0, 10)) {
+  if (!client || client.paused || client.leftAt) return null;
+  const training = !hasProgram(client), nutrition = !client.nutrition;
+  if (!training && !nutrition) return null;
+  const isNew = Boolean(client.created) && (Date.parse(`${today}T12:00:00`) - Date.parse(`${client.created}T12:00:00`)) / 86400000 <= 14;
+  return { training, nutrition, isNew, label: isNew ? 'New · No plan sent' : 'Awaiting plan', missing: training && nutrition ? 'Training and nutrition not sent yet' : training ? 'Training not sent yet' : 'Nutrition not sent yet' };
+}
 
 // The week a programme repeats. Programmes saved before the weekly template existed get one
 // read from the client's coming schedule, so the coach sees what the client already has.

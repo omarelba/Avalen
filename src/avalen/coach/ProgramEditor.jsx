@@ -2,6 +2,9 @@
 // exercise catalogue, with per-exercise prescriptions and media, and chooses which
 // workout falls on each weekday. That week repeats for the length of the programme.
 import { useMemo, useRef, useState } from 'react';
+import { Check, Play, Video, VideoOff } from 'lucide-react';
+import { exerciseImage } from '../ExerciseMedia.jsx';
+import { useFile } from '../store.js';
 import { Plus, Search } from 'lucide-react';
 import { useApp } from '../context.js';
 import { useEditDraft, EditSaveBar } from '../edit-draft.jsx';
@@ -13,7 +16,37 @@ import { WEEKDAYS, defaultWeek } from '../plan-week.js';
 import { matchesSearch, t } from '../i18n.js';
 import { REGIONS, groupLabel, libraryWithCatalogue, planExercise, regionOf } from '../exercise-catalogue.js';
 import { ReasonChips } from './ReasonChips.jsx';
-import { warningHaptic } from '../haptics.js';
+import { lightHaptic, warningHaptic } from '../haptics.js';
+
+// Form videos this coach has already attached, by exercise name, that this programme may
+// reuse: videos from templates (shared across the workspace) and, in a client's
+// programme, that client's own. Another client's videos stay private to them.
+function knownVideos(data, draftKey, draftDays) {
+  const clientId = draftKey.startsWith('client.') ? draftKey.slice(7) : null;
+  const map = new Map();
+  const take = (days = []) => { for (const day of days) for (const ex of day.exercises || []) if (ex.videoFile && !map.has(ex.name)) map.set(ex.name, ex.videoFile); };
+  take(draftDays); // this programme, including videos attached before saving
+  if (clientId) take(data.clients.find((c) => c.id === clientId)?.program?.days);
+  for (const template of data.templates || []) take(template.days);
+  return map;
+}
+
+function VideoStatus({ ready }) {
+  return ready
+    ? <span className="video-status is-ready"><Video size={13} aria-hidden="true"/>{t('Video ready')}</span>
+    : <span className="video-status"><VideoOff size={13} aria-hidden="true"/>{t('No video')}</span>;
+}
+
+// A small preview of the attached form video; tap to play it inline.
+function VideoPreview({ file }) {
+  const url = useFile(file.id);
+  const [playing, setPlaying] = useState(false);
+  if (url === null) return <span className="video-preview is-missing">{t('Video unavailable')}</span>;
+  return <button type="button" className="video-preview" aria-label={playing ? t('Stop preview') : t('Play form video')} onClick={(e) => { const v = e.currentTarget.querySelector('video'); if (!v) return; if (v.paused) { v.play().catch(() => {}); setPlaying(true); } else { v.pause(); setPlaying(false); } }}>
+    {url && <video src={url} muted playsInline preload="metadata" loop onEnded={() => setPlaying(false)}/>}
+    {!playing && <Play size={18} aria-hidden="true"/>}
+  </button>;
+}
 
 // How many exercises the builder's library shows before "Show all" (DR-15).
 const LIBRARY_PREVIEW = 24;
@@ -35,6 +68,8 @@ export function ProgramEditor({ program, onClose, onSave, draftKey = `template.$
   const day = draft.days[dayIndex];
   // Monday-first workout ids; a workout removed from the programme becomes a rest day.
   const week = (draft.week || defaultWeek(draft)).map((id) => (draft.days.some((d) => d.id === id) ? id : null));
+  const videos = useMemo(() => knownVideos(data, draftKey, draft.days), [data.templates, data.clients, draftKey, draft.days]);
+  const added = new Set(day?.exercises.map((e) => e.name) || []);
   const choices = useMemo(() => libraryWithCatalogue(data.library).filter((e) => (region === "All" || regionOf(e.group) === region) && matchesSearch(search, [e.name, e.equipment, groupLabel(e.group)])), [data.library, region, search]);
   function change(fn) {
     setError('');
@@ -194,12 +229,15 @@ export function ProgramEditor({ program, onClose, onSave, draftKey = `template.$
         {day.coverFile && <p className="muted">{t(day.coverFile.name)}</p>}
       </div>
       {day.exercises.map((ex, i) => (
-        <details className="card exercise-editor" key={ex.id}>
+        <div className="card exercise-card" key={ex.id}>
+        <details className="exercise-editor">
           <summary>
             <span className="exercise-number">{i + 1}</span>
-            <span>
+            <img className="exercise-card-thumb" src={exerciseImage(ex)} alt="" loading="lazy"/>
+            <span className="exercise-card-text">
               <b>{t(ex.name)}</b>
-              <small>{t('{sets} × {reps} · {weight} kg · {rest}s rest', { sets: ex.sets, reps: ex.reps, weight: ex.weight, rest: ex.rest })}</small>
+              <small>{[ex.group && groupLabel(ex.group), t('{sets} × {reps}', { sets: ex.sets, reps: ex.reps }), Number(ex.weight) ? `${ex.weight} kg` : null, t('{rest}s rest', { rest: ex.rest })].filter(Boolean).join(' · ')}</small>
+              <VideoStatus ready={Boolean(ex.videoFile)}/>
             </span>
           </summary>
           <div className="form-grid">
@@ -247,16 +285,6 @@ export function ProgramEditor({ program, onClose, onSave, draftKey = `template.$
               }
             />
           </Field>
-          <label className="upload-inline">
-            {t('Attach demonstration video')}
-            <input
-              type="file"
-              accept="video/*"
-              disabled={uploading}
-              onChange={(e) => attach(e, day.id, ex.id)}
-            />
-          </label>
-          {ex.videoFile && <div className="button-row"><p className="muted">{t(ex.videoFile.name)}</p><button className="text-link" onClick={() => change(d => delete d.days[dayIndex].exercises[i].videoFile)}>{t('Remove video')}</button></div>}
           <label className="upload-inline">{t('Attach exercise photo')}<input type="file" accept="image/*" disabled={uploading} onChange={e => attach(e, day.id, ex.id, true)}/></label>
           {ex.imageFile && <div className="button-row"><p className="muted">{t(ex.imageFile.name)}</p><button className="text-link" onClick={() => change(d => delete d.days[dayIndex].exercises[i].imageFile)}>{t('Remove photo')}</button></div>}
           <p className="muted">{t('Clients can open this photo or video from the exercise demonstration.')}</p>
@@ -283,6 +311,18 @@ export function ProgramEditor({ program, onClose, onSave, draftKey = `template.$
             </button>
           </div>
         </details>
+        <div className="exercise-video-row">
+          {ex.videoFile ? <>
+            <VideoPreview file={ex.videoFile}/>
+            <span className="exercise-video-name"><b>{t('Form video')}</b><small>{t(ex.videoFile.name)}</small></span>
+            <label className="text-link exercise-video-replace">{t('Replace')}<input type="file" accept="video/*" disabled={uploading} aria-label={t('Replace form video for {name}', { name: ex.name })} onChange={(e) => attach(e, day.id, ex.id)}/></label>
+            <button type="button" className="text-link" onClick={() => change(d => delete d.days[dayIndex].exercises[i].videoFile)}>{t('Remove video')}</button>
+          </> : <>
+            <span className="exercise-video-name"><b>{t('No form video yet')}</b><small>{t('Record one or choose from your library.')}</small></span>
+            <label className="add-video-button">{uploading ? t('Saving…') : t('Add form video')}<input type="file" accept="video/*" disabled={uploading} aria-label={t('Add form video for {name}', { name: ex.name })} onChange={(e) => attach(e, day.id, ex.id)}/></label>
+          </>}
+        </div>
+        </div>
       ))}
       <label className="search">
         <Search size={17} />
@@ -300,14 +340,23 @@ export function ProgramEditor({ program, onClose, onSave, draftKey = `template.$
         {(showAll || search.trim() ? choices : choices.slice(0, LIBRARY_PREVIEW)).map((ex) => (
             <button
               key={ex.id}
-              onClick={() =>
+              aria-label={t('Add {name}', { name: ex.name })}
+              className={added.has(ex.name) ? 'is-added' : ''}
+              onClick={() => {
+                const video = ex.videoFile || videos.get(ex.name);
                 change((d) =>
-                  d.days[dayIndex].exercises.push({ ...planExercise(ex), id: uid() }),
-                )
-              }
+                  d.days[dayIndex].exercises.push({ ...planExercise(ex), ...(video ? { videoFile: video } : {}), id: uid() }),
+                );
+                lightHaptic();
+              }}
             >
-              <span>{t(ex.name)}{ex.equipment && <small>{t(ex.equipment)}</small>}</span>
-              <Plus size={14} />
+              <img src={exerciseImage(ex)} alt="" loading="lazy"/>
+              <span className="exercise-pick-text">
+                <b>{t(ex.name)}</b>
+                <small>{[ex.group && groupLabel(ex.group), ex.equipment && t(ex.equipment)].filter(Boolean).join(' · ')}</small>
+                <VideoStatus ready={Boolean(ex.videoFile || videos.has(ex.name))}/>
+              </span>
+              <span className="exercise-pick-add" aria-hidden="true">{added.has(ex.name) ? <Check size={18}/> : <Plus size={18}/>}</span>
             </button>
           ))}
         {!showAll && !search.trim() && choices.length > LIBRARY_PREVIEW && <button type="button" className="exercise-library-more" onClick={() => setShowAll(true)}>{t('Show all {count} exercises', { count: choices.length })}</button>}

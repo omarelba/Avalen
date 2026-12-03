@@ -81,7 +81,7 @@ test('the coach sees the intake as a card in the conversation, with its PDF', as
   await page.getByRole('button', { name: 'Send to Alex' }).click();
   await page.getByRole('button', { name: /Let.s go/ }).click();
   await page.getByLabel('Workspace role').selectOption('coach');
-  await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('button', { name: 'Inbox', exact: true }).click();
+  await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('button', { name: 'Chats', exact: true }).click();
   await page.getByRole('button').filter({ hasText: 'My intake is in.' }).first().click();
   await expect(page.locator('.intake-message').last()).toContainText('Get stronger');
   await expect(page.locator('.intake-message').last()).toContainText('Health answer to review');

@@ -21,7 +21,20 @@ const mime = {
   ".svg": "image/svg+xml",
   ".woff2": "font/woff2",
   ".mp4": "video/mp4",
+  ".webmanifest": "application/manifest+json",
+  ".ico": "image/x-icon",
+  ".txt": "text/plain",
 };
+
+// How long browsers may keep each web-app file. Built files in /assets/ carry a content
+// hash in their name, so a new release always has new names: they can be kept for a
+// year. The page itself and the manifest are checked on every visit, so people always
+// get the latest release. Other public files (exercise images, legal pages) for a day.
+export function cacheControl(path) {
+  if (/^\/assets\/[^/]+-[A-Za-z0-9_-]{8,}\.[a-z0-9]+$/.test(path)) return "public, max-age=31536000, immutable";
+  if (path === "/index.html" || path.endsWith(".webmanifest") || path.endsWith(".html")) return "no-cache";
+  return "public, max-age=86400";
+}
 
 export async function body(req, limit = 16 * 1024 * 1024, raw = false) {
   const chunks = [];
@@ -67,5 +80,6 @@ export function serveStatic(url, res, dist) {
     return;
   }
   res.setHeader("Content-Type", mime[extname(file)] || "application/octet-stream");
+  res.setHeader("Cache-Control", cacheControl(path));
   createReadStream(file).pipe(res);
 }

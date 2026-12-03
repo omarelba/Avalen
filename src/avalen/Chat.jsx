@@ -107,6 +107,8 @@ function Bubble({ message, mine, ownRole, first, last, highlighted, onReply, onM
   return <div id={`msg-${message.id}`} ref={row} className={`chat-row ${mine ? 'is-mine' : ''} ${first ? 'is-first' : ''} ${last ? 'is-last' : ''} ${highlighted ? 'is-highlighted' : ''}`}
     onPointerDown={(e) => {
       if (e.button > 0 || e.target.closest('button, a, audio, video, input')) return;
+      // A drag from the screen's leading edge is the swipe back, not a reply.
+      if (e.pointerType === 'touch' && (rtl() ? innerWidth - e.clientX : e.clientX) <= 24) return;
       gesture.current = { x: e.clientX, y: e.clientY, axis: null, armed: false };
       setPressing(true);
       hold.current = setTimeout(() => { if (gesture.current && !gesture.current.axis) { gesture.current = null; setPressing(false); mediumHaptic(); onMenu(message, row.current); } }, 420);
@@ -205,6 +207,19 @@ export function Conversation({ clientId, coach = false, full = false }) {
     if (initial || nearBottom.current || messages.at(-1)?.from === ownRole) latest(initial); else setNewMessages(true);
     previousThread.current = key;
   }, [clientId, coach, messages.length]);
+  // When the keyboard opens the thread gets shorter; if you were reading the latest
+  // messages, keep them in view right above the composer.
+  useEffect(() => {
+    const element = thread.current;
+    if (!element || typeof ResizeObserver === 'undefined') return;
+    let height = element.clientHeight;
+    const observer = new ResizeObserver(() => {
+      if (element.clientHeight < height && nearBottom.current) element.scrollTop = element.scrollHeight;
+      height = element.clientHeight;
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
 
   async function push(fields) {
     const context = !messageContext?.clientId || messageContext.clientId === clientId ? messageContext?.title || '' : '';
@@ -219,7 +234,16 @@ export function Conversation({ clientId, coach = false, full = false }) {
     event?.preventDefault();
     if (uploadLock.current || sendLock.current || (!text.trim() && !file)) return;
     sendLock.current = true; setSending(true); setError('');
-    try { await push({ text: text.trim(), file }); draft.clear(); composer.current?.focus(); }
+    const sent = text;
+    try {
+      await push({ text: text.trim(), file });
+      // The box stays editable while sending (so the keyboard stays up); keep anything
+      // typed after pressing Send.
+      const now = composer.current?.value ?? sent;
+      if (now === sent) draft.clear();
+      else draft.setValue((previous) => ({ ...previous, text: (previous.text || '').startsWith(sent) ? previous.text.slice(sent.length).replace(/^\s+/, '') : previous.text }));
+      composer.current?.focus();
+    }
     catch (issue) { setError(issue.message || t('Your message was not sent. Your draft is still here.')); }
     finally { sendLock.current = false; setSending(false); }
   }
@@ -316,9 +340,9 @@ function Composer({ coach, composer, text, file, sending, uploading, onText, onS
           {locked ? <IconButton label={t('Cancel voice note')} onClick={() => finish(true)}><Trash2 size={18} /></IconButton>
             : <span className={`chat-recording-cancel ${cancelArmed ? 'is-armed' : ''}`}>{cancelArmed ? t('Release to cancel') : t('‹ Slide to cancel')}</span>}
         </div>
-      : <textarea ref={composer} aria-label={t('Message')} rows={1} value={text} maxLength={4000} disabled={sending} placeholder={t('Write a message…')} onChange={(event) => onText(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) onSend(event); }} />}
+      : <textarea ref={composer} aria-label={t('Message')} rows={1} value={text} maxLength={4000} aria-busy={sending || undefined} placeholder={t('Write a message…')} onChange={(event) => onText(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) onSend(event); }} />}
     {canSend && !recording
-      ? <IconButton label={sending ? t('Sending message') : t('Send message')} type="submit" disabled={uploading || sending}><Send size={19} /></IconButton>
+      ? <IconButton label={sending ? t('Sending message') : t('Send message')} type="submit" disabled={uploading || sending} onPointerDown={(e) => { if (e.pointerType !== 'mouse') e.preventDefault(); }}><Send size={19} /></IconButton>
       : locked
         ? <IconButton label={t('Send voice note')} onClick={() => finish(false)}><Send size={19} /></IconButton>
         : <button type="button" className={`chat-mic ${recording ? 'is-live' : ''}`} aria-label={t('Hold to record a voice note')} disabled={uploading || sending}
@@ -342,25 +366,114 @@ function Composer({ coach, composer, text, file, sending, uploading, onText, onS
 }
 
 // ---- The client's full-screen chat ----
-export function ChatScreen({ onBack }) {
-  const { data, client, navigate } = useApp();
+// Swipe from the leading screen edge to go back, like WhatsApp: the chat follows the finger
+// 1:1 and the screen underneath shows through. Past a third of the width (or a quick
+// flick) it slides away and goes back; otherwise it springs back. Mirrored in Arabic.
+// Only touches that start within 24 px of the edge count, so swipe-to-reply on a message
+// bubble keeps working everywhere else.
+function useEdgeSwipeBack(ref, onBack) {
+  const reduced = useMotionReduced();
+  const back = useRef(onBack), still = useRef(reduced);
+  back.current = onBack; still.current = reduced;
+  // Touch events, not pointer events: iOS cancels pointer events as soon as it decides a
+  // drag is a page pan, while a touchmove can be claimed (preventDefault) once the swipe
+  // is clearly sideways.
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    let g = null;
+    const root = document.documentElement;
+    const finish = () => { delete root.dataset.chatSwiping; };
+    function start(e) {
+      if (e.touches.length !== 1) { g = null; return; }
+      const touch = e.touches[0], rtl = language() === 'ar', box = el.getBoundingClientRect();
+      const fromEdge = rtl ? box.right - touch.clientX : touch.clientX - box.left;
+      if (fromEdge > 24) { g = null; return; }
+      e.stopPropagation(); // a message bubble under the finger doesn't start a reply
+      g = { x: touch.clientX, y: touch.clientY, at: performance.now(), dx: 0, rtl, width: el.clientWidth, passed: false, horizontal: null };
+    }
+    function move(e) {
+      if (!g) return;
+      const touch = e.touches[0], raw = (touch.clientX - g.x) * (g.rtl ? -1 : 1), dy = touch.clientY - g.y;
+      if (g.horizontal === null) {
+        if (Math.abs(raw) < 8 && Math.abs(dy) < 8) return;
+        g.horizontal = raw > 0 && Math.abs(raw) > Math.abs(dy);
+        if (!g.horizontal) { g = null; return; }
+        root.dataset.chatSwiping = 'true';
+      }
+      e.preventDefault();
+      e.stopPropagation();
+      g.dx = Math.max(0, raw);
+      const passed = g.dx > g.width / 3;
+      if (passed !== g.passed) { g.passed = passed; if (passed) lightHaptic(); }
+      el.style.transition = 'none';
+      el.style.transform = `translateX(${g.rtl ? -g.dx : g.dx}px)`;
+    }
+    function end() {
+      const gesture = g;
+      g = null;
+      if (!gesture?.horizontal) return;
+      const speed = gesture.dx / Math.max(1, performance.now() - gesture.at);
+      const leave = gesture.dx > gesture.width / 3 || (speed > 0.6 && gesture.dx > 40);
+      if (leave) {
+        if (still.current) { finish(); back.current(); return; }
+        el.style.transition = 'transform 220ms cubic-bezier(.2,.8,.2,1)';
+        el.style.transform = `translateX(${gesture.rtl ? '-' : ''}100%)`;
+        setTimeout(() => { finish(); back.current(); }, 200);
+      } else {
+        el.style.transition = still.current ? 'none' : 'transform 260ms cubic-bezier(.16,1.08,.32,1)';
+        el.style.transform = '';
+        setTimeout(finish, still.current ? 0 : 260);
+      }
+    }
+    el.addEventListener('touchstart', start, { capture: true, passive: true });
+    el.addEventListener('touchmove', move, { capture: true, passive: false });
+    el.addEventListener('touchend', end, { capture: true });
+    el.addEventListener('touchcancel', end, { capture: true });
+    return () => {
+      el.removeEventListener('touchstart', start, { capture: true });
+      el.removeEventListener('touchmove', move, { capture: true });
+      el.removeEventListener('touchend', end, { capture: true });
+      el.removeEventListener('touchcancel', end, { capture: true });
+      finish();
+    };
+  }, []);
+  return {};
+}
+
+// The full-screen conversation. Clients see their coach; on a phone, coaches open each
+// client's thread here from their Chats list. The tab bar and the screen underneath are
+// hidden while it is open.
+export function ChatScreen({ onBack, clientId, coach = false, onProfile }) {
+  const { data, client: own, navigate } = useApp();
+  const client = clientId ? data.clients.find((c) => c.id === clientId) || own : own;
   const [dossier, setDossier] = useState(false);
-  useEffect(() => { lockPageScroll(); return () => unlockPageScroll(); }, []);
+  const ref = useRef(null);
+  const swipe = useEdgeSwipeBack(ref, onBack);
+  useEffect(() => {
+    lockPageScroll();
+    const root = document.documentElement;
+    root.dataset.chatOpen = 'true';
+    return () => { unlockPageScroll(); delete root.dataset.chatOpen; };
+  }, []);
   const checkins = data.checkins.filter((c) => c.clientId === client.id);
-  return <section className="chat-screen" aria-label={t('Chat with {person}', { person: t(data.coach.name) })}>
+  const person = coach ? client.name : data.coach.name;
+  return <section ref={ref} className={`chat-screen ${coach ? 'is-coach' : ''}`} aria-label={t('Chat with {person}', { person: t(person) })} {...swipe}>
     <header className="chat-header">
-      <IconButton label={t('Back')} onClick={onBack}><ArrowLeft size={22} className="chat-back-icon" /></IconButton>
-      <Avatar name={data.coach.name} />
-      <span className="chat-title"><b>{t(data.coach.name)}</b><small>{t('Your coach · Private conversation')}</small></span>
+      <IconButton label={coach ? t('Back to chats') : t('Back')} className="icon-btn chat-back" onClick={onBack}><ArrowLeft size={24} className="chat-back-icon" /></IconButton>
+      <Avatar name={person} />
+      <span className="chat-title"><b>{t(person)}</b><small>{coach ? t('Client · Private conversation') : t('Your coach · Private conversation')}</small></span>
       <IconButton label={t('Shared documents')} onClick={() => setDossier(true)}><Info size={21} /></IconButton>
     </header>
-    <Conversation clientId={client.id} full />
+    <Conversation clientId={client.id} coach={coach} full />
     {dossier && <Modal title={t('Shared documents')} onClose={() => setDossier(false)} className="chat-dossier">
-      <p className="muted">{t('What you’ve shared with {coach}. Only the two of you can open these.', { coach: t(data.coach.name.split(' ')[0]) })}</p>
+      <p className="muted">{coach ? t('What {client} has shared with you. Only the two of you can open these.', { client: t(client.name.split(' ')[0]) }) : t('What you’ve shared with {coach}. Only the two of you can open these.', { coach: t(data.coach.name.split(' ')[0]) })}</p>
       <h3 className="section-label">{t('Intake')}</h3>
       {client.intake ? <IntakePdfButton intake={client.intake} client={client} /> : <p className="muted">{t('Not sent yet.')}</p>}
       <h3 className="section-label">{t('Check-ins')}</h3>
-      <button type="button" className="chat-attach-option" onClick={() => { setDossier(false); navigate('coach', 'Check-in'); }}><FileText size={20} /><span><b>{t('{count} check-ins', { count: checkins.length })}</b><small>{t('Open your check-in history')}</small></span><ChevronRight size={16} /></button>
+      {coach
+        ? <button type="button" className="chat-attach-option" onClick={() => { setDossier(false); onProfile?.('Check-ins'); }}><FileText size={20} /><span><b>{t('{count} check-ins', { count: checkins.length })}</b><small>{t('Open {client}’s check-ins', { client: t(client.name.split(' ')[0]) })}</small></span><ChevronRight size={18} /></button>
+        : <button type="button" className="chat-attach-option" onClick={() => { setDossier(false); navigate('coach', 'Check-in'); }}><FileText size={20} /><span><b>{t('{count} check-ins', { count: checkins.length })}</b><small>{t('Open your check-in history')}</small></span><ChevronRight size={18} /></button>}
     </Modal>}
   </section>;
 }

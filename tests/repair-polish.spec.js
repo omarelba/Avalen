@@ -16,7 +16,7 @@ test('context messages stay with the selected client and removing context preser
   await page.getByRole('tab', { name: 'Progress', exact: true }).click();
   await page.getByRole('tab', { name: 'Strength', exact: true }).click();
   await page.getByRole('button', { name: 'Message client', exact: false }).first().click();
-  const conversation = page.locator('.conversation-heading');
+  const conversation = page.locator('.conversation-heading, .chat-screen .chat-title');
   await expect(conversation).toContainText('Maya Chen');
   const input = page.getByRole('textbox', { name: /message/i });
   await input.fill('Let’s review your next training block.');
@@ -57,7 +57,7 @@ test('feed upload preserves text typed during upload and blocks premature publis
     };
   });
   await coach(page);
-  await nav(page, 'Inbox').click();
+  await nav(page, 'Chats').click();
   await page.getByRole('tab', { name: 'Feed', exact: true }).click();
   await page.getByRole('button', { name: 'New post' }).click();
   await page.getByLabel('Title', { exact: true }).fill('First title');

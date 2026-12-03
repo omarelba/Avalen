@@ -33,7 +33,7 @@ test('coach inbox lists people first and only opening a thread marks it read', a
   localStorage.setItem('avalen.workspace.v1',JSON.stringify(d));
  });
  await page.reload();
- await nav(page,'Inbox').click();
+ await nav(page,'Chats').click();
  const row = page.getByRole('button',{name:'Open conversation with Maya Chen',exact:true});
  await expect(row).toContainText('Felt great today');
  await expect(page.locator('.inbox-client-list > button').first()).toHaveAttribute('aria-label','Open conversation with Maya Chen');
@@ -42,11 +42,11 @@ test('coach inbox lists people first and only opening a thread marks it read', a
  await row.click();
  await expect(page.getByLabel('Message',{exact:true})).toBeVisible();
  await expect.poll(async () => (await state(page)).messages.find(m => m.id === 'unread-one').read).toBeTruthy();
- await page.getByRole('button',{name:'All conversations',exact:true}).click();
+ await page.getByRole('button',{name:'Back to chats',exact:true}).click();
  await expect(row).toBeVisible();
  // A client who is not the active one must open too: that path used to remount the page.
  await page.getByRole('button',{name:'Open conversation with Liam Parker',exact:true}).click();
- await expect(page.locator('.conversation-heading')).toContainText('Liam Parker');
+ await expect(page.locator('.conversation-heading, .chat-screen .chat-title')).toContainText('Liam Parker');
 });
 
 test('coach can pause and resume coaching without touching membership', async ({page}) => {

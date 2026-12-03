@@ -146,12 +146,12 @@
 @media (min-width:1100px) {
  .editorial-home { display:grid; grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr); gap:0 36px; align-items:start; }
  .editorial-home > .home-greeting { grid-column:1 / -1; grid-row:1; }
- .editorial-home > .home-today-session,.editorial-home > .editorial-resume.home-priority { grid-column:1; grid-row:2; }
- .editorial-home > .home-nutrition { grid-column:2; grid-row:2 / 5; top:20px; }
- .editorial-home > .home-essentials { grid-column:1; grid-row:3; }
- .editorial-home > .home-coaching-updates { grid-column:1; grid-row:4; }
- .editorial-home > .home-training-section { grid-column:1; grid-row:5; }
- .editorial-home > .editorial-coach-note { grid-column:2; grid-row:5; margin-top:0; }
+ .editorial-home > .home-today-session,.editorial-home > .home-module > .home-today-session,.editorial-home > .editorial-resume.home-priority,.editorial-home > .home-module > .editorial-resume.home-priority { grid-column:1; grid-row:2; }
+ .editorial-home > .home-nutrition,.editorial-home > .home-module > .home-nutrition { grid-column:2; grid-row:2 / 5; top:20px; }
+ .editorial-home > .home-essentials,.editorial-home > .home-module > .home-essentials { grid-column:1; grid-row:3; }
+ .editorial-home > .home-coaching-updates,.editorial-home > .home-module > .home-coaching-updates { grid-column:1; grid-row:4; }
+ .editorial-home > .home-training-section,.editorial-home > .home-module > .home-training-section { grid-column:1; grid-row:5; }
+ .editorial-home > .editorial-coach-note,.editorial-home > .home-module > .editorial-coach-note { grid-column:2; grid-row:5; margin-top:0; }
  .home-today-session { min-height:300px; }
  .coach-day-summary { max-width:900px; }
  .client-sections { display:flex; flex-wrap:wrap; align-items:center; column-gap:20px; }

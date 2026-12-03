@@ -1,7 +1,8 @@
 # Avalen staging on Render: one web service, its PostgreSQL database and a daily
-# off-site backup. Production will be a separate copy of this with its own database,
-# buckets and secrets. Read docs/DEPLOYMENT.md before applying this Blueprint; values
-# marked `sync: false` are entered in the Render dashboard and never committed.
+# off-site backup. Production is a separate Blueprint, render.production.yaml, with its
+# own database, buckets and secrets (docs/PRODUCTION.md). Read docs/DEPLOYMENT.md before
+# applying this Blueprint; values marked `sync: false` are entered in the Render
+# dashboard and never committed.
 services:
   - type: web
     name: avalen-staging

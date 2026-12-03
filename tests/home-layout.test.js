@@ -14,9 +14,9 @@ test("no saved layout shows every widget in the default order", () => {
 test("a saved layout keeps its order and hidden widgets; widgets added later appear in their default place", () => {
   const saved = { order: ["wearables", "session", "essentials", "nutrition", "coach"], hidden: ["nutrition"] };
   const rows = resolveLayout(saved, CLIENT_WIDGETS);
-  // recovery, updates and training are unknown to the saved order: each follows the
-  // widget that comes before it in the default order (recovery follows wearables).
-  assert.deepEqual(rows.map((r) => r.id), ["wearables", "recovery", "session", "essentials", "nutrition", "updates", "training", "coach"]);
+  // recovery, updates, training and milestones are unknown to the saved order: each
+  // follows the widget that comes before it in the default order (recovery follows wearables).
+  assert.deepEqual(rows.map((r) => r.id), ["wearables", "recovery", "session", "essentials", "nutrition", "updates", "training", "milestones", "coach"]);
   assert.equal(rows.find((r) => r.id === "nutrition").visible, false);
   assert.ok(rows.find((r) => r.id === "recovery").visible, "a new widget is never hidden by an old layout");
   assert.deepEqual(layoutFrom(rows).hidden, ["nutrition"]);

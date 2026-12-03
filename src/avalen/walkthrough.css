@@ -1,0 +1,29 @@
+/* First-open walkthrough: a soft spotlight and an editorial card. */
+.walkthrough { position: fixed; inset: 0; z-index: 96; touch-action: none; }
+.walkthrough-dim { position: absolute; inset: 0; background: rgba(0, 0, 0, .74); animation: walk-fade 240ms ease both; }
+.walkthrough-hole { position: absolute; box-shadow: 0 0 0 200vmax rgba(0, 0, 0, .74); outline: 2px solid var(--accent-name); outline-offset: 2px; pointer-events: none; transition: top 320ms var(--ease-spring, ease), left 320ms var(--ease-spring, ease), width 320ms var(--ease-spring, ease), height 320ms var(--ease-spring, ease), border-radius 320ms ease; }
+:root[data-theme="light"] .walkthrough-hole { box-shadow: 0 0 0 200vmax rgba(20, 20, 15, .62); }
+:root[data-theme="light"] .walkthrough-dim { background: rgba(20, 20, 15, .62); }
+
+.walkthrough-card { position: absolute; inset-inline: 16px; max-width: 440px; margin-inline: auto; padding: 20px 20px 18px; border: 1px solid color-mix(in srgb, var(--accent-name) 40%, var(--line)); border-radius: 20px; background: var(--card); color: var(--text); box-shadow: 0 24px 60px rgba(0, 0, 0, .45); animation: walk-rise 360ms var(--ease-spring, ease) both; }
+.walkthrough-card.is-centred { top: 50%; transform: translateY(-50%); animation-name: walk-rise-centred; }
+.walkthrough-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.walkthrough-top .eyebrow { color: var(--accent-name); font-variant-numeric: tabular-nums; }
+.walkthrough-skip { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; color: var(--muted); }
+.walkthrough-card h2 { margin: 2px 0 6px; font-size: 24px; font-weight: 700; letter-spacing: -.02em; line-height: 1.2; }
+.walkthrough-card p { margin: 0; color: var(--muted); font-size: 15px; line-height: 1.55; }
+.walkthrough-dots { display: flex; gap: 6px; margin: 16px 0 14px; }
+.walkthrough-dots i { width: 6px; height: 6px; border-radius: 3px; background: var(--line); transition: width 240ms var(--ease-spring, ease), background-color 240ms ease; }
+.walkthrough-dots i.is-on { width: 22px; background: var(--accent-name); }
+.walkthrough-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.walkthrough-back { width: 48px; height: 48px; border: 1px solid var(--line); border-radius: 50%; }
+.walkthrough-next { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 50px; min-width: 150px; padding: 0 24px; border-radius: 999px; background: var(--text); color: var(--bg); font-size: 16px; font-weight: 600; }
+:root[lang="ar"] .walkthrough-arrow { transform: scaleX(-1); }
+
+@keyframes walk-fade { from { opacity: 0; } }
+@keyframes walk-rise { from { opacity: 0; transform: translateY(14px); } }
+@keyframes walk-rise-centred { from { opacity: 0; transform: translateY(calc(-50% + 14px)); } }
+
+:root[data-motion="reduced"] .walkthrough-card, :root[data-motion="reduced"] .walkthrough-dim, :root[data-motion="reduced"] .walkthrough-hole, :root[data-motion="reduced"] .walkthrough-dots i { animation: none !important; transition: none !important; }
+@media (prefers-reduced-motion: reduce) { .walkthrough-card, .walkthrough-dim, .walkthrough-hole, .walkthrough-dots i { animation: none !important; transition: none !important; } }
+.walkthrough-card h2:focus { outline: none; }

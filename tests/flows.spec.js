@@ -63,7 +63,7 @@ async function demo(page) {
 // (overview, feed, check-in) live on the Your coach screen.
 async function coachScreen(page, tab) {
   if (tab === "Messages") {
-    await page.getByRole("button", { name: "Coach messages", exact: true }).click();
+    await page.getByRole("button", { name: "Chat", exact: true }).filter({ visible: true }).click();
     return;
   }
   await page.goto(`/#/client/coach?tab=${encodeURIComponent(tab)}`);
@@ -125,7 +125,7 @@ test("client check-in reaches coach review and feedback returns to messages", as
   await page.getByRole("button", { name: "Start check-in" }).click();
   await answerCheckin(page, { "Weight (kg)": "80.2", "Your update (optional)": "Training felt strong this week." });
   await page.getByLabel("Workspace role").selectOption("coach");
-  await nav(page, "Inbox").click();
+  await nav(page, "Chats").click();
   await page.getByRole("tab", { name: "Check-ins", exact: true }).click();
   // The queue opens the client's check-in history, newest first.
   await page.getByLabel("Sort queue").selectOption("Newest first");
@@ -212,7 +212,7 @@ test("coach programme and member post are reflected on client side", async ({
   await page
     .getByRole("button", { name: "Save programme", exact: true })
     .click();
-  await nav(page, "Inbox").click();
+  await nav(page, "Chats").click();
   await page.getByRole("tab", { name: "Feed", exact: true }).click();
   await page.getByRole("button", { name: "New post" }).click();
   await page
@@ -312,7 +312,7 @@ for (const width of [320, 390, 768, 1440])
       width > 760
         ? page.locator("aside nav")
         : page.getByRole("navigation", { name: "Main navigation" });
-    for (const label of ["Home", "Train", "Nutrition", "Progress", "More"]) {
+    for (const label of ["Home", "Train", "Nutrition", "Progress"]) {
       await menu.getByRole("button", { name: label, exact: true }).click();
       expect(
         await page.evaluate(
@@ -325,7 +325,7 @@ for (const width of [320, 390, 768, 1440])
       "Home",
       "Clients",
       "Programs",
-      "Inbox",
+      "Chats",
       "Business",
       "More",
     ]) {

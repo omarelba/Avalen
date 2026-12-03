@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 import { toLastStep } from "./helpers/checkin-flow.js";
 
 // The check-in asks one question at a time. A measurement can be chosen on the wheel
-// (including tenths) or typed; nothing is filled in until the person chooses. Sending
+// (including tenths) or typed; body weight starts at the last logged weight. Sending
 // shows a confirmation once the check-in is saved.
 const state = (page) => page.evaluate(() => JSON.parse(localStorage.getItem("avalen.workspace.v1")));
 
@@ -13,9 +13,10 @@ test("weight is chosen on the ruler in tenths, steps move forward and back, and 
   await page.getByRole("button", { name: /Start check-in|Edit today’s check-in/ }).click();
   const dialog = page.getByRole("dialog", { name: "Your check-in" });
   const weight = dialog.getByLabel("Weight (kg)", { exact: true });
-  await expect(weight).toHaveValue("");
+  // It starts at the last logged weight, so Continue is ready straight away.
+  await expect(weight).toHaveValue(/^\d+(\.\d+)?$/);
   await expect(dialog.getByRole("progressbar", { name: "Check-in progress" })).toHaveAttribute("aria-valuenow", "1");
-  await expect(dialog.getByRole("button", { name: "Continue" })).toBeDisabled();
+  await expect(dialog.getByRole("button", { name: "Continue" })).toBeEnabled();
 
   // The ruler rests at the last weigh-in; each arrow step is a tenth.
   const ruler = dialog.getByRole("slider", { name: "Weight", exact: true });

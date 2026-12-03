@@ -26,24 +26,25 @@ test('menu indicator settles after distant tabs, rapid reversals and resize', as
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   await start(page);
-  await tab(page, 'More').click();
-  await expectSettled(page, 'More');
+  await tab(page, 'Progress').click();
+  await expectSettled(page, 'Progress');
   await tab(page, 'Home').click();
   await tab(page, 'Nutrition').click();
   await tab(page, 'Train').click();
   await expectSettled(page, 'Train');
   await page.setViewportSize({width:320, height:740});
-  await tab(page, 'More').click();
-  await expectSettled(page, 'More');
+  await tab(page, 'Progress').click();
+  await expectSettled(page, 'Progress');
   expect(errors).toEqual([]);
 });
 
 test('menu indicator respects system and in-app reduced motion', async ({page}) => {
   await page.emulateMedia({reducedMotion:'reduce'});
   await start(page);
-  await tab(page, 'More').click();
+  await tab(page, 'Progress').click();
   expect(await indicator(page).evaluate(el => el.getAnimations().length)).toBe(0);
-  await expectSettled(page, 'More');
+  await expectSettled(page, 'Progress');
+  await page.getByRole('button', {name:'More', exact:true}).first().click();
   await page.getByRole('switch', {name:/Reduce motion/}).check();
   await page.emulateMedia({reducedMotion:'no-preference'});
   await tab(page, 'Train').click();

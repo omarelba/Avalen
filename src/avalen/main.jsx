@@ -84,6 +84,9 @@ const Inbox = coachPage('Inbox');
 const Business = coachPage('Business');
 import { Workout, ShareWorkout, makeDraft } from "./workout.jsx";
 import { ChatScreen } from "./Chat.jsx";
+import { MegaCelebration, useMegaMilestone } from "./Milestones.jsx";
+import { CheckinDuePrompt } from "./checkin-due.jsx";
+import { Walkthrough, useWalkthrough, walkthroughSeen } from "./Walkthrough.jsx";
 import { tickHaptic, warningHaptic } from './haptics.js';
 import "./tokens.css";
 import "./avalen.css";
@@ -108,22 +111,25 @@ import "./native.css";
 import "./refresh.css";
 import "./rtl.css";
 import "./motion-language.css";
+import "./programme-builder.css";
 import { ClientPayments } from "./payments.jsx";
 import { AvalenAssistant } from "./AvalenAssistant.jsx";
 
 
+// The coach conversation has its own tab; More (profile, settings) is the avatar and the
+// settings button at the top, which keeps the tab bar to five on a phone.
 const clientNav = [
   ["today", "Home", Home],
   ["plan", "Train", Layers],
+  ["chat", "Chat", MessageCircle],
   ["nutrition", "Nutrition", Utensils],
   ["progress", "Progress", BarChart3],
-  ["you", "More", MoreHorizontal],
 ];
 const coachNav = [
   ["dashboard", "Home", Home],
   ["clients", "Clients", Users],
   ["programs", "Programs", FileText],
-  ["inbox", "Inbox", MessageCircle],
+  ["inbox", "Chats", MessageCircle],
   ["business", "Business", BarChart3],
   ["more", "More", MoreHorizontal],
 ];
@@ -181,6 +187,10 @@ function App() {
   const noClients = !data.clients.length;
   const standIn = useMemo(() => ({ ...newClient('', ''), id: 'no-client' }), []);
   const client = data.clients.find(c => c.id === data.activeClientId) || data.clients[0] || standIn;
+  // The 100th workout: celebrated once on this device, after the workout result closes.
+  const [megaMilestone, closeMegaMilestone] = useMegaMilestone(data, role === 'client' && client !== standIn ? client : null, !workout && !share);
+  // First open of a new account: a short walkthrough of where things are (replayable from More).
+  const [walkthroughOpen, closeWalkthrough] = useWalkthrough({ role, data, navigate, ready: !splash && data.onboarded && !welcomePreview && !intakeOpen && !workout && !share && !megaMilestone && !data.coachless && screen !== 'chat' });
   // Records the client's own time zone from their phone (again if they travel), so
   // check-in days and reminders follow their clock instead of UTC.
   useEffect(() => {
@@ -202,7 +212,7 @@ function App() {
     if (history.state?.avalenParent) {setNavigatingBack(true);history.back();}
     else visit({ ...route, exercise: null }, true);
   }
-  const nav = role === 'coach' ? coachNav : clientNav;
+  const nav = role === 'coach' ? coachNav : clientNav.filter(([id]) => id !== 'chat' || !data.coachless);
   useSectionReveal(`${role}:${screen}:${subtab}:${route.clientTab}`, (!splash || curtainUp) && data.onboarded && !welcomePreview && !sessionDetail && !exerciseDetail);
   function navigate(page, tab = '') {
     if (role === 'client' && page === 'plan' && tab === 'Nutrition') { page = 'nutrition'; tab = ''; }
@@ -354,6 +364,7 @@ function App() {
                 <button
                   key={id}
                   aria-label={t(label)}
+                  data-nav={id}
                   aria-current={screen === id ? 'page' : undefined}
                   className={screen === id || (role === "client" && id === "you" && screen === "coach") ? "active" : ""}
                   onClick={() => navigate(id)}
@@ -366,27 +377,29 @@ function App() {
               ))}
             </nav>
             <div className="sidebar-bottom">
-              <div className="workspace-label">
+              {connection() && <div className="workspace-label">
                 <span />
-                {connection()?t('Connected workspace'):t('Local workspace')}
-              </div>
+                {t('Connected workspace')}
+              </div>}
               <p>
                 {t('Thoughtful coaching.')}
                 <br />
                 {t('Meaningful progress.')}
               </p>
-              <small>{connection()?t('Saved to your private account'):t('Saved on this device')}</small>
+              {connection() && <small>{t('Saved to your private account')}</small>}
             </div>
           </aside>
           <div className={`app-content ${role === 'client' && data.drafts[client.id] ? 'has-workout' : ''}`}>
-            {role === 'client' && screen === 'chat' && !data.coachless && <ChatScreen onBack={() => (history.state?.avalenParent ? history.back() : navigate('coach', 'Overview'))} />}
+            {role === 'client' && screen === 'chat' && !data.coachless && <ChatScreen onBack={() => (history.state?.avalenParent ? history.back() : navigate('today'))} />}
             <header className="app-header" inert={chatOpen || undefined}>
               <div className="header-identity">
                 <button className="profile-button" aria-label={role === 'coach' ? t('Coach brand settings') : t('Your profile')} onClick={() => navigate(role === 'coach' ? 'business' : 'you', role === 'coach' ? 'Brand' : '')}><Avatar name={role === 'coach' ? data.coach.name : client.name}/></button>
                 <span className="header-wordmark">AVALEN</span>
                 {connection()?<button className="text-link" onClick={()=>setAccountSettings(true)}>{t('Account')}</button>:<label className="role-select"><select aria-label={t('Workspace role')} value={role} onChange={e => changeRole(e.target.value)}><option value="client">{t('Client')}</option><option value="coach">{t('Coach')}</option></select></label>}
               </div>
-              <div className="header-actions">{role === 'client' && <><IconButton label={t('Search sessions')} disabled={navigatingBack} onClick={()=>setSearch(true)}><Search size={22}/></IconButton></>}<IconButton label={role === "client" ? t('Coach messages') : t('Notifications')} onClick={()=>role === "client" ? navigate("coach","Messages") : setNotifications(true)}>{role === "client" ? <MessageCircle size={20}/> : <Bell size={20}/>}{unread > 0 && <i className="notification-dot"/>}</IconButton></div>
+              <div className="header-actions">{role === 'client' && <><IconButton label={t('Search sessions')} disabled={navigatingBack} onClick={()=>setSearch(true)}><Search size={22}/></IconButton></>}{role === "client"
+                ? <IconButton label={t('More')} className={`icon-btn header-more ${['you', 'coach'].includes(screen) ? 'is-active' : ''}`} aria-current={['you', 'coach'].includes(screen) ? 'page' : undefined} onClick={() => { if (screen !== 'you') tickHaptic(); navigate('you'); }}><Settings size={21}/></IconButton>
+                : <IconButton label={t('Notifications')} onClick={() => setNotifications(true)}><Bell size={20}/>{unread > 0 && <i className="notification-dot"/>}</IconButton>}</div>
             </header>
             <main
               inert={chatOpen || undefined}
@@ -433,14 +446,15 @@ function App() {
                 <button
                   key={id}
                   aria-label={t(label)}
-                  aria-description={id === (role === "coach" ? "inbox" : "you") && unread > 0 ? `${unread} unread messages` : undefined}
+                  data-nav={id}
+                  aria-description={id === (role === "coach" ? "inbox" : "chat") && unread > 0 ? `${unread} unread messages` : undefined}
                   aria-current={screen === id || (role === "client" && id === "you" && screen === "coach") ? "page" : undefined}
                   className={screen === id || (role === "client" && id === "you" && screen === "coach") ? "active" : ""}
                   onClick={() => { if (screen !== id) tickHaptic(); navigate(id); }}
                 >
                   <Icon size={21} strokeWidth={screen === id ? 2.4 : 1.5} />
                   <span>{t(label)}</span>
-                  {id === (role === "coach" ? "inbox" : "you") && unread > 0 && <i aria-label={t('{unread} unread messages', { unread })}>{unread}</i>}
+                  {id === (role === "coach" ? "inbox" : "chat") && unread > 0 && <i aria-label={t('{unread} unread messages', { unread })}>{unread}</i>}
                 </button>
               ))}
             </nav>
@@ -449,6 +463,9 @@ function App() {
         </div>
       )}
       {intakeOpen && role === 'client' && <IntakeFlow onClose={closeIntake}/>}
+      {megaMilestone && role === 'client' && <MegaCelebration client={client} onClose={closeMegaMilestone}/>}
+      {walkthroughOpen && <Walkthrough role={role} onDone={closeWalkthrough}/>}
+      {role === 'client' && <CheckinDuePrompt enabled={!splash && data.onboarded && !welcomePreview && !intakeOpen && !workout && !share && !megaMilestone && !walkthroughOpen && (data.demo || navigator.webdriver || walkthroughSeen(role, data)) && !data.coachless && screen !== 'chat' && !(screen === 'coach' && subtab === 'Check-in')}/>}
       {accountSettings && <AccountSettings onClose={()=>setAccountSettings(false)}/>}
       {search && <SessionSearch onClose={() => setSearch(false)}/>}
       {toast && <div className="app-toast" role="status" key={toast.id}><Check size={17}/><span>{toast.message}</span>{toast.undo && <button onClick={() => { toast.undo(); setToast(null); }}>{t('Undo')}</button>}<button aria-label={t('Dismiss notification')} onClick={() => setToast(null)}><X size={17}/></button></div>}

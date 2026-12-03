@@ -3,7 +3,7 @@ import { answerCheckin, backTo, dismissSent, toLastStep } from './helpers/checki
 const nav = (page, name) => page.getByRole('navigation', {name:'Main navigation'}).getByRole('button', {name,exact:true});
 const state = page => page.evaluate(() => JSON.parse(localStorage.getItem('avalen.workspace.v1')));
 async function demo(page) {await page.goto('/'); await page.getByRole('button',{name:'Explore demo'}).click(); await expect(page.getByRole('heading',{name:/Make it count,/})).toBeVisible();}
-async function conversation(page) {await page.getByRole('button',{name:'Coach messages',exact:true}).click(); await expect(page.getByLabel('Message',{exact:true})).toBeVisible();}
+async function conversation(page) {await page.getByRole('button',{name:'Chat',exact:true}).filter({visible:true}).click(); await expect(page.getByLabel('Message',{exact:true})).toBeVisible();}
 async function checkin(page) {await page.goto('/#/client/coach?tab=Check-in'); await page.getByRole('button',{name:'Start check-in',exact:true}).click();}
 async function revise(page, fn) {await page.evaluate(fn); await page.evaluate(() => window.dispatchEvent(new StorageEvent('storage',{key:'avalen.workspace.v1',newValue:localStorage.getItem('avalen.workspace.v1')})));}
 async function failSaves(page) {await page.evaluate(()=>{const original=Storage.prototype.setItem;window.restoreStorage=()=>{Storage.prototype.setItem=original;};Storage.prototype.setItem=function(key,value){if(key==='avalen.workspace.v1')throw new DOMException('Full','QuotaExceededError');return original.call(this,key,value);};});}
@@ -40,9 +40,9 @@ test('failed storage keeps the message draft and previous records; retry saves e
 });
 
 test('coach conversations keep drafts separate for each client and retain quick replies', async ({page}) => {
- await demo(page); await page.getByLabel('Workspace role').selectOption('coach'); await nav(page,'Inbox').click();
+ await demo(page); await page.getByLabel('Workspace role').selectOption('coach'); await nav(page,'Chats').click();
  const input=page.getByLabel('Message',{exact:true});
- const open=async name=>{const back=page.getByRole('button',{name:'All conversations',exact:true}); if(await back.isVisible())await back.click(); await page.getByRole('button',{name:`Open conversation with ${name}`,exact:true}).click();};
+ const open=async name=>{const back=page.getByRole('button',{name:'Back to chats',exact:true}); if(await back.isVisible())await back.click(); await page.getByRole('button',{name:`Open conversation with ${name}`,exact:true}).click();};
  await open('Jordan Williams'); await input.fill('First client draft');
  await open('Maya Chen'); await expect(input).toHaveValue(''); await input.fill('Second client draft');
  await open('Jordan Williams'); await expect(input).toHaveValue('First client draft');
@@ -83,7 +83,7 @@ test('weight-only updates preserve the latest known body measurements with their
 test('food search precedes recents and device settings remain available without dominating profile', async ({page}) => {
  await page.addInitScript(()=>localStorage.setItem('avalen:feature:wearables','on')); // wearables are off in the pilot
  await demo(page); await page.getByRole('button',{name:'Log food',exact:true}).click();await page.getByRole('dialog').waitFor();await page.evaluate(()=>Promise.all(document.getAnimations().map(a=>a.finished.catch(()=>{}))));const search=await page.getByLabel('Search food library').boundingBox(),recent=await page.locator('.recent-foods').boundingBox();expect(search.y).toBeLessThan(recent.y);
- await page.getByRole('button',{name:'Close dialog',exact:true}).click();await nav(page,'More').click(); await expect(page.getByRole('heading',{name:'Appearance',exact:true})).toBeVisible();
+ await page.getByRole('button',{name:'Close dialog',exact:true}).click();await page.getByRole('button',{name:'More',exact:true}).first().click(); await expect(page.getByRole('heading',{name:'Appearance',exact:true})).toBeVisible();
  // Devices stay folded away until asked for, so they never push the profile down.
  const devices=page.locator('.settings-disclosure').filter({hasText:'Connected devices'});await expect(devices).not.toHaveAttribute('open');await expect(page.locator('.device-row').filter({hasText:'Apple Health'})).toBeHidden();
  await devices.locator('summary').click();await expect(page.locator('.device-row').filter({hasText:'Apple Health'})).toBeVisible();
@@ -104,7 +104,7 @@ test('measurement failure retains the entry and retries without duplicate dates'
 });
 
 test('coach publishing retains the post after a failed save and publishes once on retry', async ({page}) => {
- await demo(page);await page.getByLabel('Workspace role').selectOption('coach');await nav(page,'Inbox').click();await page.getByRole('tab',{name:'Feed',exact:true}).click();await page.getByRole('button',{name:'New post',exact:true}).click();await page.getByLabel('Title',{exact:true}).fill('Quality comes first');await page.getByLabel('Post',{exact:true}).fill('Keep your next session controlled.');const before=(await state(page)).posts.length;
+ await demo(page);await page.getByLabel('Workspace role').selectOption('coach');await nav(page,'Chats').click();await page.getByRole('tab',{name:'Feed',exact:true}).click();await page.getByRole('button',{name:'New post',exact:true}).click();await page.getByLabel('Title',{exact:true}).fill('Quality comes first');await page.getByLabel('Post',{exact:true}).fill('Keep your next session controlled.');const before=(await state(page)).posts.length;
  await failSaves(page);await page.getByRole('button',{name:'Publish to members',exact:true}).click();await expect(page.getByLabel('Title',{exact:true})).toHaveValue('Quality comes first');expect((await state(page)).posts).toHaveLength(before);
  await page.evaluate(()=>window.restoreStorage());await page.getByRole('button',{name:'Publish to members',exact:true}).click();await expect(page.getByRole('dialog')).toHaveCount(0);expect((await state(page)).posts).toHaveLength(before+1);
 });

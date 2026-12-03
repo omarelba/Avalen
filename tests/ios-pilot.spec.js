@@ -32,7 +32,7 @@ test('iPhone client: no wearable connections or sync claims, and readings can st
   await expect(home).toContainText('Add sleep & recovery');
   await expect(page.locator('main')).not.toContainText(UNSUPPORTED);
 
-  await nav(page, 'More').click();
+  await page.getByRole('button',{name:'More',exact:true}).first().click();
   await expect(page.locator('.settings-disclosure > summary').filter({ hasText: 'Connected devices' })).toHaveCount(0);
   await page.locator('.settings-disclosure > summary').filter({ hasText: 'Sleep & recovery' }).click();
   const section = page.locator('.wearable-connections');
@@ -54,7 +54,7 @@ test('iPhone client: no wearable connections or sync claims, and readings can st
 test('iPhone client: a payment due shows no checkout, only how to pay the coach', async ({ page }) => {
   await demo(page);
   await addDuePayment(page);
-  await nav(page, 'More').click();
+  await page.getByRole('button',{name:'More',exact:true}).first().click();
   const due = page.locator('.client-pay-due').filter({ hasText: 'Monthly coaching' });
   await expect(due).toBeVisible();
   await expect(due).toContainText('Pay your coach directly. They record your payment here.');
@@ -92,7 +92,7 @@ test('iPhone coach: recovery cards stay hidden until a client enters a reading',
 
   // Jordan enters last night's readings by hand; the coach's cards appear with them.
   await page.getByLabel('Workspace role').selectOption('client');
-  await nav(page, 'More').click();
+  await page.getByRole('button',{name:'More',exact:true}).first().click();
   await page.locator('.settings-disclosure > summary').filter({ hasText: 'Sleep & recovery' }).click();
   await page.locator('.wearable-connections').getByRole('button', { name: /Enter readings manually/ }).click();
   const dialog = page.getByRole('dialog', { name: 'Enter readings' });

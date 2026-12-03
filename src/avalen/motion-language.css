@@ -64,3 +64,28 @@
 :root[data-motion="reduced"] .route-skeleton i::after { animation: none; opacity: 0; }
 @media (prefers-reduced-motion: reduce) { .route-skeleton i::after { animation: none; opacity: 0; } }
 .checkin-sent-card h2:focus { outline: none; }
+
+/* Sheets close in one motion: the dim fades out over the same time as the sheet slides
+   away (a keyframe animation, which iOS runs reliably on a dialog's backdrop, unlike a
+   transition), and stays faded until the sheet is removed. The opening fade ends on the
+   resting dim itself, so it doesn't jump at the end. */
+@keyframes motion-backdrop { from { background-color: transparent; } }
+@keyframes sheet-backdrop-out { to { background-color: transparent; } }
+:root .modal[data-closing="true"]::backdrop { transition: none; animation: sheet-backdrop-out var(--motion-panel, 280ms) cubic-bezier(.4,0,1,1) forwards; }
+:root[data-motion="reduced"] .modal[data-closing="true"]::backdrop { animation: none; background-color: transparent; }
+@media (prefers-reduced-motion: reduce) { :root .modal[data-closing="true"]::backdrop { animation: none; background-color: transparent; } }
+
+/* Tabs: a short cross-fade with a small settle (about 220 ms), nudged the way the tab bar
+   travels. The old screen fades while the new one arrives, so it never reads as a cut. */
+[data-route-kind="tab"]::view-transition-old(avalen-content) { animation: route-tab-out 150ms ease-out both; }
+[data-route-kind="tab"]::view-transition-new(avalen-content) { animation: route-tab-in 220ms var(--ease-spring) 20ms both; }
+[data-route-kind="tab"]::view-transition-group(*) { animation-duration: 220ms; }
+@keyframes route-tab-out { to { opacity: 0; transform: translateX(-6px); } }
+@keyframes route-tab-out-back { to { opacity: 0; transform: translateX(6px); } }
+@keyframes route-tab-in { from { opacity: 0; transform: translate(10px, 4px); } }
+@keyframes route-tab-in-back { from { opacity: 0; transform: translate(-10px, 4px); } }
+/* Arabic: the tab bar runs right to left, so the nudge is mirrored. */
+:root[lang="ar"][data-route-kind="tab"]::view-transition-old(avalen-content) { animation-name: route-tab-out-back; }
+:root[lang="ar"][data-route-kind="tab"]::view-transition-new(avalen-content) { animation-name: route-tab-in-back; }
+:root[lang="ar"][data-route-kind="tab"][data-route-direction="back"]::view-transition-old(avalen-content) { animation-name: route-tab-out; }
+:root[lang="ar"][data-route-kind="tab"][data-route-direction="back"]::view-transition-new(avalen-content) { animation-name: route-tab-in; }

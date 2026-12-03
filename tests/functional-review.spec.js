@@ -23,7 +23,7 @@ async function clientSection(page, section) {
 }
 
 test('profile save failure retains edited values and retries against the selected profile', async ({page},testInfo) => {
-  await demo(page); await nav(page,'More').click();
+  await demo(page); await page.getByRole('button',{name:'More',exact:true}).first().click();
   await page.getByRole('button',{name:'Edit profile',exact:true}).click();
   const dialog=page.getByRole('dialog',{name:'Your profile',exact:true});
   await dialog.getByLabel('Full name',{exact:true}).fill('Review Test');
@@ -39,7 +39,7 @@ test('profile save failure retains edited values and retries against the selecte
 });
 
 test('switching the preview client loads that client’s profile editor',async({page})=>{
-  await demo(page); await nav(page,'More').click();
+  await demo(page); await page.getByRole('button',{name:'More',exact:true}).first().click();
   await page.getByLabel('Client preview',{exact:true}).selectOption('client-1');
   await page.getByRole('button',{name:'Edit profile',exact:true}).click();
   await expect(page.getByRole('dialog').getByLabel('Full name',{exact:true})).toHaveValue('Maya Chen');

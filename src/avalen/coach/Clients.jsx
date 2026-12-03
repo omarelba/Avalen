@@ -1,6 +1,6 @@
 // The coach's client list: search, filter, add a client, and open one client's
 // full record (ClientDetail).
-import { useState } from 'react';
+import React, { useState } from 'react';
 import { ChevronRight, Plus, Search } from 'lucide-react';
 import { MotionList } from '../motion.jsx';
 import { reviewQueue } from '../coach-review.js';
@@ -8,8 +8,9 @@ import { useApp } from '../context.js';
 import { useWorkspaceSave } from '../workspace-save.js';
 import { connection } from '../ecosystem/connection.js';
 import { attentionFor, dayKey, decision, metrics, offsetDay } from '../store.js';
+import { checkinPlanFor } from '../checkin-model.js';
 import { newClient } from '../seed.js';
-import { applyProgramTemplate, blankPlan, nutritionFromTemplate } from '../plan-week.js';
+import { applyProgramTemplate, awaitingPlan, blankPlan, nutritionFromTemplate } from '../plan-week.js';
 import { useWearableSummary, WearableLine } from '../wearables.jsx';
 import { Avatar, Button, Empty, Field, Heading, IconButton, Modal, Notice, Tabs } from '../ui.jsx';
 import { t } from '../i18n.js';
@@ -50,7 +51,8 @@ export function Clients() {
         (filter === "On track" && !c.paused && !clientFlags(c).length) ||
         (filter === "Check-in due" &&
           attentionFor(data, c).some((f) => f.key === "checkin")) ||
-        (filter === "Ending soon" && c.programEnd <= offsetDay(7))),
+        (filter === "Ending soon" && c.programEnd <= offsetDay(7)) ||
+        (filter === "Awaiting plan" && awaitingPlan(c))),
   );
   return (
     <>
@@ -74,6 +76,7 @@ export function Clients() {
       <Tabs
         items={[
           "All",
+          ...(data.clients.some((c) => awaitingPlan(c)) ? [["Awaiting plan", <React.Fragment key="awaiting">{t('Awaiting plan')}<small>{data.clients.filter((c) => awaitingPlan(c)).length}</small></React.Fragment>]] : []),
           "Needs attention",
           "On track",
           "Check-in due",
@@ -91,8 +94,9 @@ export function Clients() {
             <button
               className="card client-card"
               key={c.id}
-              onClick={() => selectClient(c.id, "Overview")}
+              onClick={() => selectClient(c.id, awaitingPlan(c) ? "Plan" : "Overview")}
             >
+              {awaitingPlan(c) && <span className={`plan-badge ${awaitingPlan(c).isNew ? 'is-new' : ''}`}>{t(awaitingPlan(c).label)}</span>}
               <div>
                 <Avatar name={c.name} />
                 <span>
@@ -135,6 +139,9 @@ export function Clients() {
               const fields = new FormData(e.currentTarget),
                 c = blankPlan(newClient(fields.get("name"), fields.get("email")), dayKey());
               c.created = dayKey();
+              // Check-ins from the first day: the chosen cadence, and optionally one due today.
+              const interval = Number(fields.get("checkinCadence")) || 7;
+              c.checkinPlan = { ...checkinPlanFor(c), intervalDays: interval, scheduleMode: "rolling", startDate: offsetDay(interval, dayKey()), ...(fields.get("checkinNow") ? { requestedOn: dayKey() } : {}) };
               const trainingId = fields.get("trainingTemplate"), nutritionId = fields.get("nutritionTemplate");
               if (!await save((d) => {
                 d.clients.push(c);
@@ -156,6 +163,8 @@ export function Clients() {
             <Notice>
               {connection() ? t('This creates a client in your private workspace. Then use Account → Invite a client to create their sign-in invitation.') : t('This creates a client in this device’s workspace. Connect a private workspace to invite clients securely.')}
             </Notice>
+            <Field label={t('Check-ins')}><select name="checkinCadence" defaultValue="7"><option value="7">{t('Weekly')}</option><option value="14">{t('Every 2 weeks')}</option><option value="30">{t('Monthly')}</option></select></Field>
+            <label className="checkin-request-now"><input type="checkbox" name="checkinNow"/><span><b>{t('Ask for the first check-in today')}</b><small>{t('You can change the schedule and questions later in Check-in settings.')}</small></span></label>
             {saveError && <p className="error" role="alert">{saveError}</p>}
             <Button type="submit">{saving ? t('Creating client…') : t('Create client')}</Button>
             </fieldset>

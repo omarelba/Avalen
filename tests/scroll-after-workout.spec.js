@@ -21,7 +21,7 @@ test('every tab scrolls immediately after finishing a workout and closing the re
   // Nothing invisible is left covering the screen.
   expect(await page.evaluate(() => [...document.querySelectorAll('body *')].filter((e) => { const s = getComputedStyle(e); return s.position === 'fixed' && s.pointerEvents !== 'none' && e.getBoundingClientRect().height > innerHeight * .7; }).length)).toBe(0);
 
-  for (const tab of ['Home', 'Train', 'Nutrition', 'Progress', 'More']) {
+  for (const tab of ['Home', 'Train', 'Nutrition', 'Progress']) {
     await nav(page, tab).click();
     await page.mouse.move(195, 400);
     await page.mouse.wheel(0, 600);

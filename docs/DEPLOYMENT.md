@@ -47,7 +47,8 @@ Render's private network, and a daily backup cron job.
 5. **Owner account.** Use the setup token once from the app's first-run screen.
 6. Run the **staging checklist** below.
 
-Production is the same setup with its own database, buckets, tokens and secrets key.
+Production is the same setup with its own database, buckets, tokens and secrets key,
+from its own Blueprint file (`render.production.yaml`). Follow docs/PRODUCTION.md.
 Never point staging at production data.
 
 ## Email (password reset)

@@ -430,6 +430,12 @@ export function transitionRoute(commit, motion = {}) {
       if (ticket !== generation) return;
       commit();
       if (inPlace) settleInPlace(motion.anchor);
+      // Without View Transitions (older iOS), a new tab still fades in and settles
+      // instead of cutting.
+      else if (motion.kind === "tab") requestAnimationFrame(() => {
+        const page = document.querySelector("#main-content > .page, #main-content .page");
+        animate(page, [{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }], { duration: 220, easing: ease.spring });
+      });
     });
     return;
   }

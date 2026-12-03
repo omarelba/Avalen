@@ -26,3 +26,9 @@ function devOverride(name) {
 
 export const wearableSync = () => !inNativeApp() || import.meta.env?.VITE_AVALEN_WEARABLE_SYNC === "on";
 export const onlinePayments = () => !inNativeApp() || import.meta.env?.VITE_AVALEN_ONLINE_PAYMENTS === "on";
+
+// QA only: a "Test 100-workout milestone" button in the Milestones locker, to check the
+// confetti and trophy without logging 100 workouts. Off for release builds; switch it on
+// locally when checking the celebration, and back off before an App Store build.
+export const ENABLE_MILESTONE_TEST_BUTTON = false;
+export const milestoneTestButton = () => ENABLE_MILESTONE_TEST_BUTTON;

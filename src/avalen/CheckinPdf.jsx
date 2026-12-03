@@ -10,10 +10,11 @@ import { PdfPreview } from './IntakePdf.jsx';
 import { intakeRows } from './IntakeFlow.jsx';
 import { answerFor, hasAnswer, schemaFor } from './checkin-model.js';
 import { checkinHighlights } from './ecosystem/checkin-service.js';
+import { getFile } from './store.js';
 import { language, t, formatDate } from './i18n.js';
 
 const safeName = (name) => String(name || 'Client').trim().replace(/[^\p{L}\p{N}]+/gu, '_').replace(/^_|_$/g, '') || 'Client';
-export const checkinFileName = (client, row) => `Check-in_${safeName(client.name)}_${row.date}.pdf`;
+export const checkinFileName = (client, row) => `CheckIn_${safeName(client.name)}_${row.date}.pdf`;
 export const livingFileName = (client) => `Progress_Report_${safeName(client.name)}.pdf`;
 const longDate = (d) => formatDate(new Date(`${d}T12:00:00`), { day: 'numeric', month: 'long', year: 'numeric' });
 const signed = (n) => (n > 0 ? `+${n}` : String(n));
@@ -71,8 +72,34 @@ function checkinRows(w, row) {
   }
   if (row.updateText) w.row(t('Update'), row.updateText);
   const photos = (row.answers?.photos || row.photos || []).length;
-  if (photos) w.row(t('Progress photos'), t('{count} attached in the app', { count: photos }));
   if (row.reviewed && row.response) w.row(t('Coach feedback'), row.response);
+}
+
+// The check-in's photos, two to a row, each kept in its own proportions inside its frame.
+async function photoGrid(w, row) {
+  const photos = (row.answers?.photos || row.photos || []).slice(0, 4);
+  if (!photos.length) return;
+  const images = [];
+  for (const photo of photos) {
+    try { const blob = await getFile(photo.id); if (blob) images.push({ photo, image: await createImageBitmap(blob) }); } catch { /* a photo that can't be read is skipped */ }
+  }
+  if (!images.length) { w.row(t('Progress photos'), t('{count} attached in the app', { count: photos.length })); return; }
+  section(w, t('Progress photos'));
+  const gap = 28, width = (w.W - 2 * w.M - gap) / 2, height = Math.round(width * 4 / 3), rtl = language() === 'ar';
+  for (let i = 0; i < images.length; i += 2) {
+    w.ensure(height + 70);
+    const top = w.y + 16;
+    images.slice(i, i + 2).forEach(({ photo, image }, j) => {
+      const left = rtl ? w.W - w.M - (j + 1) * width - j * gap : w.M + j * (width + gap);
+      const { ctx } = w;
+      ctx.fillStyle = '#f2f2ee'; ctx.fillRect(left, top, width, height);
+      const scale = Math.min(width / image.width, height / image.height), dw = image.width * scale, dh = image.height * scale;
+      ctx.drawImage(image, left + (width - dw) / 2, top + (height - dh) / 2, dw, dh);
+      ctx.fillStyle = '#6b6b64'; ctx.font = '400 22px Manrope, Arial, sans-serif'; ctx.textAlign = rtl ? 'right' : 'left';
+      ctx.fillText(photo.pose === 'front' ? t('Front') : photo.pose === 'side' ? t('Side or back') : photo.pose === 'back' ? t('Back') : t('Photo'), rtl ? left + width : left, top + height + 32);
+    });
+    w.y = top + height + 48;
+  }
 }
 
 export async function renderCheckinPages({ data, client, row }) {
@@ -81,13 +108,17 @@ export async function renderCheckinPages({ data, client, row }) {
   const h = checkinHighlights(data, client, row);
   header(w, data.coach.brand, t('CHECK-IN {number}', { number: h.number }), t(client.name), longDate(row.date));
   w.space(24);
+  // The first check-in compares with the weight given in the intake.
+  const intakeKg = Number(client.intake?.answers?.weightKg);
+  const sinceIntake = h.delta == null && h.weight != null && Number.isFinite(intakeKg) && intakeKg > 0 ? Math.round((h.weight - intakeKg) * 10) / 10 : null;
   stats(w, [
-    [h.weight != null ? `${h.weight} kg` : '—', h.delta != null ? t('{delta} kg since last', { delta: signed(h.delta) }) : t('Weight')],
+    [h.weight != null ? `${h.weight} kg` : '—', h.delta != null ? t('{delta} kg since last', { delta: signed(h.delta) }) : sinceIntake != null ? t('{delta} kg since intake', { delta: signed(sinceIntake) }) : t('Weight')],
     [h.adherence != null ? `${h.adherence}%` : '—', t('{done} of {planned} sessions', { done: h.sessions, planned: h.planned })],
     [row.reviewed ? t('Reviewed') : t('Pending'), t('Coach review')],
   ]);
   section(w, t('Answers'));
   checkinRows(w, row);
+  await photoGrid(w, row);
   w.footer((page, total) => `${t(client.name)} · ${t('Page {page} of {total}', { page, total })}`);
   return w.pages;
 }

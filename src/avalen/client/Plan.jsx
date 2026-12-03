@@ -25,7 +25,7 @@ export function Plan() {
     <>
       <Heading title={t('Your plan.')} />
       <Tabs
-        items={["Training", "Habits", "FormLab"]}
+        items={["Training", "Habits", ["FormLab", "Form checks"]]}
         value={tab}
         onChange={setSubtab}
       />

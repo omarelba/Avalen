@@ -75,7 +75,7 @@
 .reduce-motion .detent-track i { transition:none; }
 
 /* Pose photo slots with a faint guide figure */
-.checkin-photos.photo-slots { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; }
+.checkin-photos.photo-slots { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
 .checkin-photos.photo-slots > .photo-slot { width:auto; display:grid; gap:6px; }
 .photo-slot > label, .photo-slot > img, .photo-slot .media, .checkin-photos.photo-slots img { position:relative; display:grid; place-items:center; width:100%; aspect-ratio:3/4; height:auto; border-radius:12px; overflow:hidden; }
 .photo-slot > label { border:1px dashed var(--line); background:var(--surface-inset,transparent); cursor:pointer; color:var(--muted); }
@@ -86,3 +86,21 @@
 .photo-slot > small { text-align:center; color:var(--muted); font-size:12px; }
 .checkin-photos.photo-slots > .photo-slot > button { bottom:28px; inset-inline-end:4px; min-width:44px; min-height:44px; border-radius:50%; }
 .checkin-next-cadence { display:block; margin-top:8px; color:var(--muted); font-size:12px; font-variant-numeric:tabular-nums; }
+@media (min-width: 761px) { .checkin-next-actions > .primary { width: auto; min-width: 260px; padding-inline: 32px; } }
+.checkin-request-now { display: flex; align-items: flex-start; gap: 12px; padding: 14px 0; margin: 4px 0 12px; border-block: 1px solid var(--line); cursor: pointer; }
+.checkin-request-now input { width: 22px; height: 22px; margin-top: 2px; flex: none; accent-color: var(--accent-name); }
+.checkin-request-now span { display: grid; gap: 3px; }
+.checkin-request-now b { font-size: 15px; font-weight: 600; }
+.checkin-request-now small { color: var(--muted); font-size: 12px; line-height: 1.5; }
+
+/* Check-in due: the sheet on opening the app and the card pinned to Home. */
+.checkin-due-body { display: grid; gap: 12px; padding: 4px 0 8px; }
+.checkin-due-body p { margin: 0 0 6px; font-size: 16px; line-height: 1.55; }
+.checkin-due-icon { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: color-mix(in srgb, var(--accent-name) 14%, transparent); color: var(--accent-name); }
+.checkin-due-body > .primary, .checkin-due-body > .secondary { width: 100%; min-height: 52px; }
+.checkin-due-card { padding: 20px; margin: 0 0 22px; border: 1px solid color-mix(in srgb, var(--accent-name) 50%, var(--line)); border-radius: 18px; background: linear-gradient(160deg, color-mix(in srgb, var(--accent-name) 10%, var(--card)), var(--card)); }
+.checkin-due-card .eyebrow { color: var(--accent-name); }
+.checkin-due-card h2 { margin: 6px 0 4px; font-size: 24px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.checkin-due-card p { margin: 0 0 14px; color: var(--muted); font-size: 14px; line-height: 1.5; }
+.checkin-due-card > .primary { width: 100%; min-height: 50px; }
+.checkin-number .checkin-units { display: flex; width: max-content; margin: 6px auto 0; }

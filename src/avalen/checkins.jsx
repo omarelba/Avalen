@@ -21,7 +21,8 @@ function CheckinSettings({ client, onClose }) {
   const [error, setError] = useState('');
   const change = (id,patch) => editor.setValue(p=>({...p,fields:p.fields.map(f=>f.id===id?{...f,...patch}:f)}));
   const next = checkinSchedule({...client,checkinPlan:plan},data.checkins);
-  const cadence = plan.scheduleMode==='weekly' && Number(plan.intervalDays)===7 ? 'weekly' : plan.scheduleMode==='weekly' && Number(plan.intervalDays)===14 ? 'biweekly' : 'custom';
+  const cadence = plan.scheduleMode==='weekly' && Number(plan.intervalDays)===7 ? 'weekly' : plan.scheduleMode==='weekly' && Number(plan.intervalDays)===14 ? 'biweekly' : plan.scheduleMode!=='weekly' && Number(plan.intervalDays)===30 ? 'monthly' : 'custom';
+  const today = zonedDay(clientTimezone(client)), requested = plan.requestedOn === today;
   async function submit(e) {
     e.preventDefault(); const issue=checkinPlanError(plan); if(issue){setError(issue);return;}
     const saved={...structuredClone(plan),intervalDays:Number(plan.intervalDays)};
@@ -32,10 +33,11 @@ function CheckinSettings({ client, onClose }) {
   return <Modal title={t('{value}’s check-in settings', { value: client.name.split(' ')[0] })} onClose={onClose} wide className="checkin-settings">
     <form onSubmit={submit}>
       <p className="muted">{t('Choose what this client reports and how often. Past check-ins keep their original questions and answers.')}</p>
-      <div className="checkin-cadence" role="radiogroup" aria-label={t('Check-in cadence')}>{[['weekly','Weekly'],['biweekly','Every 2 weeks'],['custom','Custom']].map(([id,label])=><button type="button" role="radio" key={id} aria-checked={cadence===id} onClick={()=>editor.setValue(p=>id==='custom'?{...p,scheduleMode:'rolling'}:{...p,scheduleMode:'weekly',intervalDays:id==='weekly'?7:14,preferredWeekday:p.preferredWeekday ?? 5})}>{t(label)}</button>)}</div>
+      <div className="checkin-cadence" role="radiogroup" aria-label={t('Check-in cadence')}>{[['weekly','Weekly'],['biweekly','Every 2 weeks'],['monthly','Monthly'],['custom','Custom']].map(([id,label])=><button type="button" role="radio" key={id} aria-checked={cadence===id} onClick={()=>editor.setValue(p=>id==='monthly'?{...p,scheduleMode:'rolling',intervalDays:30}:id==='custom'?{...p,scheduleMode:'rolling'}:{...p,scheduleMode:'weekly',intervalDays:id==='weekly'?7:14,preferredWeekday:p.preferredWeekday ?? 5})}>{t(label)}</button>)}</div>
       <div className="form-grid"><Field label={t('Repeat every (days)')} type="number" required min="1" max="365" step="1" value={plan.intervalDays} onChange={e=>editor.setValue(p=>({...p,intervalDays:e.target.value,scheduleMode:[7,14].includes(Number(e.target.value))?p.scheduleMode:'rolling'}))}/><Field label={t('First check-in date')} type="date" required value={plan.startDate} onChange={e=>editor.setValue(p=>({...p,startDate:e.target.value}))}/></div>
       {Number.isInteger(Number(plan.intervalDays)) && Number(plan.intervalDays)>0 && <div className="checkin-next-preview"><CalendarDays size={18}/><span>{t('Next check-in:')} <b>{shortDate(next.dueDate)}</b> {t('· then every')} {plan.intervalDays} {t('days')} {plan.scheduleMode==='weekly'?t('on the chosen weekday.'):t('after a submission.')}</span></div>}
       {[7,14].includes(Number(plan.intervalDays)) && <div className="form-grid"><Field label={t('Weekly scheduling')}><select value={plan.scheduleMode || 'rolling'} onChange={e=>editor.setValue(p=>({...p,scheduleMode:e.target.value,preferredWeekday:p.preferredWeekday ?? 1}))}><option value="rolling">{Number(plan.intervalDays)===14?t('Every 14 days after submission'):t('Every 7 days after submission')}</option><option value="weekly">{t('Fixed weekly day')}</option></select></Field>{plan.scheduleMode==='weekly'&&<Field label={t('Preferred check-in day')}><select value={plan.preferredWeekday ?? 1} onChange={e=>editor.setValue(p=>({...p,preferredWeekday:Number(e.target.value)}))}>{['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'].map((d,i)=><option key={d} value={i}>{d}</option>)}</select></Field>}</div>}<div className="form-grid"><Field label={t('Client timezone')} value={plan.timezone || ''} placeholder={clientTimezone({ ...client, checkinPlan: null })} onChange={e=>editor.setValue(p=>({...p,timezone:e.target.value}))}/><Field label={t('Local reminder time')} type="time" value={plan.reminderTime || '18:00'} onChange={e=>editor.setValue(p=>({...p,reminderTime:e.target.value}))}/></div><label className="checkbox-row"><input type="checkbox" checked={plan.reminders!==false} onChange={e=>editor.setValue(p=>({...p,reminders:e.target.checked}))}/>{t('In-app reminders when due')}</label><p className="fine-print muted">{t('For weekly check-ins, choose the preferred weekday using the first check-in date. Every {intervalDays} days remains your cadence. External push and email need a delivery service.', { intervalDays: plan.intervalDays })}</p><SectionHead title={t('What to include')}/>
+      <label className="checkin-request-now"><input type="checkbox" checked={requested} onChange={e=>editor.setValue(p=>({...p,requestedOn:e.target.checked?today:null}))}/><span><b>{t('Ask for a check-in today')}</b><small>{t('It’s due today; the next one follows the cadence from when it’s sent.')}</small></span></label>
       <div className="checkin-field-settings">{plan.fields.map(f=><div className={`checkin-field-setting ${f.enabled?'enabled':''}`} key={f.id}>
         <div className="checkin-field-toggle"><label><input type="checkbox" checked={f.enabled} onChange={e=>change(f.id,{enabled:e.target.checked})}/><span>{f.label || t('New question')}<small>{f.type==='number'?t('Number{value}', { value: f.unit?` · ${f.unit}`:'' }):f.type==='rating'?t('Rating · 1–5'):f.type==='photos'?t('Photos'):t('Written answer')}</small></span></label><label className="checkin-required"><input type="checkbox" disabled={!f.enabled} checked={Boolean(f.required)} onChange={e=>change(f.id,{required:e.target.checked})} aria-label={t('Require {value}', { value: f.label || 'new question' })}/>{t('Required')}</label></div>
         {f.enabled && <details open={!f.builtin || undefined}><summary>{t('Edit question')}</summary><Field label={t('Label for {value}', { value: f.label || 'new question' })} required maxLength={100} value={f.label} onChange={e=>change(f.id,{label:e.target.value})}/>{!f.builtin && f.type==='number' && <div className="form-grid"><Field label={t('Unit for {value}', { value: f.label || 'new question' })} maxLength={20} value={f.unit || ''} placeholder={t('e.g. minutes')} onChange={e=>change(f.id,{unit:e.target.value})}/><Field label={t('Minimum for {value}', { value: f.label || 'new question' })} type="number" step="any" required value={f.min} onChange={e=>change(f.id,{min:e.target.value})}/><Field label={t('Maximum for {value}', { value: f.label || 'new question' })} type="number" step="any" required value={f.max} onChange={e=>change(f.id,{max:e.target.value})}/></div>}{!f.builtin && <button type="button" className="text-link red" onClick={()=>editor.setValue(p=>({...p,fields:p.fields.filter(x=>x.id!==f.id)}))}><Trash2 size={14}/>{t('Remove question')}</button>}</details>}
@@ -121,7 +123,7 @@ function CheckinForm({ row, client, onClose, onSent }) {
       <div className="checkin-step" key={step.key} data-direction={direction>0?'forward':'back'}>
         {f ? <>
           <span className="eyebrow">{f.required?t('REQUIRED'):t('OPTIONAL')}</span>
-          {f.type==='number'?<NumberStep field={f} label={label} value={value} previous={previous} onChange={v=>{setError('');setAnswer(f.id,v);}}/>
+          {f.type==='number'?<NumberStep field={f} label={label} value={value} previous={previous} unitPreference={client.intake?.answers?.weightUnit} onChange={v=>{setError('');setAnswer(f.id,v);}}/>
           :f.type==='rating'?<RatingStep field={f} value={value} previous={previous} onChange={(next,commit)=>{setAnswer(f.id,next);setError('');if(commit && next!=='' && !last){clearTimeout(advance.current);advance.current=setTimeout(()=>go(index+1),420);}}}/>
           :f.type==='text'?<><h2 className="checkin-question">{t(f.label)}</h2><Field label={t(f.label)}><textarea required={Boolean(f.required)} maxLength={2000} value={value} placeholder={t('Type your answer')} onChange={e=>setAnswer(f.id,e.target.value)}/></Field></>
           :<><h2 className="checkin-question">{t(f.label)}</h2><p className="muted">{t('Same light, same spot as last time. Private to you and your coach.')}</p><PhotoSlots photos={value || []} disabled={uploading} onPick={(e,pose)=>upload(e,f,pose)} onRemove={photo=>setAnswer(f.id,value.filter(p=>p.id!==photo.id))}/></>}
@@ -141,20 +143,31 @@ function CheckinForm({ row, client, onClose, onSent }) {
   </Modal>;
 }
 
-// A measurement: the number itself (tap to type) above a scroll wheel with tenths.
-function NumberStep({ field, label, value, previous, onChange }) {
+// A measurement: the number itself (tap to type) above a ruler (body weight, with a kg/lb
+// switch) or a scroll wheel with tenths. Body weight starts at the last logged weight.
+// Answers are always saved in the field's own unit (kilograms for weight).
+const LB = 2.20462;
+function NumberStep({ field, label, value, previous, onChange, unitPreference }) {
   const min=Number(field.min ?? 0), max=Number(field.max ?? 100000);
   const wheel=max-min<=1000, ruler=field.id==='weight';
+  const [unit, setUnit] = useState(ruler && unitPreference === 'lb' ? 'lb' : field.unit);
+  const lb = ruler && unit === 'lb';
+  const show = (kg) => (kg === '' || kg == null || !Number.isFinite(Number(kg)) ? '' : lb ? Math.round(Number(kg) * LB * 10) / 10 : Number(kg));
+  const store = (shown) => (shown === '' ? '' : String(lb ? Math.round((Number(shown) / LB) * 100) / 100 : shown));
+  useEffect(() => { if (ruler && value === '' && hasAnswer(previous)) onChange(String(previous)); }, []);
   const rest=hasAnswer(previous)?Number(previous):NUMBER_REST[field.id] ?? Math.round((min+max)/2);
+  const unitLabel = lb ? 'lb' : field.unit;
+  const inputLabel = lb ? `${t(field.label)} (lb)` : label;
   return <div className="checkin-number">
-    <label className="checkin-number-value"><span className="sr-only">{label}</span><span className="checkin-question" aria-hidden="true">{t(field.label)}</span>
-      <span className="checkin-number-entry"><input aria-label={label} type="number" inputMode="decimal" min={min} max={max} step="any" required={Boolean(field.required)} value={value} placeholder={hasAnswer(previous)?String(previous):'—'} onFocus={e=>e.target.select()} onChange={e=>onChange(e.target.value)}/>{field.unit && <em>{t(field.unit)}</em>}</span>
+    <label className="checkin-number-value"><span className="sr-only">{inputLabel}</span><span className="checkin-question" aria-hidden="true">{t(field.label)}</span>
+      <span className="checkin-number-entry"><input aria-label={inputLabel} type="number" inputMode="decimal" min={lb ? Math.round(min * LB) : min} max={lb ? Math.round(max * LB) : max} step="any" required={Boolean(field.required)} value={lb ? show(value) : value} placeholder={hasAnswer(previous)?String(show(previous)):'—'} onFocus={e=>e.target.select()} onChange={e=>onChange(lb ? store(e.target.value) : e.target.value)}/>{unitLabel && <em>{t(unitLabel)}</em>}</span>
     </label>
-    {hasAnswer(previous) && hasAnswer(value) && Number.isFinite(Number(value)) && <p className={`checkin-delta ${Number(value)<Number(previous)?'is-down':''}`} aria-live="polite">{deltaText(Number(value)-Number(previous), field.unit)}</p>}
-    {ruler ? <RulerPicker bare value={value===''?'':Number(value)} onChange={v=>onChange(String(v))} min={min} max={max} step={0.1} major={10} label={1} rest={rest} unit={t(field.unit)} title={t(field.label)} format={(n,tick)=>tick?String(Math.round(n)):Number(n).toFixed(1)} decimals={1}/>
+    {hasAnswer(previous) && hasAnswer(value) && Number.isFinite(Number(value)) && <p className={`checkin-delta ${Number(value)<Number(previous)?'is-down':''}`} aria-live="polite">{deltaText((Number(value)-Number(previous)) * (lb ? LB : 1), unitLabel)}</p>}
+    {ruler ? <RulerPicker bare value={show(value)} onChange={v=>onChange(store(v))} min={lb ? Math.round(min * LB) : min} max={lb ? Math.round(max * LB) : max} step={0.1} major={10} label={1} rest={show(rest)} unit={t(unitLabel)} units={['kg', 'lb']} onUnit={setUnit} title={t(field.label)} format={(n,tick)=>tick?String(Math.round(n)):Number(n).toFixed(1)} decimals={1}/>
     : wheel && <WheelPicker min={min} max={max} value={value===''?'':Number(value)} center={rest} unit={field.unit ? t(field.unit) : ''} label={t(field.label)} onChange={v=>onChange(String(v))}/>}
+    {ruler && <div className="ruler-units checkin-units" role="group" aria-label={t('Units')}>{['kg', 'lb'].map((u) => <button type="button" key={u} aria-pressed={u === unitLabel} onClick={() => { if (u !== unitLabel) { tickHaptic(); setUnit(u); } }}>{u}</button>)}</div>}
     <div className="checkin-number-hints">
-      {hasAnswer(previous) && <button type="button" className="checkin-same" onClick={()=>{tickHaptic();onChange(String(previous));}}>{t('Same as last time · {previous} {unit}', { previous, unit: field.unit || '' })}</button>}
+      {hasAnswer(previous) && <button type="button" className="checkin-same" onClick={()=>{tickHaptic();onChange(String(previous));}}>{t('Same as last time · {previous} {unit}', { previous: show(previous), unit: unitLabel || '' })}</button>}
       {!hasAnswer(previous) && <small className="muted">{ruler?t('Slide the ruler or tap the number to type.'):wheel?t('Scroll the wheel or tap the number to type.'):t('Tap the number to type your reading.')}</small>}
     </div>
   </div>;
@@ -173,7 +186,7 @@ function RatingStep({ field, value, previous, onChange }) {
   const up=()=>{if(dragging.current && moved.current)onChange(n,true);dragging.current=false;};
   const low=['Hunger','Stress'].includes(field.legacyKey);
   return <div className="score-field checkin-rating"><h2 id={`q-${field.id}`}>{t(field.label)}</h2>
-    <p className="muted">{low?t('1 = low · 5 = high'):t('1 = low / difficult · 5 = high / great')}</p>
+    <p className="muted">{field.hint?t(field.hint):low?t('1 = low · 5 = high'):t('1 = low / difficult · 5 = high / great')}</p>
     <div ref={group} className="detent-slider" role="group" aria-labelledby={`q-${field.id}`} style={{'--fill':n?(n-1)/4:0}} data-set={n?'':undefined}
       onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={()=>{dragging.current=false;}} onLostPointerCapture={up}>
       <span className="detent-track" aria-hidden="true"><i/></span>
@@ -181,14 +194,14 @@ function RatingStep({ field, value, previous, onChange }) {
         onPointerDown={e=>{e.currentTarget.releasePointerCapture?.(e.pointerId);}}
         onClick={()=>{if(moved.current){moved.current=false;return;}const next=n===k?'':k;tickHaptic();onChange(next,true);}}><b>{k}</b></button>)}
     </div>
-    <div className="detent-ends" aria-hidden="true"><span>{t('Low')}</span><span>{low?t('High'):t('Great')}</span></div>
+    <div className="detent-ends" aria-hidden="true"><span>{field.id==='score-soreness'?t('Very sore'):field.id==='score-adherence'?t('Barely'):t('Low')}</span><span>{field.id==='score-soreness'?t('Recovered'):field.id==='score-adherence'?t('Fully'):low?t('High'):t('Great')}</span></div>
     {hasAnswer(previous) && <small className="checkin-previous">{t('Previous check-in: {previous} {unit}', { previous: `\u2066${previous} ${field.unit || ''}\u2069`, unit: '' })}</small>}
   </div>;
 }
 
 // Progress photos in fixed poses so week-to-week comparisons line up. Each empty slot shows a
 // faint guide figure; a filled slot shows the photo with a remove button.
-const POSES=[['front','Front','Add front photo'],['side','Side','Add side photo'],['back','Back','Add back photo']];
+const POSES=[['front','Front','Add front photo'],['side','Side or back','Add side or back photo']];
 function PoseGuide({ pose }) {
   return <svg className="pose-guide" viewBox="0 0 60 100" aria-hidden="true">{pose==='side'
     ? <path d="M31 6a7 7 0 1 1-1 14 7 7 0 0 1 1-14zm-4 18h8c4 0 6 3 6 7l-1 22c0 3-2 4-4 4l-1 37h-5l-1-30-1 30h-5l1-38c-2-1-3-3-3-5l1-20c0-4 2-7 5-7z"/>
@@ -203,7 +216,6 @@ function PhotoSlots({ photos, disabled, onPick, onRemove }) {
         : <label><PoseGuide pose={pose}/><Plus size={16} aria-hidden="true"/><input type="file" accept="image/*" disabled={disabled} aria-label={t(add)} onChange={e=>onPick(e,pose)}/></label>}
       <small>{t(name)}</small></div>;})}
     {extra.map(photo=><div key={photo.id} className="photo-slot has-photo"><Media fileId={photo.id} alt={t('Check-in progress photo')}/>{remove(photo)}<small>{t('Other')}</small></div>)}
-    {photos.length<4 && !extra.length && <div className="photo-slot is-extra"><label><Upload size={18} aria-hidden="true"/><input type="file" accept="image/*" disabled={disabled} aria-label={t('Add another photo')} onChange={e=>onPick(e)}/></label><small>{t('Other')}</small></div>}
   </div>;
 }
 
@@ -221,6 +233,7 @@ function CheckinSent({ onDone }) {
   </div>;
 }
 
+export const START_CHECKIN = 'avalen.checkin.start';
 export function Checkins({ clientId, coach=false }) {
   const { data,update,notify,runAction }=useApp();
   const client=data.clients.find(c=>c.id===clientId);
@@ -228,6 +241,13 @@ export function Checkins({ clientId, coach=false }) {
   const [form,setForm]=useState(null),[sent,setSent]=useState(false),[selectedId,setSelectedId]=useState(null),[response,setResponse]=useState(''),[settings,setSettings]=useState(false),[reviewAudio,setReviewAudio]=useState(null),[reviewError,setReviewError]=useState(''),[reviewBusy,setReviewBusy]=useState(false),[reviewVoiceBusy,setReviewVoiceBusy]=useState(false),[followUp,setFollowUp]=useState(false),[filter,setFilter]=useState('All');
   const plan=checkinPlanFor(client),schedule=checkinSchedule(client,rows),today=rows.find(r=>r.date===zonedDay(clientTimezone(client)));
   const selected=rows.find(r=>r.id===selectedId);
+  // Arriving from the "Check-in due" prompt or the Home card opens the check-in straight away.
+  useEffect(() => {
+    if (coach) return;
+    let open = false;
+    try { open = sessionStorage.getItem(START_CHECKIN) === '1'; sessionStorage.removeItem(START_CHECKIN); } catch {}
+    if (open) start();
+  }, []);
   function start() {
     const schema=today?.schema || plan.fields.filter(f=>f.enabled).map(f=>structuredClone(f));
     setForm({...today,id:today?.id || uid(),clientId,date:zonedDay(clientTimezone(client)),schema,answers:Object.fromEntries(schema.map(f=>[f.id,today?answerFor(today,f):f.type==='photos'?[]:''])),reviewed:false,response:today?.response || ''});

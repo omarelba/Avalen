@@ -1,7 +1,9 @@
 import { MotionNumber, WeeklyProgress, motionReduced } from './motion.jsx';
 import { PaymentDueNotice } from './payments.jsx';
 import { checkinSchedule } from './checkin-model.js';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { useHomeReorder } from './home-reorder.js';
+import { useWorkspaceSave } from './workspace-save.js';
 import { ArrowLeft, ArrowRight, CalendarDays, Check, ChevronDown, ChevronRight, Clock3, Dumbbell, Footprints, MessageCircle, Play, Search, Share2, Star, Target } from 'lucide-react';
 import { useApp } from './context.js';
 import { dayKey, download, historyFor, offsetDay, scheduleDay, shortDate, sum, useFile } from './store.js';
@@ -18,6 +20,8 @@ import {wearablesEnabled} from './features.js';
 import {formatDate, matchesSearch, t} from './i18n.js';
 import {groupLabel} from './exercise-catalogue.js';
 import {CustomiseHome, EditHomeButton} from './HomeEditor.jsx';
+import {MilestonesCard} from './Milestones.jsx';
+import {CheckinDueCard} from './checkin-due.jsx';
 import {ExerciseThumbnail, FoodLogger} from './client.jsx';
 import {PhotoMealLogger} from './meal-photo.jsx';
 import {CoachingUpdates} from './ecosystem/updates.jsx';
@@ -84,6 +88,20 @@ export function SessionCard({ day, date, index = 0, onSelect, saved = false }) {
 export function EditorialHome() {
   const { data, client, navigate, viewSession, openWorkout, openShare, ask, intakeDue, openIntake, openTrainingDate } = useApp();
   const [mealEntry,setMealEntry]=useState(null), [plannedMeal, setPlannedMeal] = useState(null), [editingHome, setEditingHome] = useState(false), [recoverySheet, setRecoverySheet] = useState(false);
+  // Press-and-hold reordering on Home: the new order shows while it saves; if the save
+  // fails it goes back to the saved order and says so.
+  const homeRef = useRef(null), [pendingLayout, setPendingLayout] = useState(null), [layoutError, setLayoutError] = useState('');
+  const {save: saveLayout} = useWorkspaceSave();
+  const layoutRows = resolveLayout(pendingLayout || client.homeLayout, availableWidgets(CLIENT_WIDGETS, 'client', wearablesEnabled()));
+  const visibleIds = layoutRows.filter((w) => w.visible).map((w) => w.id);
+  useHomeReorder(homeRef, visibleIds, async (ids) => {
+    const hidden = layoutRows.filter((w) => !w.visible).map((w) => w.id);
+    const layout = {order: [...ids, ...hidden], hidden};
+    setLayoutError(''); setPendingLayout(layout);
+    const saved = await saveLayout((d) => { d.clients.find((x) => x.id === client.id).homeLayout = layout; });
+    setPendingLayout(null);
+    if (!saved) setLayoutError(t('Your new Home order couldn’t be saved. It’s back as it was; try again.'));
+  });
   const today = dayKey(), day = scheduleDay(client, today);
   // A client whose coach hasn't built a programme yet sees that, not a recovery day.
   const planReady = hasProgram(client);
@@ -137,14 +155,17 @@ export function EditorialHome() {
     {sessions.length ? <><section className="editorial-session-grid essential-upcoming is-single" aria-label={t('Your training sessions')}>{sessions.slice(0,1).map((s, i) => <SessionCard key={s.day.id} {...s} index={i} saved={Boolean(client.savedSessions?.includes(s.day.id))} onSelect={() => viewSession(s.day, s.date)}/>)}</section><button type="button" className="text-link home-full-plan" onClick={() => navigate('plan','Training')}>{t('See full plan')} <ArrowRight size={16}/></button></> : <Empty icon={Dumbbell} title={t('Room for your next chapter.')} detail={t('Your coach will add your next training sessions here.')} action={<Button onClick={() => ask('My training plan')}>{t('Ask your coach')} <ArrowRight size={17}/></Button>}/>}
     </div>
     </>,
+    milestones: <MilestonesCard client={client} onOpen={() => navigate('progress', 'Milestones')}/>,
     coach: <section className="editorial-coach-note"><span className="eyebrow">{t('IN YOUR CORNER')}</span><div><Avatar name={data.coach.name}/><span><b>{t(data.coach.name)}</b><small>{t('Your coach')}</small></span><MessageCircle size={20}/></div><p>{coachMessage?.text || t('A plan built around you. Talk to your coach about your next session, your progress, or how you’re feeling.')}</p><button className="text-link" onClick={() => navigate('coach','Messages')}>{t('Open conversation')} <ArrowRight size={16}/></button></section>,
   };
-  return <div className="editorial-home">
+  return <div className="editorial-home" ref={homeRef}>
     <div className="home-greeting"><div className="home-greeting-top"><p>{formatDate(new Date(), {weekday:'long',day:'numeric',month:'long'}).toUpperCase()}{streak >= 2 && <span className="streak-pill" aria-label={t('{count} weeks in a row with a workout', {count: streak})}><b>{streak}</b>{t('WEEK STREAK')}</span>}</p><EditHomeButton onClick={() => setEditingHome(true)}/></div><h1>{t('Make it count,')}<br/><span>{client.name.split(' ')[0]}.</span></h1><div><span className="home-coach-dot"/>{t('Your coach. Your plan. Your pace.')}</div></div>
     <PaymentDueNotice/>
     {intakeDue && <button className="intake-prompt" onClick={openIntake}><span><b>{t('Tell {name} about you', {name: data.coach.name.split(' ')[0]})}</b><small>{t('8 quick questions, about a minute')}</small></span><ArrowRight size={18}/></button>}
     {data.drafts[client.id] && <div className="editorial-resume home-priority"><ResumeWorkout compact/></div>}
-    {resolveLayout(client.homeLayout, availableWidgets(CLIENT_WIDGETS, 'client', wearablesEnabled())).filter((w) => w.visible).map((w) => <React.Fragment key={w.id}>{homeWidgets[w.id]}</React.Fragment>)}
+    <CheckinDueCard/>
+    {layoutError && <p className="error" role="alert">{layoutError}</p>}
+    {visibleIds.map((id) => <div className="home-module" data-widget={id} key={id}>{homeWidgets[id]}</div>)}
     {editingHome && <CustomiseHome widgets={availableWidgets(CLIENT_WIDGETS, 'client', wearablesEnabled())} saved={client.homeLayout} role="client" onClose={() => setEditingHome(false)} write={(d, layout) => { const c = d.clients.find((x) => x.id === client.id); if (layout) c.homeLayout = layout; else delete c.homeLayout; }}/>}
     {mealEntry === 'photo' && <PhotoMealLogger onClose={()=>setMealEntry(null)}/>}
     {mealEntry === 'food' && <FoodLogger date={today} onClose={()=>setMealEntry(null)}/>}

@@ -7,10 +7,11 @@ import { consistencyState, latestMeasurement } from '../validation.js';
 import { dayKey, metrics, offsetDay, round, saveFile, scheduleDay, shortDate, sum, uid } from '../store.js';
 import { targetsFor } from '../nutrition-model.js';
 import { RecoveryMap } from '../RecoveryMap.jsx';
+import { MilestonesCard, MilestonesLocker } from '../Milestones.jsx';
 import { Bars, Button, Empty, EmptyTrend, Field, Heading, LineChart, Media, Modal, Notice, SectionHead, Stat, Tabs } from '../ui.jsx';
 import { t } from '../i18n.js';
 
-const PROGRESS_TABS = ["Overview", "Recovery", "Strength", "Body", "Consistency", "Photos"];
+const PROGRESS_TABS = ["Overview", "Recovery", "Strength", "Body", "Consistency", "Photos", "Milestones"];
 export function Progress({ clientOverride, startTab = "Overview" }) {
   const { data, client: active, subtab, setSubtab, openShare, ask, openExercise, navigate } = useApp();
   const client = clientOverride || active;
@@ -147,7 +148,7 @@ export function Progress({ clientOverride, startTab = "Overview" }) {
               />
             )}
           </div>
-          <Milestones client={client} />
+          <MilestonesCard client={client} onOpen={() => change('Milestones')} />
         </>
       )}
       {tab === "Strength" && (
@@ -220,6 +221,7 @@ export function Progress({ clientOverride, startTab = "Overview" }) {
       )}
       {tab === "Consistency" && <Consistency client={client} />}{" "}
       {tab === "Photos" && <Photos clientId={client.id} />}{" "}
+      {tab === "Milestones" && <MilestonesLocker client={client} />}
       {measure && (
         <MeasurementForm client={client} onClose={() => setMeasure(false)} />
       )}
@@ -530,34 +532,6 @@ export function Photos({ clientId, compact = false, onAll }) {
 }
 
 
-function Milestones({ client }) {
-  const { data } = useApp();
-  const sessions = data.sessions.filter((s) => s.clientId === client.id),
-    m = metrics(data, client.id);
-  const items = [
-    ["First workout", sessions.length >= 1],
-    ["10 workouts completed", sessions.length >= 10],
-    ["20 workouts completed", sessions.length >= 20],
-    ["90% training adherence", m.training >= 90],
-    ["First strength PR", sessions.some((s) => s.prs?.length)],
-  ];
-  return (
-    <section className="card">
-      <SectionHead title={t('Milestones')} />
-      {items.map(([title, done]) => (
-        <div className="simple-row milestone-row" key={title}>
-          <span className={done ? "green" : "muted"}>
-            <CheckCircle2 size={19} />
-          </span>
-          <b>{title}</b>
-          <span className={done ? "green" : "muted"}>
-            {done ? t('Achieved') : t('In progress')}
-          </span>
-        </div>
-      ))}
-    </section>
-  );
-}
 
 
 export function InBodyPanel({ client }) {

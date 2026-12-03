@@ -65,6 +65,7 @@ export function pageWriter({ rtl = false, background = '#ffffff' } = {}) {
     get ctx() { return ctx; },
     get y() { return y; }, set y(v) { y = v; },
     space(n) { y += n; },
+    ensure(n) { ensure(n); },
     text(value, { size = 28, weight = 400, color = '#141414', font = 'Manrope, Arial, sans-serif', gap = 1.45, width = W - 2 * M, offset = 0, tracking } = {}) {
       ctx.font = `${weight} ${size}px ${font}`; ctx.fillStyle = color; align();
       if (tracking != null && 'letterSpacing' in ctx) ctx.letterSpacing = `${tracking}px`;

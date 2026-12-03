@@ -1,0 +1,95 @@
+# Avalen production on Render: the web app and API at https://app.avalenapp.com (one
+# service), its own PostgreSQL database and a daily off-site backup.
+#
+# This is a separate Blueprint file on purpose. render.yaml (staging) is synced from the
+# repository, so adding production there would create paid production resources on the
+# next push. Create production once by hand: Render → New → Blueprint → this repository,
+# Blueprint path "render.production.yaml". Read docs/PRODUCTION.md first; every value
+# marked `sync: false` is entered in the Render dashboard and never committed.
+#
+# Production never shares a database, bucket, key or secret with staging.
+services:
+  - type: web
+    name: avalen-production
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    region: frankfurt
+    plan: starter
+    # Exactly one instance: sign-in limits, wearable token refresh and job recovery are
+    # coordinated per process. Don't enable autoscaling until those move to the database.
+    numInstances: 1
+    healthCheckPath: /api/health
+    # Deploy by hand after the same commit has passed on staging.
+    autoDeploy: false
+    domains:
+      - app.avalenapp.com
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: avalen-production-db
+          property: connectionString
+      # Encrypts stored payment and wearable tokens. Generated once: copy it into your
+      # password manager, because a restored backup can't read those tokens without it.
+      - key: AVALEN_SECRETS_KEY
+        generateValue: true
+      - key: AVALEN_SETUP_TOKEN
+        generateValue: true
+      - key: AVALEN_CLIENT_IP_HEADER
+        value: cf-connecting-ip
+      - key: AVALEN_DB_POOL_MAX
+        value: "10"
+      # Coaches can sign up by themselves during the pilot.
+      - key: AVALEN_COACH_SIGNUP
+        value: "on"
+      - key: AVALEN_PUBLIC_URL
+        value: https://app.avalenapp.com
+      - key: AVALEN_R2_BUCKET
+        sync: false
+      - key: AVALEN_R2_ENDPOINT
+        sync: false
+      - key: AVALEN_R2_ACCESS_KEY_ID
+        sync: false
+      - key: AVALEN_R2_SECRET_ACCESS_KEY
+        sync: false
+      - key: AVALEN_EMAIL_API_KEY
+        sync: false
+      - key: AVALEN_EMAIL_FROM
+        sync: false
+
+  - type: cron
+    name: avalen-production-backup
+    runtime: docker
+    dockerfilePath: ./Dockerfile.backup
+    region: frankfurt
+    plan: starter
+    # 02:30 UTC daily (04:30 in Cairo), after staging's backup.
+    schedule: "30 2 * * *"
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: avalen-production-db
+          property: connectionString
+      - key: AVALEN_BACKUP_PREFIX
+        value: avalen-production
+      # Its own bucket and access key, separate from the media bucket and from staging.
+      - key: AVALEN_BACKUP_R2_BUCKET
+        sync: false
+      - key: AVALEN_BACKUP_R2_ENDPOINT
+        sync: false
+      - key: AVALEN_BACKUP_R2_ACCESS_KEY_ID
+        sync: false
+      - key: AVALEN_BACKUP_R2_SECRET_ACCESS_KEY
+        sync: false
+
+databases:
+  - name: avalen-production-db
+    region: frankfurt
+    # Enough for the pilot (5–10 coaches, up to ~100 clients). Move to basic-1gb if the
+    # Render dashboard shows memory or connections near the limit.
+    plan: basic-256mb
+    postgresMajorVersion: "17"
+    databaseName: avalen
+    # No connections from outside Render's private network.
+    ipAllowList: []

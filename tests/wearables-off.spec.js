@@ -28,7 +28,7 @@ for (const iPhone of [false, true]) {
     await expect(editor).not.toContainText(WEARABLE_WORDS);
     await editor.getByRole('button', { name: 'Close dialog', exact: true }).click();
 
-    await nav(page, 'More').click();
+    await page.getByRole('button',{name:'More',exact:true}).first().click();
     await expect(page.getByRole('heading', { name: 'Appearance', exact: true })).toBeVisible();
     await expect(page.locator('.settings-disclosure > summary').filter({ hasText: /Connected devices|Sleep & recovery/ })).toHaveCount(0);
     await noWearables(page);

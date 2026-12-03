@@ -31,12 +31,12 @@ test('appearance persists and navigation works without runtime errors', async ({
   await page.goto('/');
   await page.getByRole('button', { name: 'Explore demo' }).click();
   const nav = name => page.getByRole('navigation', { name: 'Main navigation' }).getByRole('button', { name, exact: true });
-  await nav('More').click();
+  await page.getByRole('button', { name: 'More', exact: true }).first().click();
   await page.getByRole('button', { name: /Light A clean/ }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
-  for (const name of ['Train', 'Nutrition', 'Progress', 'More', 'Home']) {
+  for (const name of ['Train', 'Nutrition', 'Progress', 'Home']) {
     await nav(name).click();
     await expect(nav(name)).toHaveAttribute('aria-current', 'page');
   }

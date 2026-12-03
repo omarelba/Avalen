@@ -58,10 +58,11 @@ export function CoachHome() {
   return (
     <>
       <Heading title={t('Your coach')} />
+      {/* Messages live in the Chat tab; this screen is about the coaching itself. */}
       <Tabs
-        items={["Overview", "Feed", "Messages", "Check-in"]}
+        items={["Overview", "Check-in", "Feed"]}
         value={tab}
-        onChange={(next) => (next === "Messages" ? navigate("coach", "Messages") : setSubtab(next))}
+        onChange={setSubtab}
       />
       {tab === "Overview" ? (
         <>

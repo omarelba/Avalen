@@ -111,9 +111,7 @@ export function MegaCelebration({ client, onClose }) {
   const [busy, setBusy] = useState(false), [message, setMessage] = useState('');
   useEffect(() => {
     close.current?.focus();
-    haptic('record');
-    const timers = reduced ? [] : [180, 360, 540].map((ms) => setTimeout(() => haptic('log'), ms));
-    return () => timers.forEach(clearTimeout);
+    haptic(reduced ? 'success' : 'celebrate');
   }, []);
   async function share(asFile) {
     if (busy) return;

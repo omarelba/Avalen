@@ -11,7 +11,7 @@ import { ClientRecoveryWidget, useWearableSummary } from '../wearables.jsx';
 import { COACH_WIDGETS, availableWidgets, resolveLayout } from '../home-layout.js';
 import { wearablesEnabled } from '../features.js';
 import { CustomiseHome, EditHomeButton } from '../HomeEditor.jsx';
-import { Avatar, Button, Empty, Heading, SectionHead, Tabs } from '../ui.jsx';
+import { Avatar, Badge, Button, Empty, Heading, SectionHead, Tabs } from '../ui.jsx';
 import { t } from '../i18n.js';
 
 // New clients and clients still waiting for their plan: straight into building it.
@@ -25,7 +25,7 @@ function AwaitingPlans() {
     <div className="awaiting-plan-list">{rows.slice(0, 4).map(({client, state}) => <button key={client.id} className="awaiting-plan-row" onClick={() => selectClient(client.id, state.training ? 'Plan' : 'Nutrition')} aria-label={t('Build a plan for {name}', {name: client.name})}>
       <Avatar name={client.name}/>
       <span><b>{t(client.name)}</b><small>{t(state.missing)}</small></span>
-      <span className={`plan-badge ${state.isNew ? 'is-new' : ''}`}>{t(state.label)}</span>
+      <Badge tone="accent" className={`plan-badge ${state.isNew ? 'is-new is-solid' : ''}`}>{t(state.label)}</Badge>
       <ArrowRight size={16} aria-hidden="true"/>
     </button>)}</div>
     {rows.length > 4 && <button className="text-link" onClick={() => navigate('clients')}>{t('See all {count}', {count: rows.length})}</button>}

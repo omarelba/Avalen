@@ -1,19 +1,19 @@
 // A client's More: their profile, coaching updates, connected devices, privacy,
 // data export, settings, and (in the local preview) switching who you're viewing as.
 import React, { useState } from 'react';
-import { ArrowRight, ChevronRight, Compass, Download, MessageCircle, Settings, Shield } from 'lucide-react';
+import { ArrowRight, ChevronRight, Compass, Download, MessageCircle, Shield } from 'lucide-react';
 import { replayWalkthrough } from '../Walkthrough.jsx';
 import { AppContext } from '../context.js';
 import { useWorkspaceSave } from '../workspace-save.js';
 import { connection, request } from '../ecosystem/connection.js';
 import { download } from '../store.js';
 import { MotionDetails } from '../motion.jsx';
-import { Avatar, Button, Field, Heading, Modal } from '../ui.jsx';
+import { Avatar, Button, Field, Heading, ListRow, Modal } from '../ui.jsx';
 import { t } from '../i18n.js';
 import { ClientPayments } from '../payments.jsx';
 import { CoachingMemory } from '../ecosystem/memory.jsx';
 import { AISharingPreference } from '../ecosystem/updates.jsx';
-import { Appearance, ConnectedDevices } from '../preferences.jsx';
+import { Appearance, ConnectedDevices, MotionAndTouch } from '../preferences.jsx';
 import { openDevicesOnReturn } from '../wearables.jsx';
 import { wearableSync, wearablesEnabled } from '../features.js';
 import { LeaveCoachSection, SignOutSection } from '../ecosystem/accounts.jsx';
@@ -51,7 +51,7 @@ export function You() {
       {!connection() && <MotionDetails className="settings-disclosure"><summary>{t('Account & connection')}<ChevronRight size={18}/></summary><a className="simple-row" href="/?connected=1">{t('Connect a private coaching workspace')} <ArrowRight size={18}/></a></MotionDetails>}
       {wearablesEnabled() && <MotionDetails className="settings-disclosure" open={openDevicesOnReturn() || undefined}><summary>{wearableSync() ? t('Connected devices') : t('Sleep & recovery')}<small>{wearableSync() ? t('Sleep, recovery and activity from your wearable') : t('Readings you enter for your coach')}</small><ChevronRight size={18}/></summary><ConnectedDevices /></MotionDetails>}
       <div className="card list">
-        <button className="simple-row" onClick={replayWalkthrough}><Compass size={19} /><span><b>{t('Replay walkthrough')}</b><small>{t('A 30-second tour of where everything is')}</small></span><ChevronRight size={16} /></button>
+        <ListRow icon={Compass} title={t('Replay walkthrough')} detail={t('A 30-second tour of where everything is')} onClick={replayWalkthrough} />
         <button className="simple-row" onClick={() => setPrivacy(true)}>
           <Shield size={19} />
           <span>
@@ -109,21 +109,7 @@ export function You() {
           <ChevronRight size={16} />
         </button>
         {exportError && <p className="error" role="alert">{exportError}</p>}
-        <label className="simple-row">
-          <Settings size={19} />
-          <span>
-            <b>{t('Reduce motion')}</b>
-            <small>{t('Keep transitions minimal')}</small>
-          </span>
-          <input
-            type="checkbox"
-            role="switch"
-            checked={data.settings.reducedMotion}
-            onChange={(e) =>
-              update((d) => (d.settings.reducedMotion = e.target.checked))
-            }
-          />
-        </label>
+        <MotionAndTouch />
       </div>
       {!connection() && <section className="card">
         <h3>{t('Explore the demo')}</h3>

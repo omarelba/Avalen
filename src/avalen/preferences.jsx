@@ -1,7 +1,9 @@
-import React from 'react';
-import {Check,Moon,Sun} from 'lucide-react';
+import React, { useState } from 'react';
+import {Check,Moon,Settings,Sun,Vibrate} from 'lucide-react';
 import {useApp} from './context.js';
-import {SectionHead} from './ui.jsx';
+import {SectionHead,ToggleRow} from './ui.jsx';
+import {hapticsEnabled,setHapticsEnabled} from './haptics.js';
+import {inNativeApp} from './features.js';
 import {WearableConnections} from './wearables.jsx';
 import {LANGUAGES,language,setLanguage,t} from './i18n.js';
 
@@ -15,4 +17,16 @@ export function Appearance(){
 // Wearable connections, sharing and manual readings live in wearables.jsx.
 export function ConnectedDevices(){
  return <WearableConnections/>;
+}
+
+// Motion and touch settings, the same for coaches and clients. Reduce motion is saved with the
+// workspace; Haptics is a setting of this phone (on by default, also before sign-in), shown
+// only in the iPhone app since a browser has no haptics.
+export function MotionAndTouch(){
+ const {data,update}=useApp();
+ const [haptics,setHaptics]=useState(hapticsEnabled);
+ return <>
+  <ToggleRow icon={Settings} title={t('Reduce motion')} detail={t('Keep transitions minimal')} checked={Boolean(data.settings.reducedMotion)} onChange={(on)=>update((d)=>(d.settings.reducedMotion=on))}/>
+  {inNativeApp()&&<ToggleRow icon={Vibrate} title={t('Haptics')} detail={t('A light tap when you press, stronger when something is saved')} checked={haptics} onChange={(on)=>{setHapticsEnabled(on);setHaptics(on);}}/>}
+ </>;
 }

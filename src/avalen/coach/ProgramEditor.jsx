@@ -11,7 +11,7 @@ import { useEditDraft, EditSaveBar } from '../edit-draft.jsx';
 import { programError } from '../validation.js';
 import { saveFile, uid } from '../store.js';
 import { CustomExercise } from '../insights.jsx';
-import { BACKGROUNDS, Button, Field, Modal, Tabs } from '../ui.jsx';
+import { BACKGROUNDS, Badge, Button, Field, Modal, Tabs } from '../ui.jsx';
 import { WEEKDAYS, defaultWeek } from '../plan-week.js';
 import { matchesSearch, t } from '../i18n.js';
 import { REGIONS, groupLabel, libraryWithCatalogue, planExercise, regionOf } from '../exercise-catalogue.js';
@@ -34,7 +34,7 @@ function knownVideos(data, draftKey, draftDays) {
 // Form videos are optional, so only a ready video gets a chip; a missing one is not flagged
 // on every exercise.
 function VideoStatus({ ready }) {
-  return ready ? <span className="video-status is-ready"><Video size={13} aria-hidden="true"/>{t('Video ready')}</span> : null;
+  return ready ? <Badge tone="green" className="video-status is-ready"><Video size={13} aria-hidden="true"/>{t('Video ready')}</Badge> : null;
 }
 
 // A small preview of the attached form video; tap to play it inline.

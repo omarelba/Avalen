@@ -58,6 +58,7 @@ import {
   Modal,
   Notice,
   releaseStalePageLock,
+  Skeleton,
 } from "./ui.jsx";
 import { Plan, Progress, Nutrition } from "./client.jsx";
 import { Appearance, ConnectedDevices } from "./preferences.jsx";
@@ -87,7 +88,7 @@ import { ChatScreen } from "./Chat.jsx";
 import { MegaCelebration, useMegaMilestone } from "./Milestones.jsx";
 import { CheckinDuePrompt } from "./checkin-due.jsx";
 import { Walkthrough, useWalkthrough, walkthroughSeen } from "./Walkthrough.jsx";
-import { installTapHaptics, tickHaptic, warningHaptic } from './haptics.js';
+import { errorHaptic, installTapHaptics, tickHaptic } from './haptics.js';
 import "./tokens.css";
 import "./avalen.css";
 import "./refinements.css";
@@ -142,7 +143,7 @@ function App() {
   // A warning haptic when a form can't be submitted because a field is invalid (once per attempt).
   useEffect(() => {
     let last = 0;
-    const onInvalid = () => { const now = Date.now(); if (now - last > 600) { last = now; warningHaptic(); } };
+    const onInvalid = () => { const now = Date.now(); if (now - last > 600) { last = now; errorHaptic(); } };
     document.addEventListener('invalid', onInvalid, true);
     return () => document.removeEventListener('invalid', onInvalid, true);
   }, []);
@@ -409,7 +410,7 @@ function App() {
               tabIndex={-1}
             >
               {storageError && <Notice>{storageError}{unsavedAction()&&<div className="button-row"><Button small onClick={async()=>{try{await retryUnsent();notify(t('Action saved. Reload this view before repeating it.'));}catch(e){notify(e.message);}}}>{t('Retry unsaved action')}</Button><Button small secondary onClick={()=>download(new Blob([JSON.stringify(unsavedAction(),null,2)],{type:'application/json'}),'avalen-unsaved-action.json')}>{t('Download recovery copy')}</Button><button className="text-link muted" onClick={()=>{discardUnsent();notify(t('Unconfirmed action removed from this device. Reload to check the server before entering it again.'));}}>{t('Discard local retry')}</button></div>}</Notice>}
-              <Suspense fallback={<div className="route-loader route-skeleton" role="status" aria-label={t('Loading workspace')} aria-busy="true"><i className="sk-eyebrow"/><i className="sk-title"/><i className="sk-block"/><i className="sk-row"/><i className="sk-row"/></div>}>
+              <Suspense fallback={<Skeleton className="route-loader route-skeleton" block lines={3} label={t('Loading workspace')}/>}>
               {data.coachless ? <CoachlessHome coachless={data.coachless} /> : noClients ? <FirstClient onAccount={() => setAccountSettings(true)} /> : exerciseDetail ? <ExerciseDetail key={exerciseDetail.name} exercise={exerciseDetail} client={viewedClient} coachView={role === 'coach'} onBack={closeExercise}/> : sessionDetail ? <SessionDetail key={sessionDetail.day.id} session={sessionDetail} onBack={closeSession}/> : screen === "today" ? (
                 <EditorialHome />
               ) : screen === "plan" ? (

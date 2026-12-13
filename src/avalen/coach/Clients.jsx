@@ -12,7 +12,7 @@ import { checkinPlanFor } from '../checkin-model.js';
 import { newClient } from '../seed.js';
 import { applyProgramTemplate, awaitingPlan, blankPlan, nutritionFromTemplate } from '../plan-week.js';
 import { useWearableSummary, WearableLine } from '../wearables.jsx';
-import { Avatar, Button, Empty, Field, Heading, IconButton, Modal, Notice, Tabs } from '../ui.jsx';
+import { Avatar, Badge, Button, Empty, Field, Heading, IconButton, Modal, Notice, Tabs } from '../ui.jsx';
 import { t } from '../i18n.js';
 import { ClientDetail } from './ClientDetail.jsx';
 
@@ -100,7 +100,7 @@ export function Clients() {
               key={c.id}
               onClick={() => selectClient(c.id, awaitingPlan(c) ? "Plan" : "Overview")}
             >
-              {awaitingPlan(c) && <span className={`plan-badge ${awaitingPlan(c).isNew ? 'is-new' : ''}`}>{t(awaitingPlan(c).label)}</span>}
+              {awaitingPlan(c) && <Badge tone="accent" className={`plan-badge ${awaitingPlan(c).isNew ? 'is-new is-solid' : ''}`}>{t(awaitingPlan(c).label)}</Badge>}
               <div>
                 <Avatar name={c.name} />
                 <span>

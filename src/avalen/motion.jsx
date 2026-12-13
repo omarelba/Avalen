@@ -25,6 +25,15 @@ export const timing = {
 // Browsers without linear() easing fall back to the earlier overshooting curve.
 export const SPRING = "linear(0, 0.06 2.5%, 0.24 6%, 0.5 11%, 0.76 17%, 0.92 23%, 1.01 30%, 1.03 36%, 1.02 45%, 1.005 60%, 1)";
 const springSupported = typeof CSS !== "undefined" && CSS.supports?.("animation-timing-function", "linear(0, 1)");
+// The three named springs (tokens.css has the same values as CSS variables). Each is an
+// easing plus the duration it was tuned for.
+const curve = (linearCurve, fallback) => (springSupported ? linearCurve : fallback);
+export const springs = {
+  snappy: { easing: curve("linear(0, 0.1 4%, 0.42 12%, 0.78 22%, 0.97 32%, 1.02 40%, 1.01 52%, 1)", "cubic-bezier(.2,1.1,.3,1)"), duration: 260 },
+  smooth: { easing: curve("linear(0, 0.08 4%, 0.3 11%, 0.58 20%, 0.8 31%, 0.93 44%, 0.98 58%, 1)", "cubic-bezier(.22,1,.36,1)"), duration: 420 },
+  bouncy: { easing: curve("linear(0, 0.07 3%, 0.3 9%, 0.68 17%, 1.04 26%, 1.11 33%, 1.06 42%, 0.99 52%, 1.01 64%, 1)", "cubic-bezier(.34,1.56,.64,1)"), duration: 560 },
+};
+export const STAGGER_STEP = 35;
 export const ease = {
   out: "cubic-bezier(.2,.8,.2,1)",
   spring: springSupported ? SPRING : "cubic-bezier(.16,1.08,.32,1)",
@@ -280,7 +289,17 @@ export function MotionList({
         height: node.offsetHeight,
       };
       next.set(id, { ...rect, node });
-      if (reduced || !before.current.size) return;
+      if (reduced) return;
+      // First render: the rows arrive in a short stagger (the first eight; the rest together).
+      if (!before.current.size) {
+        const index = next.size - 1;
+        const entrance = animate(node, [
+          { opacity: 0, transform: "translateY(8px)" },
+          { opacity: 1, transform: "translateY(0)" },
+        ], { duration: springs.smooth.duration, easing: springs.smooth.easing, delay: Math.min(index, 8) * STAGGER_STEP, fill: "backwards" });
+        if (entrance) running.current.push(entrance);
+        return;
+      }
       const old = before.current.get(id);
       const animation = old
         ? animate(node, [

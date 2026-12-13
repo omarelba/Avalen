@@ -52,17 +52,18 @@
 
 /* Loading a screen: an editorial skeleton in the shape of a page, not a spinner. It
    appears only if loading takes longer than a moment (the route loader's delay). */
+.skeleton-group { display: grid; gap: 12px; }
 .route-loader.route-skeleton { display: grid; place-items: stretch; align-content: start; gap: 14px; min-height: 52dvh; padding-top: 18px; }
-.route-skeleton i { display: block; border-radius: 6px; background: var(--surface-raised, rgba(127,127,127,.12)); position: relative; overflow: hidden; }
-.route-skeleton i::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, var(--accent-soft, rgba(127,127,127,.12)), transparent); transform: translateX(-100%); animation: sk-sweep 1.4s ease-in-out infinite; }
-[dir="rtl"] .route-skeleton i::after { animation-direction: reverse; }
-.route-skeleton .sk-eyebrow { width: 32%; height: 10px; }
-.route-skeleton .sk-title { width: 72%; height: 34px; }
-.route-skeleton .sk-block { height: 180px; margin-top: 8px; }
-.route-skeleton .sk-row { height: 56px; }
+:is(.route-skeleton, .skeleton-group) i { display: block; border-radius: 6px; background: var(--surface-raised, rgba(127,127,127,.12)); position: relative; overflow: hidden; }
+:is(.route-skeleton, .skeleton-group) i::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, var(--accent-soft, rgba(127,127,127,.12)), transparent); transform: translateX(-100%); animation: sk-sweep 1.4s ease-in-out infinite; }
+[dir="rtl"] :is(.route-skeleton, .skeleton-group) i::after { animation-direction: reverse; }
+:is(.route-skeleton, .skeleton-group) .sk-eyebrow { width: 32%; height: 10px; }
+:is(.route-skeleton, .skeleton-group) .sk-title { width: 72%; height: 34px; }
+:is(.route-skeleton, .skeleton-group) .sk-block { height: 180px; margin-top: 8px; }
+:is(.route-skeleton, .skeleton-group) .sk-row { height: 56px; }
 @keyframes sk-sweep { to { transform: translateX(100%); } }
-:root[data-motion="reduced"] .route-skeleton i::after { animation: none; opacity: 0; }
-@media (prefers-reduced-motion: reduce) { .route-skeleton i::after { animation: none; opacity: 0; } }
+:root[data-motion="reduced"] :is(.route-skeleton, .skeleton-group) i::after { animation: none; opacity: 0; }
+@media (prefers-reduced-motion: reduce) { :is(.route-skeleton, .skeleton-group) i::after { animation: none; opacity: 0; } }
 .checkin-sent-card h2:focus { outline: none; }
 
 /* Sheets close in one motion: the dim fades out over the same time as the sheet slides

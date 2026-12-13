@@ -434,4 +434,7 @@ export default {
   "14 days after each check-in": "بعد 14 يومًا من كل متابعة",
   "When a check-in is due, your client sees a reminder in their Avalen app.": "عندما تحين المتابعة، يرى المتدرّب تذكيرًا في تطبيق Avalen.",
   "Clients join you by entering your coach code when they create their account. In your coach account, your code appears here with Copy and Share. The demo doesn’t have one.": "ينضم إليك المتدرّبون بإدخال رمز المدرّب عند إنشاء حساباتهم. في حساب المدرّب يظهر رمزك هنا مع زرّي النسخ والمشاركة. لا يتضمن العرض التجريبي رمزًا.",
+  "Haptics": "الاهتزاز اللمسي",
+  "A light tap when you press, stronger when something is saved": "نقرة خفيفة عند الضغط، وأقوى عند حفظ شيء",
+  "Loading": "جارٍ التحميل",
 };

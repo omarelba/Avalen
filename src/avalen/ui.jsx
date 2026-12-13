@@ -161,6 +161,41 @@ export function SectionHead({ title, action }) {
     </div>
   );
 }
+// Shared building blocks (UX overhaul Phase 2). Rows, switches, badges and loading
+// placeholders look and behave the same on every screen.
+
+// A settings or list row: icon, title, one line of detail and a chevron (or any trailing
+// element). A link when given `href`, otherwise a button.
+export function ListRow({ icon: Icon, title, detail, href, trailing, className = "", children, ...props }) {
+  const body = <>
+    {Icon && <Icon size={19} aria-hidden="true" />}
+    <span><b>{title}</b>{detail && <small>{detail}</small>}{children}</span>
+    {trailing === undefined ? <ChevronRight size={16} aria-hidden="true" /> : trailing}
+  </>;
+  return href
+    ? <a className={`simple-row ${className}`} href={href} {...props}>{body}</a>
+    : <button type="button" className={`simple-row ${className}`} {...props}>{body}</button>;
+}
+// A row with an on/off switch. The whole row is the label, so the switch has a 44 pt target.
+export function ToggleRow({ icon: Icon, title, detail, checked, onChange, disabled }) {
+  return <label className="simple-row toggle-row">
+    {Icon && <Icon size={19} aria-hidden="true" />}
+    <span><b>{title}</b>{detail && <small>{detail}</small>}</span>
+    <input type="checkbox" role="switch" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
+  </label>;
+}
+// A small status label. Tones carry meaning only: green = on track or done, amber = needs
+// attention, red = overdue or an error, accent = new; neutral otherwise.
+export function Badge({ tone = "neutral", className = "", children, ...props }) {
+  return <span className={`badge badge-${tone} ${className}`} {...props}>{children}</span>;
+}
+// A loading placeholder in the shape of what's coming: a few lines, or a block.
+export function Skeleton({ lines = 3, block = false, label = t('Loading'), className = "" }) {
+  return <div className={`skeleton-group ${className}`} role="status" aria-busy="true" aria-label={label}>
+    {block && <i className="sk-block" />}
+    {Array.from({ length: lines }, (_, i) => <i key={i} className={i === 0 ? "sk-title" : "sk-row"} />)}
+  </div>;
+}
 export function Empty({ icon: Icon = ImageIcon, title, detail, action }) {
   return (
     <div className="empty">

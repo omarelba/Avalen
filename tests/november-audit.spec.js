@@ -137,7 +137,7 @@ test('sign-up questions reach the coach, flag health answers and can be reviewed
  await page.getByRole('button',{name:/Let.s go/}).click();
  await expect(page.locator('.intake-prompt')).toHaveCount(0);
  await page.getByLabel('Workspace role').selectOption('coach');
- await page.getByRole('button',{name:'Review intake',exact:true}).click();
+ await page.getByRole('region',{name:'Your review queue'}).getByRole('button',{name:'Review intake',exact:true}).click();
  const card = page.locator('.intake-card');
  await expect(card).toContainText('Health answer needs a look');
  await card.getByRole('button',{name:'Mark reviewed',exact:true}).click();

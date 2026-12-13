@@ -105,7 +105,7 @@ test('technique reviews are first-class coach tasks and route to the right clien
   await page.getByRole('tab', {name:/Technique/}).click();
   await expect(page.locator('.review-queue-item')).toHaveCount(1);
   await expect(page.locator('.review-queue-item')).toContainText('Jordan Williams');
-  await page.getByRole('button', {name:'Review technique', exact:true}).click();
+  await page.getByRole('region', {name:'Your review queue'}).getByRole('button', {name:'Review technique', exact:true}).click();
   await expect(page).toHaveURL(/client=client-0&section=FormLab/);
   await expect(page.getByRole('tab', {name:'FormLab', exact:true})).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByRole('heading', {name:'Jordan Williams', exact:true})).toBeVisible();

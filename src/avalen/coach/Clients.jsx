@@ -1,7 +1,7 @@
 // The coach's client list: search, filter, add a client, and open one client's
 // full record (ClientDetail).
 import React, { useState } from 'react';
-import { ChevronRight, Plus, Search } from 'lucide-react';
+import { Check, ChevronRight, Plus, Search } from 'lucide-react';
 import { MotionList } from '../motion.jsx';
 import { reviewQueue } from '../coach-review.js';
 import { useApp } from '../context.js';
@@ -15,6 +15,81 @@ import { useWearableSummary, WearableLine } from '../wearables.jsx';
 import { Avatar, Badge, Button, Empty, Field, Heading, IconButton, Modal, Notice, Tabs } from '../ui.jsx';
 import { t } from '../i18n.js';
 import { ClientDetail } from './ClientDetail.jsx';
+import { newMembers } from '../coach-today.js';
+import { successHaptic } from '../haptics.js';
+import { uid } from '../id.js';
+
+// When a client last did anything: a workout, a food log, a check-in or a message.
+function lastActive(data, id) {
+  const dates = [
+    ...data.sessions.filter((r) => r.clientId === id).map((r) => r.date),
+    ...(data.foodLogs || []).filter((r) => r.clientId === id).map((r) => r.date),
+    ...data.checkins.filter((r) => r.clientId === id).map((r) => r.date),
+    ...data.messages.filter((r) => r.clientId === id && r.from === 'client').map((r) => String(r.at).slice(0, 10)),
+  ].filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d || '') && d <= dayKey());
+  return dates.sort().at(-1) || null;
+}
+function activeLabel(date) {
+  const days = Math.max(0, Math.round((Date.parse(`${dayKey()}T12:00:00`) - Date.parse(`${date}T12:00:00`)) / 86400000));
+  return days === 0 ? t('Active today') : days === 1 ? t('Active yesterday') : t('Active {count} days ago', { count: days });
+}
+function sortClients(rows, sort, data, flagsFor) {
+  const list = [...rows];
+  if (sort === 'added') return list;
+  if (sort === 'name') return list.sort((a, b) => a.name.localeCompare(b.name));
+  if (sort === 'active') return list.sort((a, b) => (lastActive(data, b.id) || '').localeCompare(lastActive(data, a.id) || ''));
+  if (sort === 'joined') return list.sort((a, b) => (b.created || '').localeCompare(a.created || ''));
+  if (sort === 'adherence') return list.sort((a, b) => (metrics(data, a.id).training ?? 101) - (metrics(data, b.id).training ?? 101));
+  // Needs me first: new members, then flagged clients (most flags first), then the rest.
+  const fresh = new Set(newMembers(data).map((m) => m.client.id));
+  return list.sort((a, b) => Number(fresh.has(b.id)) - Number(fresh.has(a.id)) || flagsFor(b).length - flagsFor(a).length);
+}
+
+// The same message to several clients, delivered as separate private chats.
+function BulkMessage({ clients, onClose }) {
+  const { notify } = useApp();
+  const { save, saving, error } = useWorkspaceSave();
+  const [text, setText] = useState('');
+  async function submit(event) {
+    event.preventDefault();
+    if (!text.trim() || saving) return;
+    const at = new Date().toISOString();
+    if (await save((d) => { for (const c of clients) d.messages.push({ id: uid(), clientId: c.id, from: 'coach', text: text.trim(), context: '', at, read: false }); })) {
+      successHaptic(); notify(t('Sent to {count} clients as separate chats', { count: clients.length })); onClose(true);
+    }
+  }
+  return <Modal title={t('Message {count} clients', { count: clients.length })} onClose={() => onClose(false)} canClose={!saving}>
+    <form onSubmit={submit} className="welcome-sheet">
+      <p className="muted">{t('Each client gets it in their own private chat with you.')} {clients.map((c) => c.name.split(' ')[0]).join(', ')}</p>
+      <label className="field"><span>{t('Message')}</span><textarea rows={5} value={text} onChange={(e) => setText(e.target.value)} maxLength={4000} autoFocus/></label>
+      {error && <p className="error" role="alert">{error}</p>}
+      <Button type="submit" disabled={saving || !text.trim()}>{saving ? t('Sending…') : t('Send to {count}', { count: clients.length })}</Button>
+    </form>
+  </Modal>;
+}
+
+// One training template for several clients: each gets their own copy, starting today.
+function BulkTemplate({ clients, onClose }) {
+  const { data, notify } = useApp();
+  const { save, saving, error } = useWorkspaceSave();
+  const [id, setId] = useState(data.templates[0]?.id || '');
+  const template = data.templates.find((x) => x.id === id);
+  async function submit(event) {
+    event.preventDefault();
+    if (!template || saving) return;
+    if (await save((d) => { for (const c of clients) { applyProgramTemplate(d, c.id, template, dayKey()); decision(d, c.id, "Program assigned", template.name); } })) {
+      successHaptic(); notify(t('{name} assigned to {count} clients', { name: template.name, count: clients.length })); onClose(true);
+    }
+  }
+  return <Modal title={t('Assign a template')} onClose={() => onClose(false)} canClose={!saving}>
+    <form onSubmit={submit}>
+      <Field label={t('Training program')}><select value={id} onChange={(e) => setId(e.target.value)}>{data.templates.map((p) => <option key={p.id} value={p.id}>{t(p.name)}</option>)}</select></Field>
+      <p className="muted">{t('This replaces the current program for {names}, starting today. Completed workouts are kept.', { names: clients.map((c) => c.name.split(' ')[0]).join(', ') })}</p>
+      {error && <p className="error" role="alert">{error}</p>}
+      <Button type="submit" disabled={saving || !template}>{saving ? t('Assigning program…') : t('Assign to {count}', { count: clients.length })}</Button>
+    </form>
+  </Modal>;
+}
 
 export function Clients() {
   const {save, saving, error:saveError} = useWorkspaceSave();
@@ -29,7 +104,11 @@ export function Clients() {
   const wearables = useWearableSummary();
   const [query, setQuery] = useState(""),
     [filter, setFilter] = useState("All"),
-    [adding, setAdding] = useState(false);
+    [adding, setAdding] = useState(false),
+    [sort, setSort] = useState("added"),
+    [selecting, setSelecting] = useState(false),
+    [picked, setPicked] = useState(() => new Set()),
+    [bulk, setBulk] = useState(null);
   const selected = data.clients.find((c) => c.id === selectedClientId);
   if (selected)
     return (
@@ -42,6 +121,8 @@ export function Clients() {
     );
   const queue = reviewQueue(data, wearables);
   const clientFlags = client => queue.find(row => row.client.id === client.id)?.flags || [];
+  const fresh = new Set(newMembers(data).map((m) => m.client.id));
+  const unreadFor = (id) => data.messages.filter((m) => m.clientId === id && m.from === 'client' && !m.read).length;
   const rows = data.clients.filter(
     (c) =>
       c.name.toLowerCase().includes(query.toLowerCase()) &&
@@ -52,8 +133,11 @@ export function Clients() {
         (filter === "Check-in due" &&
           attentionFor(data, c).some((f) => f.key === "checkin")) ||
         (filter === "Ending soon" && c.programEnd <= offsetDay(7)) ||
-        (filter === "Awaiting plan" && awaitingPlan(c))),
+        (filter === "New" && fresh.has(c.id))),
   );
+  const sorted = sortClients(rows, sort, data, clientFlags);
+  const chosen = sorted.filter((c) => picked.has(c.id));
+  const toggle = (id) => setPicked((set) => { const next = new Set(set); next.has(id) ? next.delete(id) : next.add(id); return next; });
   return (
     <>
       <Heading
@@ -76,7 +160,7 @@ export function Clients() {
       <Tabs
         items={[
           "All",
-          ["Awaiting plan", <React.Fragment key="awaiting">{t('Awaiting plan')}{data.clients.some((c) => awaitingPlan(c)) && <small>{data.clients.filter((c) => awaitingPlan(c)).length}</small>}</React.Fragment>],
+          ["New", <React.Fragment key="new">{t('New')}{fresh.size > 0 && <small>{fresh.size}</small>}</React.Fragment>],
           "Needs attention",
           "On track",
           "Check-in due",
@@ -86,28 +170,38 @@ export function Clients() {
         value={filter}
         onChange={setFilter}
       />
+      <div className="client-list-tools">
+        <label className="client-sort"><span>{t('Sort')}</span><select aria-label={t('Sort clients')} value={sort} onChange={(e) => setSort(e.target.value)}>
+          {[['added', 'Date added'], ['attention', 'Needs me first'], ['name', 'Name'], ['active', 'Last active'], ['joined', 'Newest first'], ['adherence', 'Lowest adherence']].map(([id, label]) => <option key={id} value={id}>{t(label)}</option>)}
+        </select></label>
+        <button type="button" className="text-link" aria-pressed={selecting} onClick={() => { setSelecting(!selecting); setPicked(new Set()); }}>{selecting ? t('Cancel') : t('Select')}</button>
+      </div>
       <MotionList className="client-grid">
-        {rows.map((c) => {
+        {sorted.map((c) => {
           const m = metrics(data, c.id),
             flags = clientFlags(c),
-            waiting = awaitingPlan(c);
+            waiting = awaitingPlan(c),
+            unread = unreadFor(c.id),
+            active = lastActive(data, c.id);
           // A client without a plan can't be on track: say what's missing instead, and show
           // no adherence until there is a plan to measure against.
           const percent = (value) => (waiting || value == null ? "—" : `${value}%`);
           return (
             <button
-              className="card client-card"
+              className={`card client-card ${selecting && picked.has(c.id) ? 'is-picked' : ''}`}
               key={c.id}
-              onClick={() => selectClient(c.id, awaitingPlan(c) ? "Plan" : "Overview")}
+              aria-pressed={selecting ? picked.has(c.id) : undefined}
+              onClick={() => selecting ? toggle(c.id) : selectClient(c.id, awaitingPlan(c) ? "Plan" : "Overview")}
             >
               {awaitingPlan(c) && <Badge tone="accent" className={`plan-badge ${awaitingPlan(c).isNew ? 'is-new is-solid' : ''}`}>{t(awaitingPlan(c).label)}</Badge>}
               <div>
                 <Avatar name={c.name} />
                 <span>
                   <h3>{t(c.name)}</h3>
-                  <small>{t(c.program.name)}</small>
+                  <small>{c.program?.name ? t(c.program.name) : t('No program yet')}</small>
                 </span>
-                <ChevronRight size={18} />
+                {selecting ? <span className={`client-pick ${picked.has(c.id) ? 'is-on' : ''}`} aria-hidden="true">{picked.has(c.id) && <Check size={15}/>}</span>
+                  : <>{unread > 0 && <i className="client-unread" aria-label={t('{unread} unread messages', { unread })}>{unread}</i>}<ChevronRight size={18} /></>}
               </div>
               <div className="client-mini">
                 <span>
@@ -127,6 +221,7 @@ export function Clients() {
                 }
               >
                 {c.paused ? t('Coaching paused') : waiting ? t(waiting.missing) : flags[0]?.title || t('On track')}
+                <small className="client-last-active">{active ? activeLabel(active) : t('No activity yet')}</small>
               </p>
             </button>
           );
@@ -135,6 +230,13 @@ export function Clients() {
       {!rows.length && (
         <Empty title={t('No clients found')} detail={t('Try another name or filter.')} />
       )}
+      {selecting && chosen.length > 0 && <div className="bulk-bar" role="toolbar" aria-label={t('Selected clients')}>
+        <b>{chosen.length === 1 ? t('1 selected') : t('{count} selected', { count: chosen.length })}</b>
+        <Button small secondary onClick={() => setBulk('message')}>{t('Message')}</Button>
+        {data.templates?.length > 0 && <Button small onClick={() => setBulk('template')}>{t('Assign template')}</Button>}
+      </div>}
+      {bulk === 'message' && <BulkMessage clients={chosen} onClose={(sent) => { setBulk(null); if (sent) { setSelecting(false); setPicked(new Set()); } }}/>}
+      {bulk === 'template' && <BulkTemplate clients={chosen} onClose={(done) => { setBulk(null); if (done) { setSelecting(false); setPicked(new Set()); } }}/>}
       {adding && (
         <Modal title={t('Add a client')} onClose={() => setAdding(false)} canClose={!saving}>
           <form

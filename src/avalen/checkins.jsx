@@ -15,7 +15,7 @@ import { WheelPicker } from './WheelPicker.jsx';
 import { RulerPicker } from './RulerPicker.jsx';
 import { LivingPdfButton } from './CheckinPdf.jsx';
 import { DECIMAL_INPUT, typedDecimal } from './decimal.js';
-function CheckinSettings({ client, onClose }) {
+export function CheckinSettings({ client, onClose }) {
   const { update, notify, data } = useApp();
   const editor = useEditDraft(`checkin-plan.${client.id}`, checkinPlanFor(client));
   const plan = editor.value;

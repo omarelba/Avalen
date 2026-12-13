@@ -113,6 +113,8 @@ import "./refresh.css";
 import "./rtl.css";
 import "./motion-language.css";
 import "./programme-builder.css";
+import "./coach-home.css";
+import { newMembers, joinedLabel } from "./coach-today.js";
 import { ClientPayments } from "./payments.jsx";
 import { AvalenAssistant } from "./AvalenAssistant.jsx";
 
@@ -316,6 +318,7 @@ function App() {
       m.from === (role === "coach" ? "client" : "coach") &&
       !m.read,
   ).length;
+  const freshMembers = role === "coach" ? newMembers(data).length : 0;
   useEffect(() => {
     document.documentElement.dataset.motion = data.settings.reducedMotion
       ? "reduced"
@@ -400,7 +403,7 @@ function App() {
               </div>
               <div className="header-actions">{role === 'client' && <><IconButton label={t('Search sessions')} disabled={navigatingBack} onClick={()=>setSearch(true)}><Search size={22}/></IconButton></>}{role === "client"
                 ? <IconButton label={t('More')} className={`icon-btn header-more ${['you', 'coach'].includes(screen) ? 'is-active' : ''}`} aria-current={['you', 'coach'].includes(screen) ? 'page' : undefined} onClick={() => { if (screen !== 'you') tickHaptic(); navigate('you'); }}><Settings size={21}/></IconButton>
-                : <IconButton label={t('Notifications')} onClick={() => setNotifications(true)}><Bell size={20}/>{unread > 0 && <i className="notification-dot"/>}</IconButton>}</div>
+                : <IconButton label={t('Notifications')} onClick={() => setNotifications(true)}><Bell size={20}/>{(unread > 0 || freshMembers > 0) && <i className="notification-dot"/>}</IconButton>}</div>
             </header>
             <main
               inert={chatOpen || undefined}
@@ -456,6 +459,7 @@ function App() {
                   <Icon size={21} strokeWidth={screen === id ? 2.4 : 1.5} />
                   <span>{t(label)}</span>
                   {id === (role === "coach" ? "inbox" : "chat") && unread > 0 && <i aria-label={t('{unread} unread messages', { unread })}>{unread}</i>}
+                  {role === "coach" && ["dashboard", "clients"].includes(id) && freshMembers > 0 && <i className="nav-new" aria-label={freshMembers === 1 ? t('1 new member') : t('{count} new members', { count: freshMembers })}>{freshMembers}</i>}
                 </button>
               ))}
             </nav>
@@ -493,7 +497,22 @@ function App() {
       {notifications && (
         <Modal title={t('Your updates')} onClose={() => setNotifications(false)}>
           {role === "coach"
-            ? data.clients.flatMap((c) =>
+            ? [...newMembers(data).map(({ client: c, joinedDays, next }) => (
+                  <button
+                    className="simple-row"
+                    key={`new-${c.id}`}
+                    onClick={() => {
+                      setNotifications(false);
+                      navigate("dashboard");
+                    }}
+                  >
+                    <span>
+                      <b>{t('{name} joined', { name: c.name })}</b>
+                      <small className="amber">{joinedLabel(joinedDays)}{next ? ` · ${next.label}` : ''}</small>
+                    </span>
+                    <ChevronRight size={16} />
+                  </button>
+                )), ...data.clients.flatMap((c) =>
                 attentionFor(data, c).map((f) => (
                   <button
                     className="simple-row"
@@ -510,7 +529,7 @@ function App() {
                     <ChevronRight size={16} />
                   </button>
                 )),
-              )
+              )]
             : data.messages
                 .filter((m) => m.clientId === client.id && m.from === "coach")
                 .slice(-5)

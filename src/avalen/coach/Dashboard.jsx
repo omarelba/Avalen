@@ -1,36 +1,22 @@
-// The coach's home screen: the review queue and the customisable widget stack.
+// The coach's home screen (UX overhaul Phase 3.1): one calm page that answers "what do I
+// need to do right now?" — a one-line summary, new members first, one to-do list in order of
+// urgency with review mode, and three quick actions. Customize shows or hides the sections.
 import React, { useState } from 'react';
-import { ChevronRight, ArrowRight, Check, MessageCircle } from 'lucide-react';
+import { ChevronRight, ArrowRight, Check, MessageCircle, Play, Plus, Share2, Wallet } from 'lucide-react';
 import { MotionList, MotionDetails } from '../motion.jsx';
 import { reviewQueue, reviewAction, matchesReview, dismissFlag } from '../coach-review.js';
 import { Intelligence } from '../ecosystem/intelligence.jsx';
 import { useApp } from '../context.js';
 import { metrics } from '../store.js';
-import { awaitingPlan } from '../plan-week.js';
+import { summaryParts, todayTasks } from '../coach-today.js';
+import { NewMembers } from './NewMembers.jsx';
+import { ReviewMode } from './ReviewMode.jsx';
 import { ClientRecoveryWidget, useWearableSummary } from '../wearables.jsx';
 import { COACH_WIDGETS, availableWidgets, resolveLayout } from '../home-layout.js';
 import { wearablesEnabled } from '../features.js';
 import { CustomiseHome, EditHomeButton } from '../HomeEditor.jsx';
-import { Avatar, Badge, Button, Empty, Heading, SectionHead, Tabs } from '../ui.jsx';
+import { Avatar, Button, Empty, Heading, SectionHead, Tabs, mountain } from '../ui.jsx';
 import { t } from '../i18n.js';
-
-// New clients and clients still waiting for their plan: straight into building it.
-function AwaitingPlans() {
-  const {data, selectClient, navigate} = useApp();
-  const rows = data.clients.map((client) => ({client, state: awaitingPlan(client)})).filter((row) => row.state);
-  if (!rows.length) return null;
-  return <section className="awaiting-plans" aria-label={t('Awaiting a plan')}>
-    <SectionHead title={t('Awaiting a plan')} action={<span className="muted">{rows.length === 1 ? t('1 client') : t('{count} clients', {count: rows.length})}</span>}/>
-    <p className="muted">{t('Build and send their plan; the badge clears as soon as it’s saved.')}</p>
-    <div className="awaiting-plan-list">{rows.slice(0, 4).map(({client, state}) => <button key={client.id} className="awaiting-plan-row" onClick={() => selectClient(client.id, state.training ? 'Plan' : 'Nutrition')} aria-label={t('Build a plan for {name}', {name: client.name})}>
-      <Avatar name={client.name}/>
-      <span><b>{t(client.name)}</b><small>{t(state.missing)}</small></span>
-      <Badge tone="accent" className={`plan-badge ${state.isNew ? 'is-new is-solid' : ''}`}>{t(state.label)}</Badge>
-      <ArrowRight size={16} aria-hidden="true"/>
-    </button>)}</div>
-    {rows.length > 4 && <button className="text-link" onClick={() => navigate('clients')}>{t('See all {count}', {count: rows.length})}</button>}
-  </section>;
-}
 
 function ReviewQueue({category = 'All'}) {
   const {data, update, selectClient, ask} = useApp();
@@ -47,18 +33,54 @@ function ReviewQueue({category = 'All'}) {
 }
 
 
+// The to-do list: one row per item, most urgent first, each with the one button that goes to
+// the exact place to act. Items disappear once they're resolved or done for today.
+function TodayList({ onReview }) {
+  const { data, selectClient, ask } = useApp();
+  const wearables = useWearableSummary();
+  const [all, setAll] = useState(false);
+  const tasks = todayTasks(data, wearables);
+  const open = ({ client, flag }) => flag.tab === 'Messages' ? ask('', '', client.id) : selectClient(client.id, flag.tab);
+  return <section className="today-list" aria-label={t('To do today')}>
+    <SectionHead title={t('To do today')} action={tasks.length > 0 && <span className="muted">{tasks.length === 1 ? t('1 item') : t('{count} items', { count: tasks.length })}</span>}/>
+    {tasks.length ? <>
+      <Button className="review-start" onClick={onReview}><Play size={16}/>{t('Start review')}<small>{t('{count} left', { count: tasks.length })}</small></Button>
+      <MotionList className="today-rows">{(all ? tasks : tasks.slice(0, 6)).map((task) => <article key={task.id} className="today-row">
+        <Avatar name={task.client.name}/>
+        <span><b>{t(task.client.name)}</b><small className={task.flag.tone}>{t(task.flag.title)}</small></span>
+        <Button small secondary onClick={() => open(task)}>{t(reviewAction(task.flag))}</Button>
+      </article>)}</MotionList>
+      {tasks.length > 6 && <button type="button" className="text-link" onClick={() => setAll(!all)}>{all ? t('Show less') : t('Show all {count}', { count: tasks.length })}</button>}
+    </> : <div className="caught-up-card">
+      <img src={mountain} alt="" loading="lazy"/>
+      <div><Check size={22} aria-hidden="true"/><h3>{t('You’re all caught up.')}</h3><p>{t('Nothing needs you right now. New check-ins and messages will appear here.')}</p></div>
+    </div>}
+  </section>;
+}
+
+function QuickActions() {
+  const { navigate } = useApp();
+  return <section className="quick-actions" aria-label={t('Quick actions')}>
+    <button type="button" onClick={() => navigate('more')}><Share2 size={19}/><span>{t('Share coach code')}</span></button>
+    <button type="button" onClick={() => navigate('programs', 'Create')}><Plus size={19}/><span>{t('Create program')}</span></button>
+    <button type="button" onClick={() => navigate('business', 'Payments')}><Wallet size={19}/><span>{t('Request payments')}</span></button>
+  </section>;
+}
+
 export function Dashboard() {
-  const {data, navigate, selectClient} = useApp();
+  const {data, selectClient} = useApp();
   const [category, setCategory] = useState('All');
   const wearables = useWearableSummary();
   const flagged = reviewQueue(data, wearables);
-  const active = data.clients.filter(client => !client.paused);
   const [editingHome, setEditingHome] = useState(false);
+  const [reviewing, setReviewing] = useState(false);
+  const { parts } = summaryParts(data, wearables);
   const homeWidgets = {
-    summary: <div className="coach-day-summary" aria-label={t('Coaching overview')}><button onClick={() => navigate('clients')}><b>{active.length}</b><span>{t('Active clients')}</span><ChevronRight size={15}/></button><button onClick={() => navigate('inbox', 'Check-ins')}><b>{data.checkins.filter(row => !row.reviewed && active.some(client => client.id === row.clientId)).length}</b><span>{t('Check-ins to review')}</span><ChevronRight size={15}/></button></div>,
+    today: <TodayList onReview={() => setReviewing(true)}/>,
+    quick: <QuickActions/>,
     queue: <>
     <section className="coach-task-workspace" aria-label={t('Your review queue')}>
-      <SectionHead title={t('Your review queue')} action={<span className="muted">{flagged.length} {flagged.length === 1 ? 'client' : 'clients'}</span>}/>
+      <SectionHead title={t('Your review queue')} action={<span className="muted">{flagged.length === 1 ? t('1 client') : t('{count} clients', { count: flagged.length })}</span>}/>
       <Tabs label={t('Review type')} items={['All', 'Check-ins', 'Messages', 'Technique'].map(name => [name, <React.Fragment key={name}>{t(name)}<small>{flagged.filter(row => row.flags.some(flag => matchesReview(flag, name))).length}</small></React.Fragment>])} value={category} onChange={setCategory}/>
       <ReviewQueue category={category}/>
     </section>
@@ -67,12 +89,13 @@ export function Dashboard() {
     insights: <MotionDetails className="coach-secondary-section"><summary>{t('Coaching insights')} <ChevronRight size={17}/></summary><Intelligence compact/></MotionDetails>,
     progress: <MotionDetails className="coach-secondary-section"><summary>{t('Client progress')} <ChevronRight size={17}/></summary>{data.clients.filter(client => !client.paused).slice(0, 3).map(client => <button className="simple-row" key={client.id} onClick={() => selectClient(client.id, 'Progress')}><Avatar name={client.name}/><span><b>{t(client.name)}</b><small>{t('{length} sessions completed in 28 days', { length: metrics(data, client.id).sessions.length })}</small></span><ArrowRight size={15}/></button>)}</MotionDetails>,
   };
+  const first = data.coach.name.split(' ')[0];
   return <>
     <div className="home-top-actions"><EditHomeButton onClick={() => setEditingHome(true)}/></div>
-    <Heading title={(new Date().getHours() < 12 ? t('Good morning, {name}.', { name: data.coach.name.split(' ')[0] }) : t('Good afternoon, {name}.', { name: data.coach.name.split(' ')[0] }))} subtitle={t('Review, respond, and get your clients moving.')}/>
-    <AwaitingPlans/>
+    <Heading className="coach-home-heading" title={(new Date().getHours() < 12 ? t('Good morning, {name}.', { name: first }) : t('Good afternoon, {name}.', { name: first }))} subtitle={parts.length ? parts.join(' · ') : t('You’re all caught up.')}/>
+    <NewMembers/>
     {resolveLayout(data.coach.homeLayout, availableWidgets(COACH_WIDGETS, 'coach', wearablesEnabled()), 'coach').filter((w) => w.visible).map((w) => <React.Fragment key={w.id}>{homeWidgets[w.id]}</React.Fragment>)}
     {editingHome && <CustomiseHome widgets={availableWidgets(COACH_WIDGETS, 'coach', wearablesEnabled())} saved={data.coach.homeLayout} role="coach" onClose={() => setEditingHome(false)} write={(d, layout) => { if (layout) d.coach.homeLayout = layout; else delete d.coach.homeLayout; }}/>}
+    {reviewing && <ReviewMode onClose={() => setReviewing(false)}/>}
   </>;
 }
-

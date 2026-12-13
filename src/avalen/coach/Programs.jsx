@@ -1,7 +1,7 @@
 // The coach's reusable templates: training programmes (create, edit, duplicate, assign,
 // delete) and weekly nutrition plans (create, edit, duplicate, delete). Clients start from
 // them on their Plan and Nutrition tabs.
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { FileText, Plus } from 'lucide-react';
 import { useApp } from '../context.js';
 import { useWorkspaceSave } from '../workspace-save.js';
@@ -38,12 +38,14 @@ function NutritionTemplates({ templates, onEdit, deleteControl }) {
 }
 
 export function Programs() {
-  const { data, update } = useApp();
+  const { data, update, subtab, setSubtab } = useApp();
   const {save, saving, error:saveError} = useWorkspaceSave();
-  const [editing, setEditing] = useState(null),
+  // Home's "Create program" quick action opens the builder straight away.
+  const [editing, setEditing] = useState(() => (subtab === 'Create' ? defaultProgram() : null)),
     [assign, setAssign] = useState(null),
     [nutritionEditing, setNutritionEditing] = useState(null),
     [clientId, setClientId] = useState(data.clients[0]?.id || '');
+  useEffect(() => { if (!editing && subtab === 'Create') setSubtab(''); }, [editing]);
   const programs = data.templates || [];
   const [kind, setKind] = useState('Training'), [confirming, setConfirming] = useState(null);
   const remove = async (list, id) => { if (await save((d) => { d[list] = (d[list] || []).filter((x) => x.id !== id); })) { warningHaptic(); setConfirming(null); } };

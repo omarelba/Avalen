@@ -14,8 +14,9 @@ export const CLIENT_WIDGETS = [
   { id: 'coach', label: 'Your coach', detail: 'Latest note from your coach' },
 ];
 export const COACH_WIDGETS = [
-  { id: 'summary', label: 'At a glance', detail: 'Active clients and check-ins to review' },
-  { id: 'queue', label: 'Review queue', detail: 'What needs your attention, in order' },
+  { id: 'today', label: 'To do today', detail: 'Everything that needs you, most urgent first' },
+  { id: 'quick', label: 'Quick actions', detail: 'Share your code, create a program, request payments' },
+  { id: 'queue', label: 'Review queue', detail: 'Check-ins, messages and technique, one client at a time' },
   { id: 'recovery', label: 'Client recovery', detail: 'Wearable recovery and sleep, lowest first' },
   { id: 'insights', label: 'Coaching insights', detail: 'Suggestions from training trends' },
   { id: 'progress', label: 'Client progress', detail: 'Shortcuts to progress views' },

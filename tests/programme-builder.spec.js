@@ -68,19 +68,18 @@ test('new clients without a plan are queued for the coach and the badge clears o
   await expect(form).toHaveCount(0);
 
   await nav(p, 'Home').click();
-  const queue = p.getByRole('region', { name: 'Awaiting a plan' });
-  await expect(queue).toBeVisible();
-  const row = queue.getByRole('button', { name: 'Build a plan for Omar Hassan', exact: true });
-  await expect(row).toContainText('New · No plan sent');
-  await expect(row).toContainText('Training and nutrition not sent yet');
+  const card = p.getByRole('region', { name: 'New members' }).getByRole('article', { name: 'Omar Hassan' });
+  await expect(card).toBeVisible();
+  await expect(card).toContainText('New · No plan sent');
+  await expect(card).toContainText('Training and nutrition not sent yet');
 
   await nav(p, 'Clients').click();
-  await p.getByRole('tab', { name: /Awaiting plan/ }).click();
+  await p.getByRole('tab', { name: /^New/ }).click();
   await expect(p.locator('.client-card')).toHaveCount(1);
   await expect(p.locator('.client-card')).toContainText('New · No plan sent');
 
   await nav(p, 'Home').click();
-  await row.click();
+  await card.getByRole('button', { name: 'Send plan', exact: true }).click();
   await expect(p.getByRole('tab', { name: 'Plan', exact: true })).toHaveAttribute('aria-selected', 'true');
 
   // Once training and nutrition are set, the client leaves the queue.
@@ -92,5 +91,9 @@ test('new clients without a plan are queued for the coach and the badge clears o
   });
   await p.reload();
   await nav(p, 'Home').click();
-  await expect(p.getByRole('button', { name: 'Build a plan for Omar Hassan', exact: true })).toHaveCount(0);
+  // Still a new member (welcome not sent yet), but the plan step is done and the badge is gone.
+  const after = p.getByRole('region', { name: 'New members' }).getByRole('article', { name: 'Omar Hassan' });
+  await expect(after).toBeVisible();
+  await expect(after).not.toContainText('New · No plan sent');
+  await expect(after.getByRole('button', { name: 'Send plan · Done', exact: true })).toBeVisible();
 });

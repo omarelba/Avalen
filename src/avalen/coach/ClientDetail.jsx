@@ -56,6 +56,25 @@ function ClientContact({ client }) {
   </section>;
 }
 
+// Private notes about a client, for the coach only (never sent to the client's app).
+function CoachNotes({ client }) {
+  const { save, saving, error } = useWorkspaceSave();
+  const [text, setText] = useState(client.coachNotes || '');
+  const [savedAt, setSavedAt] = useState(null);
+  const changed = text !== (client.coachNotes || '');
+  async function submit(event) {
+    event.preventDefault();
+    if (!changed || saving) return;
+    if (await save((d) => { const row = d.clients.find((c) => c.id === client.id); if (row) row.coachNotes = text.slice(0, 4000); })) { successHaptic(); setSavedAt(Date.now()); }
+  }
+  return <form className="card coach-notes" onSubmit={submit}>
+    <label className="field"><span>{t('Private notes')}</span><textarea rows={3} value={text} maxLength={4000} placeholder={t('Injuries, preferences, what worked… Only you can see these.')} onChange={(e) => { setText(e.target.value); setSavedAt(null); }}/></label>
+    <div className="coach-notes-foot"><small className="muted" role="status">{saving ? t('Saving…') : changed ? t('Not saved yet') : savedAt ? t('Saved') : t('Only you can see these notes.')}</small>
+      <Button small secondary type="submit" disabled={!changed || saving}>{t('Save notes')}</Button></div>
+    {error && <p className="error" role="alert">{error}</p>}
+  </form>;
+}
+
 export function ClientDetail({ client, tab, setTab }) {
   const { data, update, selectClient, navigate, ask, setMessageContext, notify } = useApp();
   const {save, saving, error:saveError} = useWorkspaceSave();
@@ -92,6 +111,7 @@ export function ClientDetail({ client, tab, setTab }) {
       {tab === "Overview" && (
         <>
           <ClientContact client={client} />
+          <CoachNotes key={`notes-${client.id}`} client={client} />
           <IntakeCard client={client} />
           <ClientChanges key={client.id} client={client} />
           <RecoveryMap compact coach clientId={client.id} day={trainedToday ? null : scheduleDay(client, dayKey())} onOpen={() => { setProgressTab("Recovery"); setTab("Progress"); }} />

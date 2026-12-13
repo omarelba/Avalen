@@ -11,11 +11,11 @@ async function openBuilder(p) {
   await nav(p, 'Clients').click();
   await p.locator('.client-card').first().click();
   await p.getByRole('tab', { name: 'Plan', exact: true }).click();
-  await p.getByRole('button', { name: 'Edit programme' }).click();
-  return p.getByRole('dialog', { name: 'Programme builder' });
+  await p.getByRole('button', { name: 'Edit program' }).click();
+  return p.getByRole('dialog', { name: 'Program builder' });
 }
 
-test('the movement picker lists one readable movement per row with its video status', async ({ page: p }) => {
+test('the movement picker lists one readable movement per row; only a ready video gets a chip', async ({ page: p }) => {
   await demo(p);
   const builder = await openBuilder(p);
   const rows = builder.locator('.exercise-library > button:not(.exercise-library-more)');
@@ -26,14 +26,15 @@ test('the movement picker lists one readable movement per row with its video sta
     expect(box.height).toBeGreaterThanOrEqual(64);
     // The full name is shown, never cut off.
     expect(await row.locator('.exercise-pick-text b').evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
-    await expect(row.locator('.video-status')).toHaveText(/Video ready|No video/);
+    const chip = row.locator('.video-status');
+    if (await chip.count()) await expect(chip).toHaveText('Video ready');
   }
   const addButton = rows.first().locator('.exercise-pick-add');
   const size = await addButton.boundingBox();
   expect(size.width).toBeGreaterThanOrEqual(44);
 });
 
-test('a coach adds a movement, sees "No video", attaches a form video and it shows as ready', async ({ page: p }) => {
+test('a coach adds a movement, sees no video yet, attaches a form video and it shows as ready', async ({ page: p }) => {
   await demo(p);
   const builder = await openBuilder(p);
   await builder.getByLabel('Search exercise library').fill('goblet squat');
@@ -41,7 +42,7 @@ test('a coach adds a movement, sees "No video", attaches a form video and it sho
   const name = (await pick.locator('.exercise-pick-text b').innerText()).trim();
   await pick.click();
   const card = builder.locator('.exercise-card').filter({ has: p.locator('summary', { hasText: name }) }).last();
-  await expect(card.locator('summary .video-status')).toHaveText('No video');
+  await expect(card.locator('summary .video-status')).toHaveCount(0);
   await expect(card.getByText('No form video yet')).toBeVisible();
   await card.getByLabel(`Add form video for ${name}`).setInputFiles('tests/fixtures/coach-video.mp4');
   await expect(card.locator('summary .video-status')).toHaveText('Video ready');
@@ -49,7 +50,7 @@ test('a coach adds a movement, sees "No video", attaches a form video and it sho
   await expect(card.getByText('coach-video.mp4')).toBeVisible();
   // The same movement added again reuses the video, and the picker says so.
   await expect(pick.locator('.video-status')).toHaveText('Video ready');
-  await builder.getByRole('button', { name: 'Save programme', exact: true }).click();
+  await builder.getByRole('button', { name: 'Save program', exact: true }).click();
   await expect(builder).toHaveCount(0);
   const saved = (await state(p)).clients[0].program.days.flatMap((d) => d.exercises).filter((e) => e.name === name);
   expect(saved.some((e) => e.videoFile?.name === 'coach-video.mp4')).toBe(true);

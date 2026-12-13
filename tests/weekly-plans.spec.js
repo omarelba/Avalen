@@ -32,10 +32,10 @@ test("a coach builds a new client's training week from nothing", async ({ page }
   expect(added.habits).toEqual([]);
 
   await page.getByRole("tab", { name: "Plan", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "No programme yet" })).toBeVisible();
-  await page.getByRole("button", { name: "Create programme" }).click();
-  const builder = page.getByRole("dialog", { name: "Programme builder" });
-  await builder.getByLabel("Programme name").fill("Strength foundations");
+  await expect(page.getByRole("heading", { name: "No program yet" })).toBeVisible();
+  await page.getByRole("button", { name: "Create program" }).click();
+  const builder = page.getByRole("dialog", { name: "Program builder" });
+  await builder.getByLabel("Program name").fill("Strength foundations");
   await expect(builder.getByLabel("Monday")).toBeDisabled();
   await builder.getByRole("button", { name: "+ Add workout" }).click();
   await builder.getByLabel("Workout name").fill("Upper Body A");
@@ -43,7 +43,7 @@ test("a coach builds a new client's training week from nothing", async ({ page }
   await builder.getByLabel("Monday").selectOption({ label: "Upper Body A" });
   await builder.getByLabel("Thursday").selectOption({ label: "Upper Body A" });
   await builder.getByLabel("Reason for change (saved to client timeline)").fill("First programme");
-  await builder.getByRole("button", { name: "Save programme", exact: true }).click();
+  await builder.getByRole("button", { name: "Save program", exact: true }).click();
   await expect(builder).toHaveCount(0);
 
   const week = page.getByRole("region", { name: "Weekly schedule" });
@@ -223,8 +223,8 @@ test("a coach adds a client with a training and a nutrition template in one step
   const dialog = page.getByRole("dialog", { name: "Add a client" });
   await dialog.getByLabel("Full name").fill("Nour Adel");
   await dialog.getByLabel("Email").fill("nour@example.com");
-  await expect(dialog.getByLabel("Training programme")).toHaveValue("");
-  await dialog.getByLabel("Training programme").selectOption({ label: `${templates[0].name} · ${templates[0].weeks} weeks` });
+  await expect(dialog.getByLabel("Training program")).toHaveValue("");
+  await dialog.getByLabel("Training program").selectOption({ label: `${templates[0].name} · ${templates[0].weeks} weeks` });
   await dialog.getByLabel("Nutrition plan").selectOption({ label: "Cut · 4 days" });
   await dialog.getByRole("button", { name: "Create client", exact: true }).click();
   await expect(dialog).toHaveCount(0);
@@ -236,7 +236,7 @@ test("a coach adds a client with a training and a nutrition template in one step
   expect(nour.schedule.length).toBeGreaterThan(0);
   expect(nour.nutrition.days.map((d) => d.kcal)).toEqual([2300, 2300, 2300, 2300, 2300, 2300, 2300]);
   const timeline = (await state(page)).timeline.filter((e) => e.clientId === nour.id).map((e) => e.title);
-  expect(timeline).toEqual(expect.arrayContaining(["Programme assigned", "Nutrition adjusted"]));
+  expect(timeline).toEqual(expect.arrayContaining(["Program assigned", "Nutrition adjusted"]));
 });
 
 test("reason chips fill the reason for a plan change, which stays editable", async ({ page }) => {
@@ -266,8 +266,8 @@ test("the programme builder loads 24 exercises first; Show all and search list t
   await nav(page, "Clients").click();
   await page.locator(".client-card").filter({ hasText: "Jordan Williams" }).click();
   await page.getByRole("tab", { name: "Plan", exact: true }).click();
-  await page.getByRole("button", { name: /Edit programme/ }).first().click();
-  const builder = page.getByRole("dialog", { name: "Programme builder" });
+  await page.getByRole("button", { name: /Edit program/ }).first().click();
+  const builder = page.getByRole("dialog", { name: "Program builder" });
   const items = builder.locator(".exercise-library > button:not(.exercise-library-more)");
   await expect(items).toHaveCount(24);
   const total = Number((await builder.locator(".exercise-library-count").innerText()).match(/\d+/)[0]);
@@ -287,8 +287,8 @@ test("a coach removes a workout from a programme; the week stops using it", asyn
   await page.locator(".client-card").filter({ hasText: "Jordan Williams" }).click();
   await page.getByRole("tab", { name: "Plan", exact: true }).click();
   const before = (await state(page)).clients.find((c) => c.name === "Jordan Williams").program;
-  await page.getByRole("button", { name: /Edit programme/ }).first().click();
-  const builder = page.getByRole("dialog", { name: "Programme builder" });
+  await page.getByRole("button", { name: /Edit program/ }).first().click();
+  const builder = page.getByRole("dialog", { name: "Program builder" });
   const workouts = builder.getByRole("tablist").first().getByRole("tab");
   await expect(workouts).toHaveCount(before.days.length);
   const removed = before.days[0];
@@ -300,7 +300,7 @@ test("a coach removes a workout from a programme; the week stops using it", asyn
   await builder.getByRole("button", { name: "Remove", exact: true }).click();
   await expect(workouts).toHaveCount(before.days.length - 1);
   await builder.getByLabel("Reason for change (saved to client timeline)").fill("Fewer sessions");
-  await builder.getByRole("button", { name: "Save programme", exact: true }).click();
+  await builder.getByRole("button", { name: "Save program", exact: true }).click();
   await expect(builder).toHaveCount(0);
   const after = (await state(page)).clients.find((c) => c.name === "Jordan Williams").program;
   expect(after.days.map((d) => d.id)).not.toContain(removed.id);
@@ -323,8 +323,8 @@ test("tapping a field or the page shows no green outline, keyboard focus still d
   expect(["solid", "not-a-button"]).toContain(ring);
   await page.locator(".client-card").filter({ hasText: "Jordan Williams" }).click();
   await page.getByRole("tab", { name: "Plan", exact: true }).click();
-  await page.getByRole("button", { name: /Edit programme/ }).first().click();
-  const top = await page.getByRole("dialog", { name: "Programme builder" }).evaluate((e) => e.getBoundingClientRect().top);
+  await page.getByRole("button", { name: /Edit program/ }).first().click();
+  const top = await page.getByRole("dialog", { name: "Program builder" }).evaluate((e) => e.getBoundingClientRect().top);
   expect(top).toBeGreaterThanOrEqual(16);
 });
 

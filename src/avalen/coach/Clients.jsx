@@ -48,7 +48,7 @@ export function Clients() {
       (filter === "All" ||
         (filter === "Needs attention" && clientFlags(c).length) ||
         (filter === "Paused" && c.paused) ||
-        (filter === "On track" && !c.paused && !clientFlags(c).length) ||
+        (filter === "On track" && !c.paused && !awaitingPlan(c) && !clientFlags(c).length) ||
         (filter === "Check-in due" &&
           attentionFor(data, c).some((f) => f.key === "checkin")) ||
         (filter === "Ending soon" && c.programEnd <= offsetDay(7)) ||
@@ -76,7 +76,7 @@ export function Clients() {
       <Tabs
         items={[
           "All",
-          ...(data.clients.some((c) => awaitingPlan(c)) ? [["Awaiting plan", <React.Fragment key="awaiting">{t('Awaiting plan')}<small>{data.clients.filter((c) => awaitingPlan(c)).length}</small></React.Fragment>]] : []),
+          ["Awaiting plan", <React.Fragment key="awaiting">{t('Awaiting plan')}{data.clients.some((c) => awaitingPlan(c)) && <small>{data.clients.filter((c) => awaitingPlan(c)).length}</small>}</React.Fragment>],
           "Needs attention",
           "On track",
           "Check-in due",
@@ -89,7 +89,11 @@ export function Clients() {
       <MotionList className="client-grid">
         {rows.map((c) => {
           const m = metrics(data, c.id),
-            flags = clientFlags(c);
+            flags = clientFlags(c),
+            waiting = awaitingPlan(c);
+          // A client without a plan can't be on track: say what's missing instead, and show
+          // no adherence until there is a plan to measure against.
+          const percent = (value) => (waiting || value == null ? "—" : `${value}%`);
           return (
             <button
               className="card client-card"
@@ -107,10 +111,10 @@ export function Clients() {
               </div>
               <div className="client-mini">
                 <span>
-                  <b>{m.training ?? "—"}%</b>{t('Training')}
+                  <b>{waiting?.training ? "—" : percent(m.training)}</b>{t('Training')}
                 </span>
                 <span>
-                  <b>{m.nutrition ?? "—"}%</b>{t('Nutrition')}
+                  <b>{waiting?.nutrition ? "—" : percent(m.nutrition)}</b>{t('Nutrition')}
                 </span>
                 <span>
                   <b>{m.lastWeight ?? "—"}</b>{t('Weight · kg')}
@@ -119,10 +123,10 @@ export function Clients() {
               <WearableLine entry={wearables[c.id]} />
               <p
                 className={
-                  c.paused ? "muted" : flags.length ? flags[0].tone : "green"
+                  c.paused ? "muted" : waiting ? "amber" : flags.length ? flags[0].tone : "green"
                 }
               >
-                {c.paused ? t('Coaching paused') : flags[0]?.title || t('On track')}
+                {c.paused ? t('Coaching paused') : waiting ? t(waiting.missing) : flags[0]?.title || t('On track')}
               </p>
             </button>
           );
@@ -147,7 +151,7 @@ export function Clients() {
                 d.clients.push(c);
                 // Optional templates chosen while adding the client: their own copies, starting today (DR-07).
                 const training = (d.templates || []).find((x) => x.id === trainingId);
-                if (training) { applyProgramTemplate(d, c.id, training, dayKey()); decision(d, c.id, "Programme assigned", training.name); }
+                if (training) { applyProgramTemplate(d, c.id, training, dayKey()); decision(d, c.id, "Program assigned", training.name); }
                 const nutrition = (d.nutritionTemplates || []).find((x) => x.id === nutritionId);
                 if (nutrition) { d.clients.find((x) => x.id === c.id).nutrition = nutritionFromTemplate(nutrition); decision(d, c.id, "Nutrition adjusted", t('Weekly nutrition plan set from the template “{name}”.', { name: nutrition.name })); }
               })) return;
@@ -158,7 +162,7 @@ export function Clients() {
             <fieldset className="save-fields" disabled={saving}>
             <Field label={t('Full name')} name="name" required maxLength={80} />
             <Field label={t('Email')} name="email" type="email" required />
-            {data.templates?.length > 0 && <Field label={t('Training programme')}><select name="trainingTemplate" defaultValue=""><option value="">{t('Start empty')}</option>{data.templates.map((p) => <option key={p.id} value={p.id}>{t(p.name)} · {t('{weeks} weeks', { weeks: p.weeks })}</option>)}</select></Field>}
+            {data.templates?.length > 0 && <Field label={t('Training program')}><select name="trainingTemplate" defaultValue=""><option value="">{t('Start empty')}</option>{data.templates.map((p) => <option key={p.id} value={p.id}>{t(p.name)} · {t('{weeks} weeks', { weeks: p.weeks })}</option>)}</select></Field>}
             {data.nutritionTemplates?.length > 0 && <Field label={t('Nutrition plan')}><select name="nutritionTemplate" defaultValue=""><option value="">{t('Start empty')}</option>{data.nutritionTemplates.map((n) => <option key={n.id} value={n.id}>{n.name}</option>)}</select></Field>}
             <Notice>
               {connection() ? t('This creates a client in your private workspace. Then use Account → Invite a client to create their sign-in invitation.') : t('This creates a client in this device’s workspace. Connect a private workspace to invite clients securely.')}

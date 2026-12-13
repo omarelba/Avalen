@@ -7,7 +7,7 @@ import { t } from './i18n.js';
 
 // Sits at the top of Home, beside the date, so the layout is easy to find and change.
 export function EditHomeButton({ onClick }) {
-  return <button type="button" className="home-edit-button home-edit-top" aria-label={t('Customise home')} onClick={onClick}><LayoutGrid size={15} aria-hidden="true"/><span>{t('Customise')}</span></button>;
+  return <button type="button" className="home-edit-button home-edit-top" aria-label={t('Customize home')} onClick={onClick}><LayoutGrid size={15} aria-hidden="true"/><span>{t('Customize')}</span></button>;
 }
 
 // Shows widgets in their current order. The change is kept open until the save
@@ -26,7 +26,7 @@ export function CustomiseHome({ widgets, saved, role, onClose, write }) {
   async function done(layout) {
     if (await save((d) => write(d, layout))) onClose();
   }
-  return <Modal title={t('Customise home')} onClose={onClose} canClose={!saving} className="home-editor">
+  return <Modal title={t('Customize home')} onClose={onClose} canClose={!saving} className="home-editor">
     <p className="muted">{t('Choose what you see on your home screen and in what order.')}</p>
     <p className="muted home-editor-tip">{t('Tip: on your phone, press and hold any card on Home to move it.')}</p>
     <ol className="home-editor-list" aria-label={t('On your home screen')}>

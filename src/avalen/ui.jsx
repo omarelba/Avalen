@@ -482,6 +482,22 @@ export function Modal({ title, onClose, children, wide = false, className = "", 
     </dialog>
   );
 }
+// A date field shows its date in the app's own format ("Sep 17, 2026"), the same as
+// every other date in Avalen, rather than the browser's regional "17/09/2026". The native
+// date input stays underneath, so tapping it still opens the system date picker.
+function DateShell({ input, children }) {
+  const { type, value } = input.props || {};
+  if (type !== 'date' || value === undefined) return children;
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(value || '') ? new Date(`${value}T12:00:00`) : null;
+  const text = date && Number.isFinite(date.getTime())
+    ? date.toLocaleDateString(locale(), { month: 'short', day: 'numeric', year: 'numeric' })
+    : t('Choose a date');
+  const open = (event) => { if (event.target.matches?.('input[type="date"]')) try { event.target.showPicker?.(); } catch { /* not allowed here */ } };
+  return <span className={`date-shell ${date ? '' : 'is-empty'}`} onClick={open}>
+    {children}
+    <span className="date-shell-text" aria-hidden="true">{text}</span>
+  </span>;
+}
 export function Field({ label, hint, children, ...props }) {
   const hintId = useId();
   const [error, setError] = useState('');
@@ -496,7 +512,7 @@ export function Field({ label, hint, children, ...props }) {
   return (
     <label className="field">
       <span id={labelId}>{label}</span>
-      {children ? (React.isValidElement(children) && ['input', 'select', 'textarea'].includes(children.type) ? React.cloneElement(children, { 'aria-labelledby': children.props['aria-labelledby'] || labelId }) : children) : <input {...props}
+      {children ? (React.isValidElement(children) && ['input', 'select', 'textarea'].includes(children.type) ? <DateShell input={children}>{React.cloneElement(children, { 'aria-labelledby': children.props['aria-labelledby'] || labelId })}</DateShell> : children) : <DateShell input={{ props }}><input {...props}
         aria-labelledby={props['aria-labelledby'] || labelId}
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? errorId : hint ? hintId : props['aria-describedby']}
@@ -508,7 +524,7 @@ export function Field({ label, hint, children, ...props }) {
           setError('');
           props.onChange?.(event);
         }}
-      />}
+      /></DateShell>}
       {hint && !error && <small id={hintId} className="field-hint muted">{hint}</small>}
       {error && <small id={errorId} className="error" role="alert">{error}</small>}
     </label>

@@ -16,10 +16,13 @@ import { ChatScreen } from '../Chat.jsx';
 import { MotionList } from '../motion.jsx';
 import { CheckinQueue } from '../checkins.jsx';
 import { useApp } from '../context.js';
-import { shortDate } from '../store.js';
+import { dayKey, shortDate } from '../store.js';
 import { Avatar, Heading, Tabs } from '../ui.jsx';
 import { Feed, Messages } from '../communication.jsx';
-import { t } from '../i18n.js';
+import { locale, t } from '../i18n.js';
+
+// Today's messages show the time; older ones the date.
+const when = (at) => dayKey(new Date(at)) === dayKey() ? new Date(at).toLocaleTimeString(locale(), { hour: 'numeric', minute: '2-digit' }) : shortDate(at.slice(0, 10));
 
 export function Inbox() {
   const { data, update, subtab, setSubtab, messageContext, setMessageContext, selectClient } = useApp();
@@ -54,7 +57,7 @@ export function Inbox() {
         onChange={setSubtab}
       />
       {tab==='Check-ins' && <CheckinQueue/>}
-      {tab === 'Messages' && <div className={`inbox-workspace ${threadOpen && !phone ? 'is-thread' : 'is-list'}`}><MotionList className="inbox-client-list" aria-label={t('Client conversations')}>{threads.map(({c, last, unread, pending}) => <button key={c.id} aria-label={t('Open conversation with {name}', { name: c.name })} aria-current={c.id === client.id ? 'true' : undefined} onClick={() => { setMessageContext({title:'', text:'', clientId:c.id}); setThreadOpen(true); }}><Avatar name={c.name}/><span><b>{t(c.name)}</b><small>{last ? <>{last.from === 'coach' ? t('You: ') : ''}{last.text || t('Sent a file')}</> : t('No messages yet')}</small></span><span className="inbox-thread-meta">{last && <time>{shortDate(last.at.slice(0, 10))}</time>}{unread > 0 ? <em aria-label={t('{unread} unread', { unread })}>{unread}</em> : pending > 0 ? <small>{t('Check-in')}</small> : null}</span></button>)}</MotionList>{showThread && <div className="inbox-thread"><Messages key={client.id} clientId={client.id} coach/></div>}</div>}
+      {tab === 'Messages' && <div className={`inbox-workspace ${threadOpen && !phone ? 'is-thread' : 'is-list'}`}><MotionList className="inbox-client-list" aria-label={t('Client conversations')}>{threads.map(({c, last, unread, pending}) => <button key={c.id} aria-label={t('Open conversation with {name}', { name: c.name })} aria-current={c.id === client.id ? 'true' : undefined} onClick={() => { setMessageContext({title:'', text:'', clientId:c.id}); setThreadOpen(true); }}><Avatar name={c.name}/><span><b>{t(c.name)}</b><small>{last ? <>{last.from === 'coach' ? t('You: ') : ''}{last.text || t('Sent a file')}</> : t('No messages yet')}</small></span><span className="inbox-thread-meta">{last && <time dateTime={last.at}>{when(last.at)}</time>}{unread > 0 ? <em aria-label={t('{unread} unread', { unread })}>{unread}</em> : pending > 0 ? <small>{t('Check-in')}</small> : null}</span></button>)}</MotionList>{showThread && <div className="inbox-thread"><Messages key={client.id} clientId={client.id} coach/></div>}</div>}
       {tab === 'Messages' && phone && threadOpen && createPortal(<ChatScreen key={client.id} clientId={client.id} coach onBack={closeThread} onProfile={(section) => { closeThread(); selectClient(client.id, section); }}/>, document.querySelector('.app-shell') || document.body)}
       {tab === 'Feed' && <Feed coach/>}
     </>

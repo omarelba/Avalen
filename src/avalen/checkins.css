@@ -104,3 +104,5 @@
 .checkin-due-card p { margin: 0 0 14px; color: var(--muted); font-size: 14px; line-height: 1.5; }
 .checkin-due-card > .primary { width: 100%; min-height: 50px; }
 .checkin-number .checkin-units { display: flex; width: max-content; margin: 6px auto 0; }
+/* Scheduling fields stack full width so the options are never cut off on a phone. */
+.checkin-schedule-fields { display: grid; gap: 12px; }

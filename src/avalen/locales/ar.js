@@ -79,11 +79,13 @@ export default {
   'A plan built around you. Talk to your coach about your next session, your progress, or how you’re feeling.': 'خطة مصمّمة حولك. يمكنك التحدث مع مدرّبك عن تمرينك القادم أو تقدّمك أو شعورك.',
   'Open conversation': 'فتح المحادثة',
   'Customise home': 'تخصيص الصفحة الرئيسية',
+  'Customize home': 'تخصيص الصفحة الرئيسية',
 
   // Appearance and language
   'Appearance': 'المظهر',
   'A different light. The same focus.': 'ضوء مختلف. والتركيز نفسه.',
   'Colour theme': 'سمة الألوان',
+  'Color theme': 'سمة الألوان',
   'Dark': 'داكن',
   'Black, white and full focus': 'أسود وأبيض وتركيز كامل',
   'Light': 'فاتح',

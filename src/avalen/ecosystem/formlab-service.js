@@ -8,7 +8,7 @@ export function submitForm(data, user, client, p, media) {
       .flatMap((d) => d.exercises)
       .find((e) => e.id === p.exerciseId) ||
     data.drafts[client.id]?.exercises?.find((e) => e.id === p.exerciseId);
-  if (!exercise) error("Choose an exercise from this client’s programme.");
+  if (!exercise) error("Choose an exercise from this client’s program.");
   if (
     p.sessionId &&
     !data.sessions.some(

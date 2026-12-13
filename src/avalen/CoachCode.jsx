@@ -23,7 +23,7 @@ export function CoachCodeCard() {
 
   if (!signedIn) return <section className="card coach-code-card">
     <SectionHead title={t('Your coach code')} />
-    <p className="muted">{t('Clients join you by entering your coach code in the app. Your code appears here once you sign in to your coach account.')}</p>
+    <p className="muted">{t('Clients join you by entering your coach code when they create their account. In your coach account, your code appears here with Copy and Share. The demo doesn’t have one.')}</p>
   </section>;
 
   const message = code ? t('Join me on Avalen. My coach code is {code}.', { code }) : '';

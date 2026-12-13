@@ -87,7 +87,7 @@ import { ChatScreen } from "./Chat.jsx";
 import { MegaCelebration, useMegaMilestone } from "./Milestones.jsx";
 import { CheckinDuePrompt } from "./checkin-due.jsx";
 import { Walkthrough, useWalkthrough, walkthroughSeen } from "./Walkthrough.jsx";
-import { tickHaptic, warningHaptic } from './haptics.js';
+import { installTapHaptics, tickHaptic, warningHaptic } from './haptics.js';
 import "./tokens.css";
 import "./avalen.css";
 import "./refinements.css";
@@ -565,6 +565,7 @@ class ErrorBoundary extends React.Component {
   }
 }
 startDomTranslation();
+installTapHaptics(); // before sign-in, so the welcome screen and sign-up have haptics too
 createRoot(document.getElementById("root")).render(
   <ErrorBoundary>
     <AccountGate><App /></AccountGate>

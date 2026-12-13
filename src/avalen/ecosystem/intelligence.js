@@ -368,7 +368,7 @@ export function decideInsight(data, user, client, p) {
       const ex = client.program.days
         .flatMap((d) => d.exercises)
         .find((e) => e.id === p.exerciseId);
-      if (!ex) throw new Error(t('Choose an exercise in the current programme.'));
+      if (!ex) throw new Error(t('Choose an exercise in the current program.'));
       const after = {
         sets: Number(p.values?.sets),
         reps: Number(p.values?.reps),
@@ -389,7 +389,7 @@ export function decideInsight(data, user, client, p) {
       const before = { sets: ex.sets, reps: ex.reps, weight: ex.weight };
       if (!equal(before, p.before))
         throw new Error(
-          t('The prescription changed. Review the current programme.'),
+          t('The prescription changed. Review the current program.'),
         );
       if (equal(before, after))
         throw new Error(t('No prescription changes were proposed.'));

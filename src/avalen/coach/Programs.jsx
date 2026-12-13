@@ -56,7 +56,7 @@ export function Programs() {
         title={t('Programs')}
         action={
           <IconButton
-            label={kind === 'Nutrition' ? t('Create nutrition template') : t('Create programme')}
+            label={kind === 'Nutrition' ? t('Create nutrition template') : t('Create program')}
             onClick={() => (kind === 'Nutrition' ? setNutritionEditing(blankNutritionTemplate()) : setEditing(defaultProgram()))}
           >
             <Plus size={21} />
@@ -107,7 +107,7 @@ export function Programs() {
           detail={t('Create a reusable template, then assign it to a client. Their copy can be adjusted independently.')}
           action={
             <Button onClick={() => setEditing(defaultProgram())}>
-              {t('Create your first programme')} <Plus size={16} />
+              {t('Create your first program')} <Plus size={16} />
             </Button>
           }
         />
@@ -120,7 +120,7 @@ export function Programs() {
           action={<span className="pill">{t('{length} movements', { length: libraryWithCatalogue(data.library).length })}</span>}
         />
         <p className="muted">
-          {t('The programme builder includes sets, reps, load, rest, tempo, RPE, RIR and coaching notes for every movement.')}
+          {t('The program builder includes sets, reps, load, rest, tempo, RPE, RIR and coaching notes for every movement.')}
         </p>
       </section>
       {nutritionEditing && (
@@ -152,7 +152,7 @@ export function Programs() {
         />
       )}
       {assign && (
-        <Modal title={t('Assign programme')} onClose={() => setAssign(null)} canClose={!saving}>
+        <Modal title={t('Assign program')} onClose={() => setAssign(null)} canClose={!saving}>
           <fieldset className="save-fields" disabled={saving}>
           <Field label={t('Client')}>
             <select
@@ -166,17 +166,17 @@ export function Programs() {
               ))}
             </select>
           </Field>
-          <Notice>{t('This replaces the client’s current plan and follows the programme’s week for the full {weeks} weeks, starting today. Completed workout history is kept.', { weeks: assign.weeks })}</Notice>
+          <Notice>{t('This replaces the client’s current plan and follows the program’s week for the full {weeks} weeks, starting today. Completed workout history is kept.', { weeks: assign.weeks })}</Notice>
           <Button
             onClick={async () => {
               if (!await save((d) => {
                 const c = applyProgramTemplate(d, clientId, assign, dayKey());
-                decision(d, c.id, "Programme assigned", assign.name);
+                decision(d, c.id, "Program assigned", assign.name);
               })) return;
               setAssign(null);
             }}
           >
-            {saving ? t('Assigning programme…') : t('Confirm assignment')}
+            {saving ? t('Assigning program…') : t('Confirm assignment')}
           </Button>
           {saveError && <p className="error" role="alert">{saveError}</p>}
           </fieldset>

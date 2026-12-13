@@ -91,9 +91,9 @@ test('new client failure retains the form and retry creates one client',async({p
 
 test('programme assignment remains reviewable after failure and retry preserves workout history',async({page})=>{
   await demo(page,'coach');await nav(page,'Programs').click();
-  await page.getByRole('button',{name:'Create programme',exact:true}).click();await page.getByRole('button',{name:'Save programme',exact:true}).click();
+  await page.getByRole('button',{name:'Create program',exact:true}).click();await page.getByRole('button',{name:'Save program',exact:true}).click();
   await page.getByRole('button',{name:'Assign',exact:true}).first().click();
-  const dialog=page.getByRole('dialog',{name:'Assign programme',exact:true}),before=await state(page);
+  const dialog=page.getByRole('dialog',{name:'Assign program',exact:true}),before=await state(page);
   await failSaves(page);await dialog.getByRole('button',{name:'Confirm assignment',exact:true}).click();await expect(dialog).toBeVisible();
   await expect(dialog.getByRole('alert')).toContainText('couldn’t be saved');expect((await state(page)).clients).toEqual(before.clients);
   await page.evaluate(()=>window.restoreStorage());await dialog.getByRole('button',{name:'Confirm assignment',exact:true}).click();await expect(dialog).toHaveCount(0);
@@ -141,7 +141,7 @@ test('account service outage offers an in-place retry, and a failed sign-in keep
 
 test('custom exercise failure keeps its fields and retry adds one library movement',async({page})=>{
   await demo(page,'coach');await clientSection(page,'Plan');
-  await page.getByRole('button',{name:'Edit programme',exact:true}).click();
+  await page.getByRole('button',{name:'Edit program',exact:true}).click();
   await page.getByRole('button',{name:'Create a custom exercise',exact:true}).click();
   const dialog=page.getByRole('dialog',{name:'Add to your exercise library',exact:true});
   await dialog.getByLabel('Exercise name',{exact:true}).fill('Review movement');

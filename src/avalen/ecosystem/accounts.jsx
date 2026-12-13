@@ -401,7 +401,7 @@ export function DeleteAccount({ role }) {
       <summary>{t('Delete account')}</summary>
       <p>
         {coach
-          ? t('This permanently deletes your coaching workspace: your programmes, notes, client payments, messages, documents and your Paymob connection. Clients with their own account keep it, with their workouts, food logs, measurements, check-ins and photos, and can join another coach.')
+          ? t('This permanently deletes your coaching workspace: your programs, notes, client payments, messages, documents and your Paymob connection. Clients with their own account keep it, with their workouts, food logs, measurements, check-ins and photos, and can join another coach.')
           : wearablesEnabled()
             ? t('This permanently deletes your account and everything about you: workouts, check-ins, messages, photos, voice notes, measurements and wearable readings. Connected wearables are disconnected. Your coach keeps payment records without your personal details.')
             : t('This permanently deletes your account and everything about you: workouts, check-ins, messages, photos, voice notes and measurements. Your coach keeps payment records without your personal details.')}

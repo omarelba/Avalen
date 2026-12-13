@@ -12,6 +12,7 @@ export default {
   '{count} sets': { zero: 'لا مجموعات', one: 'مجموعة واحدة', two: 'مجموعتان', few: '{count} مجموعات', many: '{count} مجموعة', other: '{count} مجموعة' },
   // Home
   'Customise': 'تخصيص',
+  'Customize': 'تخصيص',
   // Workout logger and summary
   'Exercise {value} of {total}': 'التمرين {value} من {total}',
   'Up next: {name}': 'التالي: {name}',
@@ -408,7 +409,9 @@ export default {
   "New clients and plans": "العملاء الجدد والخطط",
   "New clients and anyone still waiting for a plan are listed first. Tap one to build and send their training and nutrition.": "يظهر العملاء الجدد ومن ينتظر خطة أولًا. اضغط على أحدهم لإنشاء وإرسال تمرينه وتغذيته.",
   "Programmes with videos": "برامج مع فيديو",
+  "Programs with videos": "برامج مع فيديو",
   "Build programmes and reusable templates. Each exercise can carry your own form video for clients to follow.": "أنشئ برامج وقوالب قابلة لإعادة الاستخدام. يمكن لكل تمرين أن يحمل فيديو الأداء الخاص بك ليتبعه العملاء.",
+  "Build programs and reusable templates. Each exercise can carry your own form video for clients to follow.": "أنشئ برامج وقوالب قابلة لإعادة الاستخدام. يمكن لكل تمرين أن يحمل فيديو الأداء الخاص بك ليتبعه العملاء.",
   "Check-in schedules": "جداول المتابعة",
   "Open a client, then Check-ins → Check-in settings to choose weekly, every two weeks or monthly, or ask for one today.": "افتح عميلًا ثم المتابعات ← إعدادات المتابعة لاختيار أسبوعيًا أو كل أسبوعين أو شهريًا، أو اطلب متابعة اليوم.",
   "Client chats": "محادثات العملاء",
@@ -424,4 +427,11 @@ export default {
   "What the demo doesn’t include": "ما لا يشمله العرض التجريبي",
   "Secure sign-in and syncing between your phone and laptop need an Avalen account. This demo keeps everything on this device.": "يتطلب تسجيل الدخول الآمن والمزامنة بين هاتفك وحاسوبك حسابًا في Avalen. يحفظ هذا العرض التجريبي كل شيء على هذا الجهاز.",
   "You can export your records from More. Starting a fresh demo profile keeps existing profiles and their records.": "يمكنك تصدير سجلاتك من «المزيد». بدء ملف تجريبي جديد يحتفظ بالملفات الحالية وسجلاتها.",
+  "Choose a date": "اختر تاريخًا",
+  "1 client in this view": "متدرّب واحد في هذا العرض",
+  "{count} clients in this view": "{count} متدرّبين في هذا العرض",
+  "7 days after each check-in": "بعد 7 أيام من كل متابعة",
+  "14 days after each check-in": "بعد 14 يومًا من كل متابعة",
+  "When a check-in is due, your client sees a reminder in their Avalen app.": "عندما تحين المتابعة، يرى المتدرّب تذكيرًا في تطبيق Avalen.",
+  "Clients join you by entering your coach code when they create their account. In your coach account, your code appears here with Copy and Share. The demo doesn’t have one.": "ينضم إليك المتدرّبون بإدخال رمز المدرّب عند إنشاء حساباتهم. في حساب المدرّب يظهر رمزك هنا مع زرّي النسخ والمشاركة. لا يتضمن العرض التجريبي رمزًا.",
 };

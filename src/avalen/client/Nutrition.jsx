@@ -245,7 +245,7 @@ export function FoodLogger({ date, onClose, initialTab = 'Search' }) {
   // The library and the coach's custom foods, searched together.
   const library = [...ALL_FOODS, ...customLibrary(data.customFoods)];
   const foods = rankFoods(
-    tab === "Favourites"
+    tab === "Favorites"
       ? library.filter((f) => data.favorites.includes(f.name))
       : library,
     query,
@@ -294,7 +294,7 @@ export function FoodLogger({ date, onClose, initialTab = 'Search' }) {
   return (
     <Modal title={t('Add food')} className="food-logger-modal" canClose={!busy} onClose={onClose}>
       <Tabs
-        items={["Search", "Favourites", "Manual", "Photo"]}
+        items={["Search", "Favorites", "Manual", "Photo"]}
         value={tab}
         onChange={setTab}
       />
@@ -305,7 +305,7 @@ export function FoodLogger({ date, onClose, initialTab = 'Search' }) {
           onCancel={() => setScanning(false)}
         />
       )}
-      {["Search", "Favourites"].includes(tab) && !(tab === "Search" && scanning) && (
+      {["Search", "Favorites"].includes(tab) && !(tab === "Search" && scanning) && (
         <>
           {tab === "Search" && <button type="button" className="food-scan-entry" onClick={() => setScanning(true)}><ScanBarcode size={22}/><span><b>{t('Scan a barcode')}</b><small>{t('Packaged foods from the supermarket')}</small></span><ChevronRight size={18}/></button>}
           <label className="search">
@@ -330,7 +330,7 @@ export function FoodLogger({ date, onClose, initialTab = 'Search' }) {
                   <small>{t('{portion} · {kcal} kcal', { portion: portionLabel(f.portion), kcal: f.kcal })}</small>
                 </button>
                 <IconButton
-                  label={t('Favourite {name}', { name: f.name })}
+                  label={t('Favorite {name}', { name: f.name })}
                   onClick={() =>
                     update((d) => {
                       d.favorites = d.favorites.includes(f.name)
@@ -350,8 +350,8 @@ export function FoodLogger({ date, onClose, initialTab = 'Search' }) {
             ))}
             {!foods.length && (
               <Empty
-                title={tab === 'Favourites' && !query ? t('Your favourites, one tap away') : t('No matching foods')}
-                detail={tab === 'Favourites' && !query ? t('Save foods with the heart beside each entry.') : t('Add the values from your meal or food label.')}
+                title={tab === 'Favorites' && !query ? t('Your favorites, one tap away') : t('No matching foods')}
+                detail={tab === 'Favorites' && !query ? t('Save foods with the heart beside each entry.') : t('Add the values from your meal or food label.')}
                 action={<Button secondary onClick={() => {setFood(previous => ({...previous, name:query.trim()}));setTab('Manual');}}>{t('Add a food manually')} <Plus size={16}/></Button>}
               />
             )}

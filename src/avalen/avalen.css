@@ -1972,12 +1972,12 @@ button:active:not(:disabled) {
   padding: 20px;
   width: 100%;
 }
-.client-card > div:first-child {
+.client-card > div:first-of-type {
   display: flex;
   align-items: center;
   gap: 12px;
 }
-.client-card > div:first-child > span:nth-child(2) {
+.client-card > div:first-of-type > span:nth-child(2) {
   flex: 1;
   min-width: 0;
 }

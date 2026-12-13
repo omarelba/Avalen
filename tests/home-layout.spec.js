@@ -25,8 +25,8 @@ async function failSaves(page) {
 test('client removes and reorders home widgets; a failed save keeps the editor open; reset restores the default', async ({ page }) => {
   await demo(page);
   await expect(page.getByRole('button', { name: 'Open live recovery' })).toBeVisible();
-  await page.getByRole('button', { name: 'Customise home' }).click();
-  const editor = page.getByRole('dialog', { name: 'Customise home', exact: true });
+  await page.getByRole('button', { name: 'Customize home' }).click();
+  const editor = page.getByRole('dialog', { name: 'Customize home', exact: true });
   await editor.getByRole('button', { name: 'Remove Live recovery' }).click();
   await expect(editor.getByRole('list', { name: 'Not on your home screen' })).toContainText('Live recovery');
   await editor.getByRole('button', { name: 'Move Last night up' }).click();
@@ -48,8 +48,8 @@ test('client removes and reorders home widgets; a failed save keeps the editor o
   expect(wearable.y).toBeLessThan(session.y);
   expect((await state(page)).clients[0].homeLayout.hidden).toEqual(['recovery']);
 
-  await page.getByRole('button', { name: 'Customise home' }).click();
-  await page.getByRole('dialog', { name: 'Customise home' }).getByRole('button', { name: /Reset to default/ }).click();
+  await page.getByRole('button', { name: 'Customize home' }).click();
+  await page.getByRole('dialog', { name: 'Customize home' }).getByRole('button', { name: /Reset to default/ }).click();
   await expect(page.getByRole('button', { name: 'Open live recovery' })).toBeVisible();
   expect((await state(page)).clients[0].homeLayout).toBeUndefined();
 });
@@ -58,8 +58,8 @@ test('coach adds, removes and reorders dashboard widgets, including client recov
   await demo(page, 'coach');
   const widget = page.getByRole('region', { name: 'Client recovery' });
   await expect(widget.locator('.coach-recovery-row').first()).toContainText('Sophie Williams');
-  await page.getByRole('button', { name: 'Customise home' }).click();
-  const editor = page.getByRole('dialog', { name: 'Customise home', exact: true });
+  await page.getByRole('button', { name: 'Customize home' }).click();
+  const editor = page.getByRole('dialog', { name: 'Customize home', exact: true });
   await editor.getByRole('button', { name: 'Remove Coaching insights' }).click();
   await editor.getByRole('button', { name: 'Move Client recovery up' }).click();
   await editor.getByRole('button', { name: 'Move Client recovery up' }).click();
@@ -68,7 +68,7 @@ test('coach adds, removes and reorders dashboard widgets, including client recov
   await expect(page.locator('.coach-secondary-section summary', { hasText: 'Coaching insights' })).toHaveCount(0);
   const recovery = await widget.boundingBox(), queue = await page.getByRole('region', { name: 'Your review queue' }).boundingBox();
   expect(recovery.y).toBeLessThan(queue.y);
-  await page.getByRole('button', { name: 'Customise home' }).click();
+  await page.getByRole('button', { name: 'Customize home' }).click();
   await editor.getByRole('button', { name: 'Add Coaching insights' }).click();
   await editor.getByRole('button', { name: 'Save home' }).click();
   await expect(page.locator('.coach-secondary-section summary', { hasText: 'Coaching insights' })).toBeVisible();

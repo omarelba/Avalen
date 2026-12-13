@@ -98,17 +98,17 @@ function Training() {
         <Empty
           icon={Dumbbell}
           title={hasProgram(client) ? t('A planned rest day') : t('Your coach is preparing your plan.')}
-          detail={hasProgram(client) ? t('Recovery is part of the programme. Your habits are still here for you.') : t('Your workouts appear here as soon as your coach sets them.')}
+          detail={hasProgram(client) ? t('Recovery is part of the program. Your habits are still here for you.') : t('Your workouts appear here as soon as your coach sets them.')}
         />
         {hasProgram(client) && date === dayKey() && <NextUp onDate={setDate} />}
         </>
       )}
-      {hasProgram(client) && <MotionDetails className="programme-overview"><summary><span>{t('About your programme')}<small>{t(client.program.name)} · {client.program.phase}</small></span><ChevronRight size={18}/></summary>
+      {hasProgram(client) && <MotionDetails className="programme-overview"><summary><span>{t('About your program')}<small>{t(client.program.name)} · {client.program.phase}</small></span><ChevronRight size={18}/></summary>
       <div className="card program-title">
         <span className="eyebrow">{client.program.phase}</span>
         <h2>{t(client.program.name)}</h2>
         <p>
-          {client.program.weeks}{t('-week programme · through')}{" "}
+          {client.program.weeks}{t('-week program · through')}{" "}
           {shortDate(client.programEnd)}
         </p>
         {client.program.progression && <p className="program-progression"><TrendingUp size={15}/>{client.program.progression}</p>}

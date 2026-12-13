@@ -67,7 +67,7 @@ export function Today() {
               return <SessionPreview key={d.id} number={i + 1} day={d} next={next} onSelect={() => { if (!next) return; setDate(next.date); window.scrollTo({top:0,behavior:data.settings.reducedMotion || matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'}); }}/>
             })}</div>
           </section>
-          <button className="programme-link-row" aria-label={t('View programme')} onClick={() => navigate('plan','Training')}><span><b>{t(client.program.name)}</b><small>{t('{weeks} weeks · {phase}', { weeks: client.program.weeks, phase: client.program.phase })}</small></span><ArrowRight size={20}/></button>
+          <button className="programme-link-row" aria-label={t('View program')} onClick={() => navigate('plan','Training')}><span><b>{t(client.program.name)}</b><small>{t('{weeks} weeks · {phase}', { weeks: client.program.weeks, phase: client.program.phase })}</small></span><ArrowRight size={20}/></button>
           <section className="daily-summary" aria-label={t('Daily activity')}>
             <div><Dumbbell size={17}/><span><b>{Math.round(weekVolume).toLocaleString()}<em> kg</em></b><small>{t('volume lifted this week')}</small></span></div>
             <div><Footprints size={17}/><span><b>{(values.steps || 0).toLocaleString()}</b><small>{isToday ? t('steps today') : t('steps logged')}</small></span></div>

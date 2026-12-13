@@ -10,7 +10,7 @@ test.describe('on a phone', () => {
 
   test('a sheet eases the page back and lets it return; Reduce motion keeps it still', async ({ page: p }) => {
     await demo(p);
-    await p.getByRole('button', { name: /Customise/ }).click();
+    await p.getByRole('button', { name: /Customize/ }).click();
     const sheet = p.getByRole('dialog');
     await expect(sheet).toBeVisible();
     await expect(p.locator('html')).toHaveAttribute('data-sheet', 'open');
@@ -24,7 +24,7 @@ test.describe('on a phone', () => {
 
     await p.evaluate(() => { const d = JSON.parse(localStorage.getItem('avalen.workspace.v1')); d.settings.reducedMotion = true; localStorage.setItem('avalen.workspace.v1', JSON.stringify(d)); });
     await p.reload();
-    await p.getByRole('button', { name: /Customise/ }).click();
+    await p.getByRole('button', { name: /Customize/ }).click();
     await expect(p.locator('html')).toHaveAttribute('data-sheet', 'open');
     expect(await scale(p)).toBe('none');
   });

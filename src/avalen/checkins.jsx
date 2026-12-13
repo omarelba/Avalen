@@ -268,7 +268,7 @@ export function Checkins({ clientId, coach=false }) {
     <SectionHead title={t('Check-in history')}/>
     <Field label={t('Check-in status')}><select value={filter} onChange={e=>setFilter(e.target.value)}>{['All','Pending review','Reviewed','Follow-up'].map(f=><option key={f}>{f}</option>)}</select></Field>
     {rows.filter(r=>filter==='All' || filter==='Pending review'&&!r.reviewed || filter==='Reviewed'&&r.reviewed || filter==='Follow-up'&&r.followUp).map(r=><button className="card checkin-summary" key={r.id} onClick={()=>{setSelectedId(r.id);setResponse(r.response || '');setReviewAudio(r.responseAudio || null);setReviewError('');setFollowUp(Boolean(r.followUp));}}><span className={`status-icon ${r.reviewed?'green':'amber'}`}><Check size={18}/></span><CheckinLine client={client} row={r}/><ArrowRight size={17}/></button>)}
-    {!rows.length && <Empty title={t('Your first check-in')} detail={t('Your coach’s requested measurements and answers will build a clear history here.')}/>}
+    {!rows.length && <Empty art="first-checkin" title={t('Your first check-in')} detail={t('Your coach’s requested measurements and answers will build a clear history here.')}/>}
     {settings && <CheckinSettings key={client.id} client={client} onClose={()=>setSettings(false)}/>}
     {form && <CheckinForm row={form} client={client} onClose={()=>setForm(null)} onSent={()=>setSent(true)}/>}
     {sent && <CheckinSent onDone={()=>setSent(false)}/>}

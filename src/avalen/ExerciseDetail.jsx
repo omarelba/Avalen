@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Photo } from './photo.jsx';
 import { ArrowLeft, ChevronDown } from 'lucide-react';
 import { useApp } from './context.js';
 import { ExerciseMedia, exerciseFrames, exerciseImage } from './ExerciseMedia.jsx';
@@ -68,7 +69,7 @@ export function ExerciseDetail({ exercise, client, coachView, onBack }) {
   const section = name => ({ ref: node => { if (node) sections.current[name] = node; else delete sections.current[name]; }, 'data-section': name, className: 'exercise-section', 'aria-label': t(name) });
 
   return <article className="exercise-detail">
-    <div className="exercise-hero"><img className={photo ? '' : 'is-stock'} src={photo || exerciseImage(exercise)} alt=""/></div>
+    <div className="exercise-hero"><Photo className={photo ? '' : 'is-stock'} src={photo || exerciseImage(exercise)} fallback={exerciseImage(exercise)} alt="" eager/></div>
     <div className={`exercise-bar ${stuck ? 'is-stuck' : ''}`}><IconButton label={t('Back')} onClick={onBack}><ArrowLeft size={24}/></IconButton><span>{t('Exercise details')}</span></div>
     <i className="exercise-sentinel" ref={sentinel}/>
     <div className="exercise-heading">

@@ -228,7 +228,7 @@ export function Clients() {
         })}
       </MotionList>
       {!rows.length && (
-        <Empty title={t('No clients found')} detail={t('Try another name or filter.')} />
+        <Empty art="no-clients-found" title={t('No clients found')} detail={t('Try another name or filter.')} />
       )}
       {selecting && chosen.length > 0 && <div className="bulk-bar" role="toolbar" aria-label={t('Selected clients')}>
         <b>{chosen.length === 1 ? t('1 selected') : t('{count} selected', { count: chosen.length })}</b>

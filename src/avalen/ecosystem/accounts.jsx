@@ -1,4 +1,5 @@
 import { migrateDeviceMedia, collectDeviceMedia } from "./migration.js";
+import { Photo } from '../photo.jsx';
 import { wearablesEnabled } from '../features.js';
 import React, { useEffect, useState } from "react";
 import { ArrowLeft, Check, ClipboardPaste, Clock3, Download, Languages, LogOut, UserMinus } from "lucide-react";
@@ -278,7 +279,7 @@ function keepInView(event) {
 function AuthWelcome({ busy, ready, error, unavailable, onStart, onSignIn, onRetry, legal, saved }) {
   useEffect(() => { preloadPosters(); }, []);
   return <main className="editorial-welcome auth-welcome">
-    <img className="editorial-welcome-photo" src="/design/campaign-welcome-v2.webp" alt={t('Athlete preparing for training')}/>
+    <Photo className="editorial-welcome-photo" src="/design/campaign-welcome-v2.webp" alt={t('Athlete preparing for training')} eager/>
     <div className="editorial-welcome-shade"/>
     <div className="auth-welcome-top"><div className="editorial-welcome-wordmark">AVALEN</div><LanguageSwitch mode="welcome" saved={saved}/></div>
     <div className="editorial-welcome-content motion-stage">

@@ -1,6 +1,7 @@
 // The first screen before onboarding: the pitch, "Explore demo", and joining a
 // coach with the local preview's fixed demo code.
 import React, { useEffect, useState } from 'react';
+import { Photo } from '../photo.jsx';
 import { ArrowRight, Clock3 } from 'lucide-react';
 import { AppContext } from '../context.js';
 import { useWorkspaceSave } from '../workspace-save.js';
@@ -18,7 +19,7 @@ export function Welcome({ onDismiss, onJoined }) {
   useEffect(() => () => window.scrollTo({ top: 0, behavior: 'instant' }), []);
   async function explore() { if (await save(d => d.onboarded = true)) onDismiss(); }
   return <div className="editorial-welcome">
-    <img className="editorial-welcome-photo" src={welcomePortrait} alt={t('Athlete preparing for training')}/>
+    <Photo className="editorial-welcome-photo" src={welcomePortrait} alt={t('Athlete preparing for training')} eager/>
     <div className="editorial-welcome-shade"/>
     <div className="editorial-welcome-wordmark">AVALEN</div>
     <div className="editorial-welcome-content motion-stage"><p className="welcome-greeting">{data.onboarded ? t('Welcome {name}!', {name: data.clients.find(c => c.id === data.activeClientId)?.name.split(' ')[0]}) : t('A little about you. A lot of possibility.')}</p><h1>{lines(t('Realize your\npotential.'))}</h1><p className="welcome-description">{lines(t('Your training. Your goals. Your coach.\nA more personal way to move forward.'))}</p><div className="welcome-time"><Clock3 size={19}/><span>{t('Make it yours in less than 1 minute')}</span></div><p className="welcome-privacy">{t('Your information stays on this device.')} <button onClick={() => setPrivacy(true)}>{t('Your privacy')}</button></p><Button aria-label={t('Get Started')} disabled={saving} onClick={() => data.onboarded ? onDismiss() : setJoin(true)}>{t('Let’s go')}</Button><button className="welcome-skip" aria-label={t('Explore demo')} disabled={saving} onClick={explore}>{t('Skip for now')}</button>{saveError && <p className="error" role="alert">{saveError}</p>}</div>

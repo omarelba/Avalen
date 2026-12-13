@@ -2,6 +2,7 @@
 // need to do right now?" — a one-line summary, new members first, one to-do list in order of
 // urgency with review mode, and three quick actions. Customize shows or hides the sections.
 import React, { useState } from 'react';
+import { Photo } from '../photo.jsx';
 import { ChevronRight, ArrowRight, Check, MessageCircle, Play, Plus, Share2, Wallet } from 'lucide-react';
 import { MotionList, MotionDetails } from '../motion.jsx';
 import { reviewQueue, reviewAction, matchesReview, dismissFlag } from '../coach-review.js';
@@ -29,7 +30,7 @@ function ReviewQueue({category = 'All'}) {
     <h3>{t(flags[0].title)}</h3><p>{t(flags[0].detail)}</p>
     <div className="button-row"><Button small onClick={() => review(client, flags[0])}>{reviewAction(flags[0])}<ArrowRight size={15}/></Button>{flags[0].key !== 'message' && <Button small secondary className="review-message" onClick={() => ask('', '', client.id)}><MessageCircle size={15}/>{t('Message')}</Button>}</div>
     <details><summary>{flags.length > 1 ? t('{count} more items & options', { count: flags.length - 1 }) : t('Review options')}</summary>{flags.slice(1).map(flag => <button className="simple-row" key={flag.key} onClick={() => review(client, flag)}><span>{t(flag.title)}</span><ChevronRight size={15}/></button>)}<button className="text-link muted" onClick={() => update(d => dismissFlag(d, client.id, flags[0].key, { days: 0, title: 'Review snoozed', detail: `${flags[0].title}. Snoozed until tomorrow.` }))}>{t('Snooze until tomorrow')}</button></details>
-  </article>) : <Empty key="caught-up" icon={Check} title={t('You’re all caught up')} detail={category === 'All' ? t('No active review items across your clients.') : t('No {value} waiting. Choose All to see other coaching tasks.', { value: t(category).toLowerCase() })}/>}</MotionList>;
+  </article>) : <Empty key="caught-up" art="caught-up" icon={Check} title={t('You’re all caught up')} detail={category === 'All' ? t('No active review items across your clients.') : t('No {value} waiting. Choose All to see other coaching tasks.', { value: t(category).toLowerCase() })}/>}</MotionList>;
 }
 
 
@@ -52,7 +53,7 @@ function TodayList({ onReview }) {
       </article>)}</MotionList>
       {tasks.length > 6 && <button type="button" className="text-link" onClick={() => setAll(!all)}>{all ? t('Show less') : t('Show all {count}', { count: tasks.length })}</button>}
     </> : <div className="caught-up-card">
-      <img src={mountain} alt="" loading="lazy"/>
+      <Photo src={mountain} alt=""/>
       <div><Check size={22} aria-hidden="true"/><h3>{t('You’re all caught up.')}</h3><p>{t('Nothing needs you right now. New check-ins and messages will appear here.')}</p></div>
     </div>}
   </section>;

@@ -349,11 +349,11 @@ export function Conversation({ clientId, coach = false, full = false, searching 
       onTouchStart={(e) => { touchY.current = e.touches[0].clientY; }}
       onTouchMove={(e) => { if (touchY.current != null && e.touches[0].clientY - touchY.current > 14 && document.activeElement === composer.current) { composer.current.blur(); touchY.current = null; } }}>
       {rows.map(({ m, first, last, newDay }) => <React.Fragment key={m.id}>
-        {unreadFrom?.id === m.id && <div className="chat-unread-divider" id={`unread-${clientId}`} role="separator"><span>{unreadFrom.count === 1 ? t('1 unread message') : t('{count} unread messages', { count: unreadFrom.count })}</span></div>}
         {newDay && <div className="message-date"><span>{dayKey(new Date(m.at)) === dayKey() ? t('Today') : dayKey(new Date(m.at)) === dayKey(new Date(Date.now() - 864e5)) ? t('Yesterday') : new Date(m.at).toLocaleDateString(locale(), { month: 'short', day: 'numeric' })}</span></div>}
+        {unreadFrom?.id === m.id && <div className="chat-unread-divider" id={`unread-${clientId}`} role="separator"><span>{unreadFrom.count === 1 ? t('1 unread message') : t('{count} unread messages', { count: unreadFrom.count })}</span></div>}
         <Bubble message={m} mine={m.from === ownRole} ownRole={ownRole} first={first} last={last} highlighted={highlight === m.id} query={matches.includes(m.id) ? q : ''} onReply={startReply} onQuote={quote} onMenu={(message) => setMenu(message)} />
       </React.Fragment>)}
-      {!messages.length && <Empty icon={MessageCircle} title={t('Start the conversation')} detail={t('Questions, small wins, or a technique check—send it here.')} />}
+      {!messages.length && <Empty art="chat-start" icon={MessageCircle} title={t('Start the conversation')} detail={t('Questions, small wins, or a technique check—send it here.')} />}
     </div>
     {newMessages && <button className="message-jump" onClick={() => latest()}><ArrowDown size={15} />{t('Jump to latest')}{arrived > 0 && <i className="message-jump-count" aria-hidden="true">{arrived}</i>}</button>}
     {coach && <details className="saved-replies"><summary>{t('Saved replies')}<ChevronRight size={14} /></summary><Field label={t('Quick reply')}><select defaultValue="" onChange={(event) => { setText(event.target.value); event.target.value = ''; composer.current?.focus(); }}><option value="" disabled>{t('Choose a saved reply')}</option>{data.savedReplies.map((reply) => <option key={reply}>{reply}</option>)}</select></Field></details>}

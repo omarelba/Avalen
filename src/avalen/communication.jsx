@@ -1,4 +1,5 @@
 import {useEditDraft} from './edit-draft.jsx';
+import { Photo } from './photo.jsx';
 import {useMotionReduced} from './motion.jsx';
 import {connection} from './ecosystem/connection.js';
 import {AudioPlayer} from './ecosystem/recording.jsx';
@@ -192,7 +193,7 @@ export function Feed({ coach = false, limit }) {
             {p.file ? (
               <Media fileId={p.file.id} type={p.file.type} alt={p.title} />
             ) : (
-              <img src={IMAGES[p.image]} alt={t('Training environment')} loading="lazy" decoding="async" />
+              <Photo src={IMAGES[p.image]} alt={t('Training environment')} />
             )}
           </div>
           <h2>{t(p.title)}</h2>

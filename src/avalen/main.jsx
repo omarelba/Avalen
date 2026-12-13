@@ -115,6 +115,7 @@ import "./rtl.css";
 import "./motion-language.css";
 import "./programme-builder.css";
 import "./coach-home.css";
+import "./photo.css";
 import { newMembers, joinedLabel } from "./coach-today.js";
 import { ClientPayments } from "./payments.jsx";
 import { AvalenAssistant } from "./AvalenAssistant.jsx";

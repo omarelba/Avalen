@@ -2,6 +2,7 @@
 // "today" route renders EditorialHome (see editorial.jsx) instead. Exported in
 // case something still depends on it; safe to delete if nothing does.
 import { useApp } from '../context.js';
+import { Photo } from '../photo.jsx';
 import { useState } from 'react';
 import { Dumbbell, ChevronRight, Check, Clock3, Footprints, Lock, ArrowRight, Share2, MessageCircle, Flame, Plus } from 'lucide-react';
 import { dayKey, offsetDay, scheduleDay, shortDate, sum, useFile } from '../store.js';
@@ -9,7 +10,7 @@ import { targetsFor } from '../nutrition-model.js';
 import { groupLabel } from '../exercise-catalogue.js';
 import { exerciseImage } from '../ExerciseMedia.jsx';
 import trainingPortrait from '../../assets/campaign-athlete.webp';
-import recoveryCover from '../../assets/share-recovery-v2.jpg';
+import recoveryCover from '../../assets/share-recovery-v2.webp';
 import { Hydration } from '../ReferenceMotion.jsx';
 import { ResumeWorkout } from '../resume.jsx';
 import { Avatar, Button, Calendar, Meter, SectionHead } from '../ui.jsx';
@@ -50,7 +51,7 @@ export function Today() {
           <Calendar selected={date} onChange={setDate} client={client} sessions={data.sessions}/>
           {isToday && data.drafts[client.id] ? <ResumeWorkout /> : (
             <section id="training-session" className={`workout-hero card ${completed ? 'done' : ''}`} style={{backgroundImage: `url(${coverUrl || (day ? trainingPortrait : recoveryCover)})`}}>
-              <div className="session-photo" aria-hidden="true"><img src={coverUrl || (day ? trainingPortrait : recoveryCover)} alt=""/></div>
+              <div className="session-photo" aria-hidden="true"><Photo src={coverUrl || (day ? trainingPortrait : recoveryCover)} fallback={day ? trainingPortrait : recoveryCover} alt="" eager/></div>
               <div className="workout-card-top"><span>{isToday ? t('TODAY’S SESSION') : shortDate(date)}</span><span className="workout-tag">{completed ? <><Check size={12}/>{t('Completed')}</> : day ? <><Dumbbell size={12}/>{t('Workout')}</> : t('Recovery')}</span></div>
               <h2>{day?.name || t('Space to recover.')}</h2>
               {muscles.length > 0 && <div className="muscle-tags" aria-label={t('Muscle groups')}>{muscles.map(group => <span key={group}>{groupLabel(group)}</span>)}</div>}
@@ -101,7 +102,7 @@ export function Today() {
 function SessionPreview({ day, next, onSelect, number }) {
   const coverUrl = useFile(day.coverFile?.id);
   return <button className="session-preview" disabled={!next} aria-label={t('Preview {name}', { name: day.name })} onClick={onSelect}>
-    <img src={coverUrl || (day.exercises[0] ? exerciseImage(day.exercises[0]) : recoveryCover)} alt=""/>
+    <Photo src={coverUrl || (day.exercises[0] ? exerciseImage(day.exercises[0]) : recoveryCover)} fallback={recoveryCover} alt=""/>
     <span className="preview-number">{String(number).padStart(2,'0')}</span><span className="preview-tags"><span><Clock3 size={11}/>{day.minutes} {t('min')}</span><span>{next ? shortDate(next.date) : t('Unscheduled')}</span></span>
     <span className="preview-title">{t(day.name)}<ArrowRight size={14}/></span>
     <span className="preview-prescription">{t('{length} exercises · {sum} sets', { length: day.exercises.length, sum: sum(day.exercises, e => Number(e.sets)) })}</span>

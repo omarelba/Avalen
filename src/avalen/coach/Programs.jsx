@@ -19,7 +19,7 @@ const blankNutritionTemplate = () => ({ id: uid(), name: '', mode: 'Flexible', d
 
 // The coach's weekly nutrition templates, each with its calories from Monday to Sunday.
 function NutritionTemplates({ templates, onEdit, deleteControl }) {
-  if (!templates.length) return <Empty icon={FileText} title={t('Reusable nutrition plans.')} detail={t('Create a weekly nutrition template once, then load it for any client from their Nutrition tab and adjust it for them.')} action={<Button onClick={() => onEdit(blankNutritionTemplate())}>{t('Create nutrition template')} <Plus size={16} /></Button>} />;
+  if (!templates.length) return <Empty art="nutrition-templates" icon={FileText} title={t('Reusable nutrition plans.')} detail={t('Create a weekly nutrition template once, then load it for any client from their Nutrition tab and adjust it for them.')} action={<Button onClick={() => onEdit(blankNutritionTemplate())}>{t('Create nutrition template')} <Plus size={16} /></Button>} />;
   return <div className="client-grid">
     {templates.map((tpl) => {
       const kcal = tpl.days.map((d) => Number(d.kcal) || 0), low = Math.min(...kcal), high = Math.max(...kcal);

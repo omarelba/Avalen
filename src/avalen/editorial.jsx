@@ -1,4 +1,6 @@
 import { MotionNumber, WeeklyProgress, motionReduced } from './motion.jsx';
+import { Photo } from './photo.jsx';
+import { supplied } from './imagery.js';
 import { PaymentDueNotice } from './payments.jsx';
 import { checkinSchedule } from './checkin-model.js';
 import React, { useEffect, useRef, useState } from 'react';
@@ -38,11 +40,13 @@ export function sessionCategory(day) {
   return 'Strength';
 }
 export function sessionPhoto(day) {
-  if (!day) return recovery;
+  if (!day) return supplied('workout-covers', 'recovery') || recovery;
   const category = sessionCategory(day);
-  if (category === 'Movement') return '/design/campaign-movement-v2.webp';
-  if (category === 'Conditioning') return conditioning;
-  return day.exercises.some(e => ['Legs', 'Hamstrings', 'Calves'].includes(e.group)) ? lowerStrength : '/design/campaign-strength-v2.webp';
+  if (category === 'Movement') return supplied('workout-covers', 'movement') || '/design/campaign-movement-v2.webp';
+  if (category === 'Conditioning') return supplied('workout-covers', 'conditioning') || conditioning;
+  return day.exercises.some(e => ['Legs', 'Hamstrings', 'Calves'].includes(e.group))
+    ? supplied('workout-covers', 'lower-strength') || lowerStrength
+    : supplied('workout-covers', 'strength') || '/design/campaign-strength-v2.webp';
 }
 
 export function Splash({ onLift, onDone, preview = false }) {
@@ -78,7 +82,7 @@ export function SessionCard({ day, date, index = 0, onSelect, saved = false }) {
   const cover = useFile(day.coverFile?.id);
   return <button className="editorial-session" aria-label={t('View {name}', {name: day.name})} onClick={event => { document.querySelectorAll('[data-session-hero]').forEach(el => { el.style.viewTransitionName = 'none'; }); const image = event.currentTarget.querySelector('img'); if (image) { image.style.viewTransitionName = 'session-hero'; image.dataset.sessionSource = day.id; connectedHero = `${day.id}:${date}`; } onSelect(); }}>
     <span className="session-vertical">{date === dayKey() ? t('TODAY’S SESSION') : t('YOUR PROGRAMME')}</span>
-    <span className="editorial-session-photo"><img data-session-hero="" style={{viewTransitionName: connectedHero === `${day.id}:${date}` ? 'session-hero' : undefined}} src={cover || sessionPhoto(day)} alt="" loading={index ? 'lazy' : 'eager'}/>{saved && <Star className="session-saved" size={17} fill="currentColor"/>}</span>
+    <span className="editorial-session-photo"><Photo data-session-hero="" style={{viewTransitionName: connectedHero === `${day.id}:${date}` ? 'session-hero' : undefined}} src={cover || sessionPhoto(day)} fallback={sessionPhoto(day)} alt="" eager={!index}/>{saved && <Star className="session-saved" size={17} fill="currentColor"/>}</span>
     <span className="editorial-session-title">{t(day.name)}</span>
     <span className="editorial-session-meta"><span>{sessionCategory(day)}</span><i/> {day.exercises.length} {t('exercises')}</span>
     <span className="editorial-session-duration">{day.minutes} {t('mins')}{date && date !== dayKey() && <> · {shortDate(date)}</>}</span>
@@ -133,11 +137,11 @@ export function EditorialHome() {
   const homeWidgets = {
     session: <>
     {!data.drafts[client.id] && !planReady && !completedToday && <section className="home-today-session is-recovery" aria-label={t('Today’s plan')}>
-      <img src={sessionPhoto(null)} alt=""/>
+      <Photo src={sessionPhoto(null)} alt="" eager/>
       <div className="home-today-content"><span className="eyebrow">{t('YOUR TRAINING')}</span><h2>{t('Your coach is preparing your plan.')}</h2><p>{t('Your workouts appear here as soon as your coach sets them.')}</p></div>
     </section>}
     {!data.drafts[client.id] && (planReady || completedToday) && <section className={`home-today-session ${completedToday ? 'is-complete' : day ? 'is-planned' : 'is-recovery'}`} aria-label={t('Today’s plan')}>
-      <img data-session-hero="" style={{viewTransitionName: connectedHero === `${day?.id}:${today}` ? 'session-hero' : undefined}} src={todayCover || sessionPhoto(day)} alt=""/>
+      <Photo data-session-hero="" style={{viewTransitionName: connectedHero === `${day?.id}:${today}` ? 'session-hero' : undefined}} src={todayCover || sessionPhoto(day)} fallback={sessionPhoto(day)} alt="" eager/>
       <div className="home-today-content"><span className="eyebrow">{completedToday ? t('TODAY · COMPLETE') : day ? t('TODAY’S SESSION') : t('TODAY · RECOVERY')}</span><h2>{day?.name || t('Room to recover.')}</h2><p>{day ? `${t('{count} min', {count: day.minutes})} · ${t('{count} exercises', {count: day.exercises.length})} · ${t(sessionCategory(day))}` : t('Your next session is coming. Keep your recovery habits in reach.')}</p>
       <div>{day ? <><Button onClick={() => completedToday ? openShare(completedToday) : openWorkout(day,today)}>{completedToday ? t('View workout result') : t('Start Workout')}<ArrowRight size={18}/></Button><button className="hero-detail" aria-label={t('View {name}', {name: day.name})} onClick={event => { document.querySelectorAll('[data-session-hero]').forEach(el => { el.style.viewTransitionName = 'none'; }); const image = event.currentTarget.closest('section').querySelector('img'); image.style.viewTransitionName = 'session-hero'; image.dataset.sessionSource = day.id; connectedHero = `${day.id}:${today}`; viewSession(day,today); }}>{t('Session details')}</button></> : <><Button onClick={() => navigate('plan','Habits')}>{t('Recovery habits')} <ArrowRight size={18}/></Button>{!completedToday && sessions[0] && <button className="hero-detail" onClick={() => openTrainingDate(sessions[0].date)}>{t('Train today instead')}</button>}</>}</div></div>
     </section>}
@@ -184,9 +188,9 @@ export function SessionSearch({ onClose }) {
     <button className={`search-saved ${savedOnly ? 'selected' : ''}`} aria-pressed={savedOnly} onClick={() => setSavedOnly(!savedOnly)}><Star size={16}/>{t('Saved sessions')}</button>
     <div className="session-search-results">{results.map(d => {
       const next = client.schedule.filter(s => s.dayId === d.id && s.date >= dayKey()).sort((a,b) => a.date.localeCompare(b.date))[0];
-      return <button key={d.id} onClick={() => { onClose(); viewSession(d, next?.date); }}><img src={sessionPhoto(d)} alt=""/><span><b>{t(d.name)}</b><small>{t('{minutes} mins · {length} exercises', { minutes: d.minutes, length: d.exercises.length })}</small></span><ChevronRight size={18}/></button>;
+      return <button key={d.id} onClick={() => { onClose(); viewSession(d, next?.date); }}><Photo src={sessionPhoto(d)} alt=""/><span><b>{t(d.name)}</b><small>{t('{minutes} mins · {length} exercises', { minutes: d.minutes, length: d.exercises.length })}</small></span><ChevronRight size={18}/></button>;
     })}</div>
-    {!results.length && <Empty icon={Search} title={savedOnly ? t('No saved sessions yet.') : t('No sessions found.')} detail={savedOnly ? t('Tap the star on a session to keep it here.') : t('Try a workout name or a muscle group.')}/>}
+    {!results.length && <Empty art="no-sessions" icon={Search} title={savedOnly ? t('No saved sessions yet.') : t('No sessions found.')} detail={savedOnly ? t('Tap the star on a session to keep it here.') : t('Try a workout name or a muscle group.')}/>}
   </Modal>;
 }
 
@@ -228,7 +232,7 @@ export function SessionDetail({ session, onBack }) {
     update(d => { const c = d.clients.find(c => c.id === client.id); c.savedSessions = saved ? c.savedSessions.filter(id => id !== day.id) : [...(c.savedSessions || []), day.id]; });
   }
   return <article className="session-detail">
-    <div className="session-detail-image"><img style={{viewTransitionName: 'session-hero'}} src={cover || sessionPhoto(day)} alt={t('{name} training', { name: day.name })}/><div className="session-detail-toolbar"><IconButton label={t('Back to sessions')} onClick={onBack}><ArrowLeft size={26}/></IconButton><div><IconButton label={t('Share session')} onClick={() => setShareOpen(true)}><Share2 size={23}/></IconButton><IconButton label={saved ? t('Unsave session') : t('Save session')} aria-pressed={saved} onClick={toggleSaved}><Star size={24} fill={saved ? 'currentColor' : 'none'}/></IconButton></div></div><span className="session-detail-time">{String(day.minutes).padStart(2,'0')}:00</span></div>
+    <div className="session-detail-image"><Photo style={{viewTransitionName: 'session-hero'}} src={cover || sessionPhoto(day)} fallback={sessionPhoto(day)} alt={t('{name} training', { name: day.name })} eager/><div className="session-detail-toolbar"><IconButton label={t('Back to sessions')} onClick={onBack}><ArrowLeft size={26}/></IconButton><div><IconButton label={t('Share session')} onClick={() => setShareOpen(true)}><Share2 size={23}/></IconButton><IconButton label={saved ? t('Unsave session') : t('Save session')} aria-pressed={saved} onClick={toggleSaved}><Star size={24} fill={saved ? 'currentColor' : 'none'}/></IconButton></div></div><span className="session-detail-time">{String(day.minutes).padStart(2,'0')}:00</span></div>
     <div className="session-detail-copy"><p className="eyebrow">{t('YOUR COACH’S PROGRAMME')}{date ? ` · ${isToday ? 'TODAY' : shortDate(date).toUpperCase()}` : ''}</p><h1>{t(day.name)}</h1><div className="session-detail-coach"><Avatar photo={data.coach.photo} name={data.coach.name}/><span>{t(data.coach.name)}</span></div>
       <div className="session-detail-facts"><div><Dumbbell size={23}/><span>{sessionCategory(day)}</span></div><div><Target size={23}/><span>{t('{length} exercises · {sum} working sets', { length: day.exercises.length, sum: sum(day.exercises,e => Number(e.sets)) })}</span></div></div>
       <div className="session-detail-actions"><Button secondary disabled={!date} onClick={() => { calendarFile(day,date,data.coach.name); setCalendarAdded(true); }}><CalendarDays size={19}/>{calendarAdded ? t('Downloaded') : t('Add to Cal')}</Button></div>

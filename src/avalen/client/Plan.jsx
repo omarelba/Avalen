@@ -1,6 +1,7 @@
 // A client's training tab: today's or a chosen day's workout, the exercises in
 // it, the programme overview, and the daily habits tab beside it.
 import { useState } from 'react';
+import { Photo } from '../photo.jsx';
 import { ArrowRight, CalendarClock, ChevronRight, Clock3, Dumbbell, MessageCircle, TrendingUp } from 'lucide-react';
 import { MotionDetails } from '../motion.jsx';
 import { useApp } from '../context.js';
@@ -267,6 +268,6 @@ function NextUp({ onDate }) {
 
 export function ExerciseThumbnail({ exercise }) {
   const url = useFile(exercise.imageFile?.id);
-  return <img className="exercise-thumb" src={url || exerciseImage(exercise)} alt={t('{name} exercise', { name: exercise.name })} loading="lazy" decoding="async"/>;
+  return <Photo className="exercise-thumb" src={url || exerciseImage(exercise)} fallback={exerciseImage(exercise)} alt={t('{name} exercise', { name: exercise.name })}/>;
 }
 

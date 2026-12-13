@@ -2,6 +2,8 @@
 // exercise catalogue, with per-exercise prescriptions and media, and chooses which
 // workout falls on each weekday. That week repeats for the length of the programme.
 import { useMemo, useRef, useState } from 'react';
+import { Photo } from '../photo.jsx';
+import { groupCover } from '../ExerciseMedia.jsx';
 import { Check, Play, Video } from 'lucide-react';
 import { exerciseImage } from '../ExerciseMedia.jsx';
 import { useFile } from '../store.js';
@@ -233,7 +235,7 @@ export function ProgramEditor({ program, onClose, onSave, draftKey = `template.$
         <details className="exercise-editor">
           <summary>
             <span className="exercise-number">{i + 1}</span>
-            <img className="exercise-card-thumb" src={exerciseImage(ex)} alt="" loading="lazy"/>
+            <Photo className="exercise-card-thumb" src={exerciseImage(ex)} fallback={groupCover(ex)} alt=""/>
             <span className="exercise-card-text">
               <b>{t(ex.name)}</b>
               <small>{[ex.group && groupLabel(ex.group), t('{sets} × {reps}', { sets: ex.sets, reps: ex.reps }), Number(ex.weight) ? `${ex.weight} kg` : null, t('{rest}s rest', { rest: ex.rest })].filter(Boolean).join(' · ')}</small>
@@ -350,7 +352,7 @@ export function ProgramEditor({ program, onClose, onSave, draftKey = `template.$
                 lightHaptic();
               }}
             >
-              <img src={exerciseImage(ex)} alt="" loading="lazy"/>
+              <Photo src={exerciseImage(ex)} fallback={groupCover(ex)} alt=""/>
               <span className="exercise-pick-text">
                 <b>{t(ex.name)}</b>
                 <small>{[ex.group && groupLabel(ex.group), ex.equipment && t(ex.equipment)].filter(Boolean).join(' · ')}</small>

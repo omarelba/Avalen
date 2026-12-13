@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { supplied } from './imagery.js';
 import { Pause, Play, Repeat2, Volume2, VolumeX } from 'lucide-react';
 import { useFile } from './store.js';
 import { IMAGES } from './ui.jsx';
@@ -7,12 +8,15 @@ import images from './exercise-images.json';
 import { t } from './i18n.js';
 import { useMotionReduced } from './motion.jsx';
 import { catalogueExercise } from './exercise-catalogue.js';
+// The group cover used when an exercise has no photo of its own, or its photo fails.
+export const groupCover = (exercise) => IMAGES[['Chest', 'Back', 'Shoulders', 'Arms'].includes(exercise?.group) ? 0 : 1];
 export function exerciseImage(exercise) {
-  return images[exercise.name]?.src || catalogueExercise(exercise.name)?.frames[1] || IMAGES[['Chest', 'Back', 'Shoulders', 'Arms'].includes(exercise.group) ? 0 : 1];
+  return supplied('exercises', exercise.name) || images[exercise.name]?.src || catalogueExercise(exercise.name)?.frames[1] || groupCover(exercise);
 }
-// The two library positions of a built-in exercise, unless the coach attached their own media.
+// The two library positions of a built-in exercise, unless the coach attached their own media
+// or a supplied photo replaces the library one.
 export function exerciseFrames(exercise) {
-  if (exercise.videoFile || exercise.imageFile) return null;
+  if (exercise.videoFile || exercise.imageFile || supplied('exercises', exercise.name)) return null;
   return images[exercise.name]?.frames || catalogueExercise(exercise.name)?.frames || null;
 }
 
@@ -22,6 +26,7 @@ export function ExerciseMedia({ exercise, live = false, className = '' }) {
   const ref = useRef(null);
   const [failed, setFailed] = useState(null);
   const [failedPhoto, setFailedPhoto] = useState(null);
+  useEffect(() => setFailedPhoto(null), [exercise.id, exercise.name]);
   const [playing, setPlaying] = useState(false);
   const [muted, setMuted] = useState(true);
   const canPlay = Boolean(video && video !== failed);
@@ -35,7 +40,7 @@ export function ExerciseMedia({ exercise, live = false, className = '' }) {
     if (live && canPlay) ref.current?.play().catch(() => setPlaying(false));
   }, [exercise.id, video, live, canPlay]);
   return <div className={`exercise-media ${live ? 'live' : ''} ${frames ? 'has-frames' : ''} ${className}`}>
-    <img src={photo && photo !== failedPhoto ? photo : exerciseImage(exercise)} alt={t('{name} exercise', { name: exercise.name })} decoding="async" loading={live ? 'eager' : 'lazy'} onError={() => { if (photo) setFailedPhoto(photo); }} />
+    <img src={photo && photo !== failedPhoto ? photo : failedPhoto === 'library' ? groupCover(exercise) : exerciseImage(exercise)} alt={t('{name} exercise', { name: exercise.name })} decoding="async" loading={live ? 'eager' : 'lazy'} onError={() => setFailedPhoto(photo && photo !== failedPhoto ? photo : 'library')} />
     {frames && <img className={`exercise-media-flip ${reduced ? 'is-still' : ''} ${reduced && otherPose ? 'is-shown' : ''}`} src={frames[0]} alt="" aria-hidden="true" decoding="async" loading={live ? 'eager' : 'lazy'} />}
     {frames && reduced && <button type="button" className="exercise-pose-toggle" aria-pressed={otherPose} aria-label={t('Show the other position')} onClick={() => setOtherPose(!otherPose)}><Repeat2 size={17}/></button>}
     {canPlay && <video key={exercise.videoFile.id} ref={ref} src={video} poster={photo || exerciseImage(exercise)} autoPlay={live} muted={muted} loop playsInline preload={live ? 'auto' : 'metadata'} controls={!live} aria-label={t('{name} coach video', { name: exercise.name })} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onError={() => setFailed(video)} />}

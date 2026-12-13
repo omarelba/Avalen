@@ -14,13 +14,15 @@ import {
   Image as ImageIcon,
 } from "lucide-react";
 import { dayKey, offsetDay, dateOf, initials, getFile, useFile, scheduleDay } from "./store.js";
-import rack from "../assets/share-strength-rack-v2.jpg";
-import weights from "../assets/share-dumbbells-studio-v2.jpg";
-import track from "../assets/share-track-dawn-v2.jpg";
-import recovery from "../assets/share-recovery-v2.jpg";
-import night from "../assets/share-night-gym-v2.jpg";
-import mountain from "../assets/avalen-mountains.jpg";
+import rack from "../assets/share-strength-rack-v2.webp";
+import weights from "../assets/share-dumbbells-studio-v2.webp";
+import track from "../assets/share-track-dawn-v2.webp";
+import recovery from "../assets/share-recovery-v2.webp";
+import night from "../assets/share-night-gym-v2.webp";
+import mountain from "../assets/avalen-mountains.webp";
 import { t, locale } from './i18n.js';
+import { Photo } from './photo.jsx';
+import { supplied } from './imagery.js';
 import { haptic, tickHaptic } from './haptics.js';
 export const IMAGES = [rack, weights, track, recovery, night];
 export { mountain };
@@ -215,10 +217,12 @@ export function Skeleton({ lines = 3, block = false, label = t('Loading'), class
     {Array.from({ length: lines }, (_, i) => <i key={i} className={i === 0 ? "sk-title" : "sk-row"} />)}
   </div>;
 }
-export function Empty({ icon: Icon = ImageIcon, title, detail, action }) {
+export function Empty({ icon: Icon = ImageIcon, title, detail, action, art }) {
+  // A supplied picture for this empty state (src/assets/imagery/empty-states/<art>.webp), else the icon.
+  const picture = art && supplied('empty-states', art);
   return (
-    <div className="empty">
-      <Icon size={26} />
+    <div className={`empty ${picture ? 'has-art' : ''}`}>
+      {picture ? <Photo className="empty-art" src={picture} alt="" ratio="3:2" /> : <Icon size={26} />}
       <h3>{title}</h3>
       <p>{detail}</p>
       {action}

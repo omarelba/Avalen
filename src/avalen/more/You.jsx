@@ -9,6 +9,7 @@ import { connection, request } from '../ecosystem/connection.js';
 import { download } from '../store.js';
 import { MotionDetails } from '../motion.jsx';
 import { Avatar, Button, Field, Heading, ListRow, Modal } from '../ui.jsx';
+import { ProfilePhoto } from '../profile-photo.jsx';
 import { t } from '../i18n.js';
 import { ClientPayments } from '../payments.jsx';
 import { CoachingMemory } from '../ecosystem/memory.jsx';
@@ -35,13 +36,14 @@ export function You() {
     <>
       <Heading title={t('You')} />
       <section className="card you-profile">
-        <Avatar name={client.name} size="large" />
+        <Avatar name={client.name} photo={client.photo} size="large" />
         <h2>{t(client.name)}</h2>
         <p>{client.goal}</p>
         <Button secondary small onClick={() => setEdit(true)}>
           {t('Edit profile')}
         </Button>
       </section>
+      <section className="card"><ProfilePhoto role="client"/></section>
       <ClientPayments />
       <button className="more-coach-shortcut" onClick={() => navigate("coach", "Overview")}><MessageCircle size={20}/><span>{t('Your coach')}<small>{t('Messages, check-ins and membership')}</small></span><ChevronRight size={18}/></button>
 

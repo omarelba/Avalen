@@ -195,7 +195,7 @@ export function Clients() {
             >
               {awaitingPlan(c) && <Badge tone="accent" className={`plan-badge ${awaitingPlan(c).isNew ? 'is-new is-solid' : ''}`}>{t(awaitingPlan(c).label)}</Badge>}
               <div>
-                <Avatar name={c.name} />
+                <Avatar name={c.name} photo={c.photo} />
                 <span>
                   <h3>{t(c.name)}</h3>
                   <small>{c.program?.name ? t(c.program.name) : t('No program yet')}</small>

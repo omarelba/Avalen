@@ -5,6 +5,7 @@ import { replayWalkthrough } from '../Walkthrough.jsx';
 import { AppContext } from '../context.js';
 import { connection } from '../ecosystem/connection.js';
 import { Avatar, Button, Heading, ListRow } from '../ui.jsx';
+import { ProfilePhoto } from '../profile-photo.jsx';
 import { t } from '../i18n.js';
 import { CoachCodeCard } from '../CoachCode.jsx';
 import { Appearance, MotionAndTouch } from '../preferences.jsx';
@@ -17,11 +18,12 @@ export function CoachMore({ onAccount }) {
     <>
       <Heading title={t('You')} />
       <section className="card you-profile">
-        <Avatar name={data.coach.name} size="large" />
+        <Avatar name={data.coach.name} photo={data.coach.photo} size="large" />
         <h2>{t(data.coach.name)}</h2>
         <p>{data.coach.brand}</p>
         <Button secondary small onClick={() => navigate("business", "Brand")}>{t('Brand & business')}</Button>
       </section>
+      <section className="card"><ProfilePhoto role="coach"/></section>
       <CoachCodeCard />
       <Appearance />
       <div className="card list">

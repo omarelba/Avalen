@@ -25,7 +25,7 @@ function ReviewQueue({category = 'All'}) {
   const review = (client, flag) => flag.tab === 'Messages' ? ask('', '', client.id) : selectClient(client.id, flag.tab);
   return <MotionList className="review-queue">{rows.length ? rows.map(({client, flags},index) => <article className={`review-queue-item ${index===0?'review-queue-next':''}`} key={client.id}>
     {index===0 && <span className="review-next-label">{t('UP NEXT')} <span>{rows.length === 1 ? t('1 client in this view') : t('{count} clients in this view', { count: rows.length })}</span></span>}
-    <div className="review-queue-person"><Avatar name={client.name}/><span><b>{t(client.name)}</b><small>{t(client.program.name)}</small></span><button className="icon-btn" aria-label={t('Open {name}', { name: client.name })} onClick={() => selectClient(client.id)}><ChevronRight size={18}/></button></div>
+    <div className="review-queue-person"><Avatar name={client.name} photo={client.photo}/><span><b>{t(client.name)}</b><small>{t(client.program.name)}</small></span><button className="icon-btn" aria-label={t('Open {name}', { name: client.name })} onClick={() => selectClient(client.id)}><ChevronRight size={18}/></button></div>
     <h3>{t(flags[0].title)}</h3><p>{t(flags[0].detail)}</p>
     <div className="button-row"><Button small onClick={() => review(client, flags[0])}>{reviewAction(flags[0])}<ArrowRight size={15}/></Button>{flags[0].key !== 'message' && <Button small secondary className="review-message" onClick={() => ask('', '', client.id)}><MessageCircle size={15}/>{t('Message')}</Button>}</div>
     <details><summary>{flags.length > 1 ? t('{count} more items & options', { count: flags.length - 1 }) : t('Review options')}</summary>{flags.slice(1).map(flag => <button className="simple-row" key={flag.key} onClick={() => review(client, flag)}><span>{t(flag.title)}</span><ChevronRight size={15}/></button>)}<button className="text-link muted" onClick={() => update(d => dismissFlag(d, client.id, flags[0].key, { days: 0, title: 'Review snoozed', detail: `${flags[0].title}. Snoozed until tomorrow.` }))}>{t('Snooze until tomorrow')}</button></details>
@@ -46,7 +46,7 @@ function TodayList({ onReview }) {
     {tasks.length ? <>
       <Button className="review-start" onClick={onReview}><Play size={16}/>{t('Start review')}<small>{t('{count} left', { count: tasks.length })}</small></Button>
       <MotionList className="today-rows">{(all ? tasks : tasks.slice(0, 6)).map((task) => <article key={task.id} className="today-row">
-        <Avatar name={task.client.name}/>
+        <Avatar name={task.client.name} photo={task.client.photo}/>
         <span><b>{t(task.client.name)}</b><small className={task.flag.tone}>{t(task.flag.title)}</small></span>
         <Button small secondary onClick={() => open(task)}>{t(reviewAction(task.flag))}</Button>
       </article>)}</MotionList>
@@ -87,7 +87,7 @@ export function Dashboard() {
     </>,
     recovery: <ClientRecoveryWidget summary={wearables}/>,
     insights: <MotionDetails className="coach-secondary-section"><summary>{t('Coaching insights')} <ChevronRight size={17}/></summary><Intelligence compact/></MotionDetails>,
-    progress: <MotionDetails className="coach-secondary-section"><summary>{t('Client progress')} <ChevronRight size={17}/></summary>{data.clients.filter(client => !client.paused).slice(0, 3).map(client => <button className="simple-row" key={client.id} onClick={() => selectClient(client.id, 'Progress')}><Avatar name={client.name}/><span><b>{t(client.name)}</b><small>{t('{length} sessions completed in 28 days', { length: metrics(data, client.id).sessions.length })}</small></span><ArrowRight size={15}/></button>)}</MotionDetails>,
+    progress: <MotionDetails className="coach-secondary-section"><summary>{t('Client progress')} <ChevronRight size={17}/></summary>{data.clients.filter(client => !client.paused).slice(0, 3).map(client => <button className="simple-row" key={client.id} onClick={() => selectClient(client.id, 'Progress')}><Avatar name={client.name} photo={client.photo}/><span><b>{t(client.name)}</b><small>{t('{length} sessions completed in 28 days', { length: metrics(data, client.id).sessions.length })}</small></span><ArrowRight size={15}/></button>)}</MotionDetails>,
   };
   const first = data.coach.name.split(' ')[0];
   return <>

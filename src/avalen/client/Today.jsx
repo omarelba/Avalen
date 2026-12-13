@@ -74,7 +74,7 @@ export function Today() {
             <button aria-label={t('Update daily habits')} onClick={() => navigate('plan','Habits')}><ArrowRight size={18}/></button>
           </section>
           <section className="coach-note card">
-            <div className="coach-note-heading"><Avatar name={data.coach.name}/><span><b>{t(data.coach.name)}</b><small>{t('Your coach')}</small></span><MessageCircle size={18}/></div>
+            <div className="coach-note-heading"><Avatar name={data.coach.name} photo={data.coach.photo}/><span><b>{t(data.coach.name)}</b><small>{t('Your coach')}</small></span><MessageCircle size={18}/></div>
             <h2>{coachMessage ? t('A note from your coach.') : t('Let’s check in.')}</h2>
             <p>{coachMessage ? coachMessage.text.slice(0, 180) + (coachMessage.text.length > 180 ? '…' : '') : t('Share how training is feeling and get help with your plan.')}</p>
             <div className="coach-note-actions"><button className="text-link" onClick={() => ask('Today’s training', 'How I’m feeling today: ')}>{t('Message your coach')} <ArrowRight size={15}/></button><button className="text-link" onClick={() => navigate('coach','Check-in')}>{t('Weekly Check-in')} <ChevronRight size={14}/></button></div>

@@ -36,7 +36,7 @@ test('coach inbox lists people first and only opening a thread marks it read', a
  await nav(page,'Chats').click();
  const row = page.getByRole('button',{name:'Open conversation with Maya Chen',exact:true});
  await expect(row).toContainText('Felt great today');
- await expect(page.locator('.inbox-client-list > button').first()).toHaveAttribute('aria-label','Open conversation with Maya Chen');
+ await expect(page.locator('.inbox-client-list .inbox-row > button:first-child').first()).toHaveAttribute('aria-label','Open conversation with Maya Chen');
  await expect(page.getByLabel('Message',{exact:true})).toHaveCount(0);
  expect((await state(page)).messages.find(m => m.id === 'unread-one').read).toBeFalsy();
  await row.click();

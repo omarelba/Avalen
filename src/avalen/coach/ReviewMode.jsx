@@ -74,7 +74,7 @@ export function ReviewMode({ onClose }) {
         <p className="review-resolved">{t('Already done.')}</p>
         <Button onClick={next}>{t('Next')}<ArrowRight size={16}/></Button>
       </> : <>
-        <header className="review-person"><Avatar name={task.client.name}/><span><b>{t(task.client.name)}</b><small>{t(task.client.program?.name || '')}</small></span></header>
+        <header className="review-person"><Avatar name={task.client.name} photo={task.client.photo}/><span><b>{t(task.client.name)}</b><small>{t(task.client.program?.name || '')}</small></span></header>
         <h2 className={`review-title ${task.flag.tone || ''}`}>{t(task.flag.title)}</h2>
         {task.flag.detail && <p className="muted">{t(task.flag.detail)}</p>}
         <ClientContext client={task.client}/>

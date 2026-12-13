@@ -67,7 +67,7 @@ export function CoachHome() {
       {tab === "Overview" ? (
         <>
           <section className="card coach-profile">
-            <Avatar name={data.coach.name} size="large" />
+            <Avatar name={data.coach.name} photo={data.coach.photo} size="large" />
             <div>
               <span className="eyebrow">{t('YOUR COACH')}</span>
               <h2>{t(data.coach.name)}</h2>
@@ -176,7 +176,7 @@ export function Feed({ coach = false, limit }) {
       {posts.map((p) => (
         <article className="card feed-post" key={p.id}>
           <div className="feed-author">
-            <Avatar name={data.coach.name} />
+            <Avatar name={data.coach.name} photo={data.coach.photo} />
             <span>
               <b>{t(data.coach.name)}</b>
               <small>

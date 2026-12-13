@@ -46,7 +46,10 @@ const clientKeys = new Set([
   "phone",
   "homeLayout",
   "timezone",
+  "photo",
 ]);
+// A profile photo is a reference to one of the person's own uploaded images.
+const validPhoto = (photo) => photo == null || (typeof photo === "object" && !Array.isArray(photo) && typeof photo.id === "string" && /^[\w-]{1,100}$/.test(photo.id) && typeof photo.type === "string" && /^image\/[\w.+-]{1,40}$/.test(photo.type) && Object.keys(photo).every((k) => ["id", "type"].includes(k)));
 export function projection(source, user) {
   const data = foundations(structuredClone(source));
   if (user.role === "coach") return data;
@@ -60,6 +63,8 @@ export function projection(source, user) {
   data.activeClientId = id;
   // The coach's own mobile number is for the service, not shared with clients.
   if (data.coach) delete data.coach.phone;
+  // The coach's own chat list settings (pinned, muted, archived) name other clients.
+  if (data.coach) delete data.coach.chatPrefs;
   for (const [key, value] of Object.entries(data)) {
     if (!Array.isArray(value) || key === "clients") continue;
     // Shared with the coach's clients as they are: the exercise library, the coach's custom foods (to log them) and posts.
@@ -134,11 +139,19 @@ const clientRows = new Set([
   "inbodies",
 ]);
 // Sent messages are history: nobody edits them. The only changes allowed are marking a
-// message read and setting or clearing your own reaction (one of the four quick ones).
+// message read, setting or clearing your own reaction (one of the four quick ones) and
+// starring it for yourself.
 const REACTIONS = ['✓', '🔥', '💪', '👍'];
 function checkMessageEdit(old, next, role) {
-  const fixed = ({ read, reactions, ...rest }) => rest;
+  const fixed = ({ read, reactions, starred, ...rest }) => rest;
   if (!equal(fixed(next), fixed(old))) fail(403, "Sent messages cannot be edited.");
+  const starsBefore = old.starred || {}, starsAfter = next.starred || {};
+  if (typeof starsAfter !== 'object' || Array.isArray(starsAfter)) fail(400, "Invalid star.");
+  for (const who of new Set([...Object.keys(starsBefore), ...Object.keys(starsAfter)])) {
+    if (starsBefore[who] === starsAfter[who]) continue;
+    if (who !== role) fail(403, "You can only star messages for yourself.");
+    if (starsAfter[who] != null && starsAfter[who] !== true) fail(400, "Invalid star.");
+  }
   const before = old.reactions || {}, after = next.reactions || {};
   if (typeof after !== 'object' || Array.isArray(after)) fail(400, "Invalid reaction.");
   for (const who of new Set([...Object.keys(before), ...Object.keys(after)])) {
@@ -150,6 +163,7 @@ function checkMessageEdit(old, next, role) {
 function newMessageError(message) {
   if (JSON.stringify(message).length > 20000) return "This message is too large.";
   if (message.reactions) return "A new message can't carry reactions.";
+  if (message.starred) return "A new message can't be starred yet.";
   if (message.replyTo && (typeof message.replyTo.id !== 'string' || String(message.replyTo.text || '').length > 200)) return "Invalid reply.";
   return "";
 }
@@ -328,6 +342,7 @@ export function mergeEdit(source, next, user) {
           "phone",
           "homeLayout",
           "timezone",
+          "photo",
         ]);
       for (const field of new Set([
         ...Object.keys(old),
@@ -339,6 +354,8 @@ export function mergeEdit(source, next, user) {
           if (field === 'homeLayout' && changed.homeLayout != null) {
             try { cleanLayout(changed.homeLayout); } catch (e) { fail(400, e.message); }
           }
+          if (field === 'photo' && !validPhoto(changed.photo))
+            fail(400, 'Choose a valid profile photo.');
           if (field === 'timezone' && !validTimezone(changed.timezone))
             fail(400, 'Choose a valid time zone.');
           if (field === 'phone' && changed.phone != null && (typeof changed.phone !== 'string' || !/^\+?[0-9][0-9 ()-]{6,19}$/.test(changed.phone.trim())))
@@ -423,6 +440,9 @@ export function mergeEdit(source, next, user) {
           const reactions = { ...(old.reactions || {}) };
           if (r.reactions?.client) reactions.client = r.reactions.client; else delete reactions.client;
           if (Object.keys(reactions).length) target.reactions = reactions; else delete target.reactions;
+          const starred = { ...(old.starred || {}) };
+          if (r.starred?.client === true) starred.client = true; else delete starred.client;
+          if (Object.keys(starred).length) target.starred = starred; else delete target.starred;
         } else {
           if (r.clientId !== user.client_id || r.from !== "client")
             fail(403, "Invalid message sender.");

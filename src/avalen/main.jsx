@@ -315,7 +315,7 @@ function App() {
   };
   const unread = data.messages.filter(
     (m) =>
-      (role === 'coach' || m.clientId === client.id) &&
+      (role === 'coach' ? !data.coach.chatPrefs?.muted?.includes(m.clientId) : m.clientId === client.id) &&
       m.from === (role === "coach" ? "client" : "coach") &&
       !m.read,
   ).length;
@@ -398,7 +398,7 @@ function App() {
             {role === 'client' && screen === 'chat' && !data.coachless && <ChatScreen onBack={() => (history.state?.avalenParent ? history.back() : navigate('today'))} />}
             <header className="app-header" inert={chatOpen || undefined}>
               <div className="header-identity">
-                <button className="profile-button" aria-label={role === 'coach' ? t('Coach brand settings') : t('Your profile')} onClick={() => navigate(role === 'coach' ? 'business' : 'you', role === 'coach' ? 'Brand' : '')}><Avatar name={role === 'coach' ? data.coach.name : client.name}/></button>
+                <button className="profile-button" aria-label={role === 'coach' ? t('Coach brand settings') : t('Your profile')} onClick={() => navigate(role === 'coach' ? 'business' : 'you', role === 'coach' ? 'Brand' : '')}><Avatar name={role === 'coach' ? data.coach.name : client.name} photo={role === 'coach' ? data.coach.photo : client.photo}/></button>
                 <span className="header-wordmark">AVALEN</span>
                 {connection()?<button className="text-link" onClick={()=>setAccountSettings(true)}>{t('Account')}</button>:<label className="role-select"><select aria-label={t('Workspace role')} value={role} onChange={e => changeRole(e.target.value)}><option value="client">{t('Client')}</option><option value="coach">{t('Coach')}</option></select></label>}
               </div>

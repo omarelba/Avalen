@@ -13,7 +13,7 @@ import {
   X,
   Image as ImageIcon,
 } from "lucide-react";
-import { dayKey, offsetDay, dateOf, initials, useFile, scheduleDay } from "./store.js";
+import { dayKey, offsetDay, dateOf, initials, getFile, useFile, scheduleDay } from "./store.js";
 import rack from "../assets/share-strength-rack-v2.jpg";
 import weights from "../assets/share-dumbbells-studio-v2.jpg";
 import track from "../assets/share-track-dawn-v2.jpg";
@@ -55,10 +55,29 @@ export function Mark({ large = false }) {
     </svg>
   );
 }
-export function Avatar({ name, size = "normal" }) {
+// Profile photos are small and shown many times (lists, headers, threads): each file is
+// fetched once and kept for the session.
+const photoUrls = new Map();
+function usePhotoUrl(id) {
+  const [url, setUrl] = useState(() => (id && typeof photoUrls.get(id) === 'string' ? photoUrls.get(id) : ''));
+  useEffect(() => {
+    if (!id) { setUrl(''); return; }
+    let live = true;
+    const known = photoUrls.get(id);
+    if (typeof known === 'string') { setUrl(known); return; }
+    const pending = known || getFile(id).then((blob) => { const value = blob ? URL.createObjectURL(blob) : null; photoUrls.set(id, value); return value; }).catch(() => { photoUrls.set(id, null); return null; });
+    photoUrls.set(id, pending);
+    pending.then((value) => { if (live) setUrl(value || ''); });
+    return () => { live = false; };
+  }, [id]);
+  return url;
+}
+// Initials until (or unless) there's a profile photo.
+export function Avatar({ name, size = "normal", photo }) {
+  const url = usePhotoUrl(photo?.id);
   return (
-    <span className={`avatar ${size}`} aria-label={name}>
-      {initials(name)}
+    <span className={`avatar ${size} ${url ? 'has-photo' : ''}`} aria-label={name}>
+      {url ? <img src={url} alt="" decoding="async"/> : initials(name)}
     </span>
   );
 }

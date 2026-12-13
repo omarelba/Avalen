@@ -63,7 +63,7 @@ function MemberCard({ member, onAct }) {
   const plan = awaitingPlan(client);
   return <article className="member-card" aria-label={client.name}>
     <header>
-      <Avatar name={client.name}/>
+      <Avatar name={client.name} photo={client.photo}/>
       <span><b>{t(client.name)}</b><small>{joinedLabel(joinedDays)}{client.goal ? ` · ${t(client.goal)}` : ''}</small></span>
       <StepRing done={done} total={steps.length}/>
     </header>

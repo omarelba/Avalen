@@ -103,7 +103,7 @@ export function Business() {
                 key={c.id}
                 onClick={() => selectClient(c.id, "Billing")}
               >
-                <Avatar name={c.name} />
+                <Avatar name={c.name} photo={c.photo} />
                 <span>
                   <b>{t(c.name)}</b>
                   <small>

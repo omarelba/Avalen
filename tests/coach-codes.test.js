@@ -93,3 +93,21 @@ test("deleting a coach account removes its code", async () => {
     assert.equal((await f.call("/api/signup/client", { method: "POST", body: { phone: "+20 100 123 4567", name: "A", email: "a@example.com", password, code } })).status, 404);
   } finally { await f.close(); }
 });
+
+test("a coach code can be checked before signing up; only validity and the coach's name come back", async () => {
+  const f = await fixture();
+  try {
+    const coach = await f.call("/api/signup/coach", { method: "POST", body: { phone: "+20 100 123 4567", name: "Sara Coach", email: "check@example.com", password } });
+    const { code } = await f.call("/api/coach-code", { account: coach });
+    const good = await f.call("/api/coach-code/check", { method: "POST", body: { code: code.toLowerCase().replace("-", " ") } });
+    assert.equal(good.status, 200);
+    assert.deepEqual({ valid: good.valid, coachName: good.coachName }, { valid: true, coachName: "Sara Coach" });
+    assert.equal(good.data, undefined);
+    const bad = await f.call("/api/coach-code/check", { method: "POST", body: { code: "ZZZ-ZZZ" } });
+    assert.equal(bad.valid, false);
+    assert.equal(bad.coachName, undefined);
+    assert.equal((await f.call("/api/coach-code/check", { method: "POST", body: { code: "AB" } })).valid, false);
+  } finally {
+    await f.close();
+  }
+});

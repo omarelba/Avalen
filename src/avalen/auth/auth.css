@@ -1,0 +1,81 @@
+/* Sign-up and sign-in over film (UX overhaul Phase 4). These screens stay dark in both
+   themes: the film sits behind a scrim, the form on a dark, blurred panel at the bottom. */
+.auth-stage {
+  --bg: #000; --card: #151515; --surface-inset: #0b0b0b; --surface-raised: #2b2b2b; --surface-soft: #ffffff08;
+  --text: #fff; --muted: #b9b9b9; --line: #ffffff30; --primary: #fff; --on-primary: #000;
+  --green: #83efb2; --red: #ff8b96; --amber: #e9c57b;
+  color-scheme: dark;
+  position: relative; isolation: isolate; min-height: 100dvh; display: flex; flex-direction: column;
+  color: var(--text); background: #000;
+}
+.auth-video { position: fixed; inset: 0; z-index: -1; overflow: hidden; background: #000; }
+.auth-video-layer { position: absolute; inset: 0; opacity: 0; transition: opacity 700ms var(--ease-precise, ease); }
+.auth-video-layer.is-active { opacity: 1; }
+.auth-video-layer img, .auth-video-layer video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 40%; }
+.auth-video-layer video { opacity: 0; transition: opacity 600ms ease; }
+.auth-video-layer video.is-playing { opacity: 1; }
+/* Stronger at the top (bright windows behind the wordmark) and at the bottom (the form). */
+.auth-video-scrim { position: absolute; inset: 0; background: linear-gradient(180deg, #000000e0 0%, #0000009e 14%, #00000033 34%, #00000026 48%, #000000a6 68%, #000000ee 100%); }
+
+.auth-top { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; padding: calc(env(safe-area-inset-top, 0px) + 18px) 22px 0; }
+.auth-top .account-language { grid-column: 3; justify-self: end; }
+.auth-top .account-wordmark, .auth-welcome-top .editorial-welcome-wordmark { margin: 0; font-size: 15px; font-weight: 750; letter-spacing: .32em; color: #fff; }
+.auth-top .account-wordmark { grid-column: 2; text-align: center; }
+.account-language { display: inline-flex; align-items: center; gap: 6px; flex: none; min-height: 40px; padding: 0 14px; border: 1px solid #ffffff38; border-radius: var(--radius-pill, 999px); color: #fff; background: #00000040; font-size: 13px; }
+
+.auth-panel {
+  margin-top: auto; width: 100%; max-width: 520px; margin-inline: auto;
+  display: grid; gap: 14px; padding: 20px 22px calc(env(safe-area-inset-bottom, 0px) + 22px);
+  background: #0d0d0dbd; -webkit-backdrop-filter: blur(22px) saturate(1.15); backdrop-filter: blur(22px) saturate(1.15);
+  border: 1px solid #ffffff1c; border-bottom: 0; border-radius: 28px 28px 0 0;
+  max-height: calc(100dvh - env(safe-area-inset-top, 0px) - 72px); overflow-y: auto; overscroll-behavior: contain;
+}
+@media (min-width: 761px) { .auth-panel { margin-bottom: 40px; border-bottom: 1px solid #ffffff1c; border-radius: 28px; } }
+.auth-panel-head { display: flex; align-items: center; justify-content: space-between; min-height: 40px; }
+.auth-panel .account-back { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: #fff; }
+[dir="rtl"] .auth-panel .account-back svg { transform: scaleX(-1); }
+.auth-steps { display: inline-flex; gap: 6px; margin-inline-start: auto; }
+.auth-steps i { width: 22px; height: 3px; border-radius: 2px; background: #ffffff38; transition: background-color var(--motion-state, 180ms) ease; }
+.auth-steps i.is-on { background: #fff; }
+.auth-step { display: grid; gap: 12px; animation: auth-step-in var(--spring-smooth-duration, 420ms) var(--spring-smooth, ease) both; }
+.auth-stage.is-back .auth-step { animation-name: auth-step-back; }
+[dir="rtl"] .auth-step { animation-name: auth-step-back; }
+[dir="rtl"] .auth-stage.is-back .auth-step { animation-name: auth-step-in; }
+@keyframes auth-step-in { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: none; } }
+@keyframes auth-step-back { from { opacity: 0; transform: translateX(-28px); } to { opacity: 1; transform: none; } }
+.auth-step h1 { margin: 0; font-size: clamp(30px, 8.4vw, 42px); line-height: 1.05; letter-spacing: -.035em; font-weight: 750; }
+.auth-step > p.muted { margin: 0 0 4px; font-size: 15px; line-height: 1.45; }
+.auth-step form { display: grid; gap: 8px; }
+.auth-step .text-link { justify-self: start; min-height: 44px; color: #fff; }
+.auth-stage input, .auth-stage select { background: #ffffff0f; color: #fff; border-color: #ffffff38; }
+.auth-stage input::placeholder { color: #ffffff70; }
+.auth-stage .primary { background: #fff; color: #000; min-height: 54px; }
+.auth-stage .secondary { background: #ffffff0d; color: #fff; border-color: #ffffff40; }
+.auth-roles > button { min-height: 72px; }
+.auth-roles > button small { font-size: 12px; }
+.auth-stage .account-notice { margin: 0; padding: 12px 14px; border: 1px solid var(--line); font-size: 14px; line-height: 1.45; }
+.auth-stage .field-hint { font-size: 11px; }
+.auth-stage .account-legal { color: #ffffff8a; font-size: 12px; }
+.auth-stage .account-legal a { color: inherit; }
+
+/* Coach code */
+.auth-code-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: end; }
+.auth-stage .coach-code-input { font: 600 28px/1.2 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .2em; text-transform: uppercase; text-align: center; min-height: 64px; }
+.auth-code-row > .field { margin-bottom: 0; }
+.auth-paste { display: inline-flex; align-items: center; gap: 6px; min-height: 64px; margin-bottom: 0; padding: 0 14px; border: 1px solid #ffffff40; border-radius: 14px; color: #fff; background: #ffffff0d; font-size: 14px; font-weight: 600; }
+.auth-code-status { display: flex; align-items: center; gap: 6px; min-height: 22px; margin: 0; font-size: 14px; color: var(--muted); }
+.auth-code-status.is-valid { color: var(--green); font-weight: 600; }
+.auth-code-status.is-invalid { color: var(--red); }
+
+/* Connected welcome: the preview's welcome screen, plus a language switch and sign in. */
+.auth-welcome-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.auth-welcome-signin { margin: 14px 0 0; text-align: center; color: #d3c9c5; font-size: 15px; }
+.auth-welcome-signin button { min-height: 44px; padding: 0 4px; color: #fff; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.auth-welcome-signin button:disabled { opacity: .5; }
+.auth-welcome-links { margin: 4px 0 0; text-align: center; }
+.auth-welcome .account-legal { display: block; margin-top: 6px; text-align: center; color: #ffffff80; font-size: 12px; }
+.auth-welcome .account-legal a { color: inherit; }
+.auth-welcome .secondary { margin-top: 10px; }
+
+@media (prefers-reduced-motion: reduce) { .auth-step { animation: none; } .auth-video-layer, .auth-video-layer video { transition: none; } }
+:root[data-motion="reduced"] .auth-step { animation: none; }

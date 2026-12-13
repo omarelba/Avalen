@@ -90,19 +90,31 @@ test("signing up asks for the password twice, and a new client is told their pla
   try {
     const { code } = await service.call("/api/coach-code", { account: service.coach });
     await page.goto(`${service.base}/?connected=1`);
-    await page.getByRole("button", { name: /I have a coach code/ }).click();
-    await page.getByLabel("Coach code").fill(code);
+    await page.getByRole("button", { name: "Let’s go", exact: true }).click();
+    await page.getByRole("button", { name: /I’m a client/ }).click();
     await page.getByLabel("Your name").fill("Maya Chen");
     await page.getByLabel("Email", { exact: true }).fill("maya@test.app");
     await page.getByLabel("Mobile number", { exact: true }).fill("+20 100 123 4567");
     await page.getByLabel("Password", { exact: true }).fill("client-password-123");
     await page.getByLabel("Confirm password").fill("client-password-124");
-    await page.getByRole("button", { name: "Join your coach", exact: true }).click();
+    await page.getByRole("button", { name: "Continue", exact: true }).click();
     await expect(page.getByRole("alert")).toContainText("The passwords don’t match");
     await expect(page.getByLabel("Password", { exact: true })).toHaveValue("client-password-123");
-    expect((await service.db.get("SELECT COUNT(*) AS n FROM users WHERE email='maya@test.app'")).n == 0).toBe(true);
 
     await page.getByLabel("Confirm password").fill("client-password-123");
+    await page.getByRole("button", { name: "Continue", exact: true }).click();
+    // The code is checked as it's typed and names the coach before anything is created.
+    await page.getByLabel("Coach code").fill("ZZZ-ZZZ");
+    await expect(page.getByRole("status")).toContainText("That code doesn’t match a coach");
+    await expect(page.getByRole("button", { name: "Join your coach", exact: true })).toBeDisabled();
+    await page.getByLabel("Coach code").fill(code);
+    await expect(page.getByRole("status")).toContainText("You’re joining");
+    // Back keeps what was typed; the code is still there on return.
+    await page.getByRole("button", { name: "Back", exact: true }).click();
+    await expect(page.getByLabel("Email", { exact: true })).toHaveValue("maya@test.app");
+    await page.getByRole("button", { name: "Continue", exact: true }).click();
+    await expect(page.getByLabel("Coach code")).toHaveValue(code);
+    expect((await service.db.get("SELECT COUNT(*) AS n FROM users WHERE email='maya@test.app'")).n == 0).toBe(true);
     await page.getByRole("button", { name: "Join your coach", exact: true }).click();
     await expect(page.getByRole("button", { name: "Account", exact: true })).toBeVisible();
     await page.evaluate(() => { sessionStorage.setItem("avalen.editorial.splash", "seen"); sessionStorage.removeItem("avalen.intake.open"); });

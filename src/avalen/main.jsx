@@ -98,6 +98,7 @@ import "./editorial.css";
 import "./product-refinements.css";
 import "./checkins.css";
 import "./ecosystem/ecosystem.css";
+import "./auth/auth.css";
 import "./motion.css";
 import "./essential-flows.css";
 import "./experience-polish.css";

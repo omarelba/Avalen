@@ -17,7 +17,7 @@ test('weight takes a typed exact value, converts between kg and lb, and is store
   await page.getByRole('button', { name: 'Lose fat', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Continue' })).toBeEnabled();
   await page.getByRole('button', { name: /Weight: not set\. Tap to type/ }).click();
-  await page.getByRole('spinbutton', { name: 'Weight' }).fill('78.5');
+  await page.getByRole('textbox', { name: 'Weight' }).fill('78,5'); // a comma is read as a decimal point
   await page.keyboard.press('Enter');
   await expect(page.locator('.ruler-value b')).toHaveText('78.5');
   await page.getByRole('button', { name: 'lb', exact: true }).click();

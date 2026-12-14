@@ -56,6 +56,25 @@ function ClientContact({ client }) {
   </section>;
 }
 
+// Private notes about a client, for the coach only (never sent to the client's app).
+function CoachNotes({ client }) {
+  const { save, saving, error } = useWorkspaceSave();
+  const [text, setText] = useState(client.coachNotes || '');
+  const [savedAt, setSavedAt] = useState(null);
+  const changed = text !== (client.coachNotes || '');
+  async function submit(event) {
+    event.preventDefault();
+    if (!changed || saving) return;
+    if (await save((d) => { const row = d.clients.find((c) => c.id === client.id); if (row) row.coachNotes = text.slice(0, 4000); })) { successHaptic(); setSavedAt(Date.now()); }
+  }
+  return <form className="card coach-notes" onSubmit={submit}>
+    <label className="field"><span>{t('Private notes')}</span><textarea rows={3} value={text} maxLength={4000} placeholder={t('Injuries, preferences, what worked… Only you can see these.')} onChange={(e) => { setText(e.target.value); setSavedAt(null); }}/></label>
+    <div className="coach-notes-foot"><small className="muted" role="status">{saving ? t('Saving…') : changed ? t('Not saved yet') : savedAt ? t('Saved') : t('Only you can see these notes.')}</small>
+      <Button small secondary type="submit" disabled={!changed || saving}>{t('Save notes')}</Button></div>
+    {error && <p className="error" role="alert">{error}</p>}
+  </form>;
+}
+
 export function ClientDetail({ client, tab, setTab }) {
   const { data, update, selectClient, navigate, ask, setMessageContext, notify } = useApp();
   const {save, saving, error:saveError} = useWorkspaceSave();
@@ -80,7 +99,7 @@ export function ClientDetail({ client, tab, setTab }) {
       <Heading className={tab === "Overview" ? "client-heading is-overview" : "client-heading"} title={client.name} subtitle={client.goal} />
       <div className="coach-client-actions"><Button secondary small onClick={() => ask('', '', client.id)}><MessageCircle size={16}/>{t('Message')} {client.name.split(' ')[0]}</Button><span>{client.paused ? t('Coaching paused') : flags.length ? t('{count} items to review', { count: flags.length }) : t('All caught up')}</span></div>
       {pausing && <Modal title={client.paused ? t('Resume coaching for {value}?', { value: client.name.split(' ')[0] }) : t('Pause coaching for {value}?', { value: client.name.split(' ')[0] })} onClose={() => setPausing(false)} canClose={!saving}>
-        <p>{client.paused ? t('Reminders, review items and coaching insights start again from today.') : t('Check-in reminders, review items and coaching insights stop until you resume. Their records, programme and access stay as they are.')}</p>
+        <p>{client.paused ? t('Reminders, review items and coaching insights start again from today.') : t('Check-in reminders, review items and coaching insights stop until you resume. Their records, program and access stay as they are.')}</p>
         <p className="muted">{t('Membership and billing are managed separately and do not change.')}</p>
         {saveError && <p className="error" role="alert">{saveError}</p>}
         <Button disabled={saving} onClick={async () => {
@@ -92,6 +111,7 @@ export function ClientDetail({ client, tab, setTab }) {
       {tab === "Overview" && (
         <>
           <ClientContact client={client} />
+          <CoachNotes key={`notes-${client.id}`} client={client} />
           <IntakeCard client={client} />
           <ClientChanges key={client.id} client={client} />
           <RecoveryMap compact coach clientId={client.id} day={trainedToday ? null : scheduleDay(client, dayKey())} onOpen={() => { setProgressTab("Recovery"); setTab("Progress"); }} />
@@ -170,7 +190,7 @@ export function ClientDetail({ client, tab, setTab }) {
               decision(
                 d,
                 client.id,
-                "Programme updated",
+                "Program updated",
                 reason || "Training plan adjusted.",
               );
             });

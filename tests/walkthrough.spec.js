@@ -19,7 +19,7 @@ async function signIn(page, email, password) {
   await page.evaluate(() => { sessionStorage.setItem("avalen.editorial.splash", "seen"); sessionStorage.removeItem("avalen.intake.open"); });
   await page.reload();
 }
-const tour = (page) => page.getByRole("dialog", { name: /Welcome to Avalen|Today’s workout|Your training week|Food and targets|Check-ins|Message your coach|Settings and more|New clients and plans|Programmes with videos|Check-in schedules|Client chats|Invite clients/ });
+const tour = (page) => page.getByRole("dialog", { name: /Welcome to Avalen|Today’s workout|Your training week|Food and targets|Check-ins|Message your coach|Settings and more|New clients and plans|Programs with videos|Check-in schedules|Client chats|Invite clients/ });
 
 test("a new client gets a walkthrough that lights up each place, once", async ({ page }) => {
   service = await fixture();

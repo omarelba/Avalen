@@ -170,8 +170,8 @@ export async function createContext({
     }
     return req.socket.remoteAddress;
   }
-  // A simple per-IP, per-action rate limit: 15 attempts per 15-minute window.
-  function limit(req, key) {
+  // A simple per-IP, per-action rate limit: 15 attempts (or `max`) per 15-minute window.
+  function limit(req, key, max = 15) {
     const id = `${clientIp(req)}:${key}`,
       now = Date.now();
     const item = attempts.get(id) || { n: 0, until: now + 900000 };
@@ -181,7 +181,7 @@ export async function createContext({
     }
     item.n++;
     attempts.set(id, item);
-    if (item.n > 15) fail(429, "Too many attempts. Try again in 15 minutes.");
+    if (item.n > max) fail(429, "Too many attempts. Try again in 15 minutes.");
     if (attempts.size > 10000)
       for (const [k, v] of attempts) if (v.until < now) attempts.delete(k);
   }

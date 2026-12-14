@@ -7,6 +7,7 @@ test("sign-up shows password strength as you type, can reveal the password, and 
   const service = await fixture();
   try {
     await page.goto(`${service.base}/?connected=1`);
+    await page.getByRole("button", { name: "Let’s go", exact: true }).click();
     await page.getByRole("button", { name: /I’m a coach/ }).click();
     const password = page.getByLabel("Password", { exact: true });
     await expect(page.getByText("At least 8 characters")).toBeVisible();

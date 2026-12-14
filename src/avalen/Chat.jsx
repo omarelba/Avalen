@@ -4,7 +4,7 @@
 // Every message and reaction is shown as sent only once it is saved; a failed send keeps
 // the draft. Sent messages never change, apart from read state and your own reaction.
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { ArrowDown, ArrowLeft, Check, CheckCheck, ChevronRight, CornerUpLeft, Copy, Dumbbell, FileText, Image as ImageIcon, Info, MessageCircle, Mic, Pause, Play, Plus, Send, Trash2, X } from 'lucide-react';
+import { ArrowDown, ArrowLeft, Check, CheckCheck, ChevronDown, ChevronRight, ChevronUp, CornerUpLeft, Copy, Dumbbell, FileText, Image as ImageIcon, Info, MessageCircle, Mic, Pause, Play, Plus, Search, Send, Star, Trash2, X } from 'lucide-react';
 import { useApp } from './context.js';
 import { dayKey, saveFile, uid, useFile } from './store.js';
 import { Avatar, Empty, Field, IconButton, Media, Modal, Notice, lockPageScroll, unlockPageScroll } from './ui.jsx';
@@ -16,6 +16,9 @@ import { lightHaptic, mediumHaptic, tickHaptic, warningHaptic } from './haptics.
 import { useVoiceRecorder, VOICE_MAX_SECONDS } from './voice-recorder.js';
 import { IntakePdfButton } from './IntakePdf.jsx';
 import './chat.css';
+import { useWallpaper, wallpaperClass, wallpaperStyle, WallpaperSheet } from './chat-wallpaper.jsx';
+import { useWorkspaceSave } from './workspace-save.js';
+import { BellOff, Phone, Mail, Wallpaper } from 'lucide-react';
 import { CheckinPdfButton } from './CheckinPdf.jsx';
 import { checkinHighlights } from './ecosystem/checkin-service.js';
 import { formatHeight, formatWeight } from './IntakeFlow.jsx';
@@ -23,7 +26,7 @@ import { formatHeight, formatWeight } from './IntakeFlow.jsx';
 export const REACTIONS = ['✓', '🔥', '💪', '👍'];
 const GROUP_MS = 2 * 60 * 1000;
 const rtl = () => language() === 'ar';
-const excerpt = (m) => (m.text ? m.text.slice(0, 140) : m.audio ? t('Voice note') : m.card ? t('Workout') : m.file ? (m.file.type?.startsWith('video') ? t('Video') : t('Photo')) : m.kind === 'intake' ? t('Intake') : m.kind === 'checkin' ? t('Check-in') : '');
+export const excerpt = (m) => (m.text ? m.text.slice(0, 140) : m.audio ? t('Voice note') : m.card ? t('Workout') : m.file ? (m.file.type?.startsWith('video') ? t('Video') : m.file.type === 'application/pdf' ? t('Document') : t('Photo')) : m.kind === 'intake' ? t('Intake') : m.kind === 'checkin' ? t('Check-in') : '');
 const timeOf = (iso) => new Date(iso).toLocaleTimeString(locale(), { hour: 'numeric', minute: '2-digit' });
 const duration = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
@@ -97,8 +100,30 @@ function WorkoutCard({ card }) {
   </button>;
 }
 
+// Web links in a message open in the browser; search matches are marked.
+const LINK = /(https?:\/\/[^\s<>"]+[^\s<>".,;:!?)\]])/g;
+function MessageText({ text, query }) {
+  const mark = (part, key) => {
+    if (!query) return <React.Fragment key={key}>{part}</React.Fragment>;
+    const lower = part.toLowerCase(), q = query.toLowerCase(), out = [];
+    let from = 0, at;
+    while ((at = lower.indexOf(q, from)) >= 0) { out.push(part.slice(from, at), <mark key={`${key}-${at}`}>{part.slice(at, at + q.length)}</mark>); from = at + q.length; }
+    out.push(part.slice(from));
+    return <React.Fragment key={key}>{out}</React.Fragment>;
+  };
+  return <p>{text.split(LINK).map((part, i) => (i % 2 ? <a key={i} href={part} target="_blank" rel="noopener noreferrer" onPointerDown={(e) => e.stopPropagation()}>{mark(part, i)}</a> : mark(part, i)))}</p>;
+}
+
+// A shared PDF: its name, opened in the browser's viewer.
+function FileChip({ file }) {
+  const url = useFile(file.id);
+  return <a className={`chat-file ${url ? '' : 'is-loading'}`} href={url || undefined} target="_blank" rel="noreferrer" download={file.name} onPointerDown={(e) => e.stopPropagation()}>
+    <FileText size={22} aria-hidden="true"/><span><b>{t(file.name) || t('Document')}</b><small>{file.size ? `PDF · ${Math.max(1, Math.round(file.size / 1024))} KB` : 'PDF'}</small></span>
+  </a>;
+}
+
 // ---- One message: swipe sideways to reply, press and hold for the menu ----
-function Bubble({ message, mine, ownRole, first, last, highlighted, onReply, onMenu, onQuote }) {
+function Bubble({ message, mine, ownRole, first, last, highlighted, query, onReply, onMenu, onQuote }) {
   const row = useRef(null), gesture = useRef(null), hold = useRef(null);
   const [dx, setDx] = useState(0), [pressing, setPressing] = useState(false);
   const dir = rtl() ? -1 : 1;
@@ -130,10 +155,10 @@ function Bubble({ message, mine, ownRole, first, last, highlighted, onReply, onM
       onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ' || e.key === 'ContextMenu') { e.preventDefault(); onMenu(message, row.current); } }}>
       {message.replyTo && <button type="button" className="chat-quote" onClick={() => onQuote(message.replyTo.id)}><b>{message.replyTo.from === ownRole ? t('You') : message.replyTo.from === 'coach' ? t('Coach') : t('Client')}</b><span>{message.replyTo.text}</span></button>}
       {message.context && <blockquote className="chat-context">{t(message.context)}</blockquote>}
-      {message.kind === 'intake' && message.intake ? <IntakeMessage intake={message.intake} clientId={message.clientId} /> : message.kind === 'checkin' ? <CheckinMessage checkinId={message.checkinId} clientId={message.clientId} /> : message.card?.type === 'workout' ? <WorkoutCard card={message.card} /> : message.text ? <p>{message.text}</p> : null}
+      {message.kind === 'intake' && message.intake ? <IntakeMessage intake={message.intake} clientId={message.clientId} /> : message.kind === 'checkin' ? <CheckinMessage checkinId={message.checkinId} clientId={message.clientId} /> : message.card?.type === 'workout' ? <WorkoutCard card={message.card} /> : message.text ? <MessageText text={message.text} query={query} /> : null}
       {message.audio && <VoiceBubble file={message.audio} />}
       {message.file && <ChatMedia file={message.file} />}
-      <small className="chat-meta"><time dateTime={message.at}>{timeOf(message.at)}</time>{mine && (message.read ? <CheckCheck size={13} aria-label={t('Read')} /> : <Check size={13} aria-label={t('Saved')} />)}</small>
+      <small className="chat-meta">{message.starred?.[ownRole] && <Star size={11} className="chat-star" aria-label={t('Starred')} />}<time dateTime={message.at}>{timeOf(message.at)}</time>{mine && (message.read ? <CheckCheck size={13} aria-label={t('Read')} /> : <Check size={13} aria-label={t('Saved')} />)}</small>
     </div>
     {reactions.length > 0 && <span className="chat-reactions" aria-label={t('Reactions: {list}', { list: reactions.map(([, v]) => v).join(' ') })}>{reactions.map(([who, v]) => <i key={who}>{v}</i>)}</span>}
   </div>;
@@ -143,11 +168,12 @@ function ChatMedia({ file }) {
   const url = useFile(file.id);
   if (file.type?.startsWith('video')) return url ? <video className="chat-media" src={url} muted loop playsInline autoPlay controls aria-label={t(file.name)} /> : <div className="chat-media is-loading" />;
   if (file.type?.startsWith('audio')) return <VoiceBubble file={file} />;
+  if (file.type === 'application/pdf') return <FileChip file={file} />;
   return <Media fileId={file.id} type={file.type} alt={file.name} className="chat-media" />;
 }
 
 // ---- Press-and-hold menu: quick reactions, reply, copy ----
-function MessageMenu({ message, mine, ownRole, onClose, onReact, onReply }) {
+function MessageMenu({ message, mine, ownRole, onClose, onReact, onReply, onStar }) {
   const first = useRef(null);
   const [copied, setCopied] = useState(false);
   useEffect(() => { first.current?.focus(); const key = (e) => { if (e.key === 'Escape') onClose(); }; document.addEventListener('keydown', key); return () => document.removeEventListener('keydown', key); }, []);
@@ -159,6 +185,7 @@ function MessageMenu({ message, mine, ownRole, onClose, onReact, onReply }) {
       </div>
       {excerpt(message) && <p className="chat-menu-preview">{excerpt(message)}</p>}
       <button type="button" role="menuitem" onClick={() => { onReply(message); onClose(); }}><CornerUpLeft size={18} />{t('Reply')}</button>
+      <button type="button" role="menuitem" onClick={() => onStar(message, !message.starred?.[ownRole])}><Star size={18} />{message.starred?.[ownRole] ? t('Unstar') : t('Star')}</button>
       {message.text && <button type="button" role="menuitem" onClick={async () => { try { await navigator.clipboard.writeText(message.text); setCopied(true); lightHaptic(); setTimeout(onClose, 500); } catch { setCopied(false); } }}><Copy size={18} />{copied ? t('Copied') : t('Copy')}</button>}
     </div>
   </div>;
@@ -170,6 +197,7 @@ function AttachSheet({ coach, clientId, busy, onFile, onWorkout, onClose }) {
   const sessions = coach ? [] : data.sessions.filter((s) => s.clientId === clientId).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5);
   return <Modal title={t('Attach')} onClose={onClose} className="chat-attach-sheet">
     <label className="chat-attach-option"><ImageIcon size={20} /><span><b>{t('Photo or video')}</b><small>{t('Meals, progress or a form check')}</small></span><input type="file" accept="image/*,video/*" disabled={busy} aria-label={t('Attach photo, video or audio')} onChange={(e) => { const f = e.currentTarget.files?.[0]; e.currentTarget.value = ''; if (f) { onFile(f); onClose(); } }} /></label>
+    <label className="chat-attach-option"><FileText size={20} /><span><b>{t('Document')}</b><small>{t('A PDF, up to 20 MB')}</small></span><input type="file" accept="application/pdf" disabled={busy} aria-label={t('Attach a PDF document')} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) { onFile(f); onClose(); } }} /></label>
     {!coach && <>
       <h3 className="section-label">{t('Share a workout')}</h3>
       {sessions.length ? sessions.map((s) => <button type="button" key={s.id} className="chat-attach-option" disabled={busy} onClick={() => { onWorkout(s); onClose(); }}><Dumbbell size={20} /><span><b>{t(s.title)}</b><small>{formatDate(new Date(`${s.date}T12:00:00`), { weekday: 'short', day: 'numeric', month: 'short' })} · {s.sets.filter((x) => !x.skipped).length} {t('sets')}</small></span><ChevronRight size={16} /></button>)
@@ -178,7 +206,7 @@ function AttachSheet({ coach, clientId, busy, onFile, onWorkout, onClose }) {
   </Modal>;
 }
 
-export function Conversation({ clientId, coach = false, full = false }) {
+export function Conversation({ clientId, coach = false, full = false, searching = false, onCloseSearch, jumpTo }) {
   const { data, update, messageContext, setMessageContext } = useApp();
   const draft = useEditDraft(`message.${connection()?.user?.id || 'device'}.${coach ? 'coach' : 'client'}.${clientId}`, { text: '', file: null, replyTo: null });
   const { text, file, replyTo } = draft.value;
@@ -189,6 +217,15 @@ export function Conversation({ clientId, coach = false, full = false }) {
   const ownRole = coach ? 'coach' : 'client';
   const person = coach ? data.clients.find((client) => client.id === clientId)?.name : data.coach.name;
   const messages = data.messages.filter((message) => message.clientId === clientId).sort((a, b) => a.at.localeCompare(b.at));
+  const { wallpaper } = useWallpaper(clientId);
+  // Where unread messages began when the thread opened; the divider stays while it's open.
+  const [unreadFrom] = useState(() => { const first = messages.find((m) => m.from !== ownRole && !m.read); return first ? { id: first.id, count: messages.filter((m) => m.from !== ownRole && !m.read).length } : null; });
+  const [arrived, setArrived] = useState(0);
+  const seen = useRef(messages.length);
+  // Search in this conversation: matches, newest first, stepping with the arrows.
+  const [query, setQuery] = useState(''), [hit, setHit] = useState(0);
+  const q = query.trim().toLowerCase();
+  const matches = q.length > 1 ? messages.filter((m) => (m.text || '').toLowerCase().includes(q)).map((m) => m.id).reverse() : [];
   const setText = (value) => draft.setValue((previous) => ({ ...previous, text: value }));
   const setFile = (value) => draft.setValue((previous) => ({ ...previous, file: value }));
   const setReply = (value) => draft.setValue((previous) => ({ ...previous, replyTo: value }));
@@ -201,10 +238,18 @@ export function Conversation({ clientId, coach = false, full = false }) {
       draft.setValue((previous) => ({ ...previous, text: previous.text || messageContext.text }));
   }, [messageContext]);
   useLayoutEffect(() => { const element = composer.current; if (element) { element.style.height = 'auto'; element.style.height = `${Math.min(120, element.scrollHeight)}px`; } }, [text]);
-  function latest(instant = false) { thread.current?.scrollTo({ top: thread.current.scrollHeight, behavior: instant || reduced ? 'instant' : 'smooth' }); nearBottom.current = true; setNewMessages(false); }
+  function latest(instant = false) { thread.current?.scrollTo({ top: thread.current.scrollHeight, behavior: instant || reduced ? 'instant' : 'smooth' }); nearBottom.current = true; setNewMessages(false); setArrived(0); seen.current = messages.length; }
   useLayoutEffect(() => {
     const key = `${clientId}:${ownRole}`, initial = previousThread.current !== key;
-    if (initial || nearBottom.current || messages.at(-1)?.from === ownRole) latest(initial); else setNewMessages(true);
+    // Opening a thread with unread messages starts at the first one, under the divider.
+    if (initial && unreadFrom) {
+      // Done now, before paint, so it never lands after the reader has started scrolling.
+      const divider = document.getElementById(`unread-${clientId}`), box = thread.current;
+      if (divider && box) box.scrollTop += divider.getBoundingClientRect().top - box.getBoundingClientRect().top - 8;
+      nearBottom.current = false;
+    }
+    else if (initial || nearBottom.current || messages.at(-1)?.from === ownRole) latest(initial);
+    else { setNewMessages(true); setArrived(Math.max(0, messages.length - seen.current)); }
     previousThread.current = key;
   }, [clientId, coach, messages.length]);
   // When the keyboard opens the thread gets shorter; if you were reading the latest
@@ -257,7 +302,7 @@ export function Conversation({ clientId, coach = false, full = false }) {
   async function upload(selected) {
     if (uploadLock.current) return;
     uploadLock.current = true; setUploading(true); setError('');
-    try { setFile(await saveFile(selected, { types: ['image/', 'video/', 'audio/'], maxMB: 30, clientId })); }
+    try { setFile(await saveFile(selected, { types: ['image/', 'video/', 'audio/', 'application/pdf'], maxMB: selected.type === 'application/pdf' ? 20 : 30, clientId })); }
     catch (issue) { setError(issue.message); } finally { uploadLock.current = false; setUploading(false); }
   }
   async function shareWorkout(session) {
@@ -270,6 +315,15 @@ export function Conversation({ clientId, coach = false, full = false }) {
     if (result?.error) { setError(result.error); warningHaptic(); return; }
     lightHaptic(); setMenu(null);
   }
+  async function star(message, on) {
+    const result = await update((workspace) => { const row = workspace.messages.find((m) => m.id === message.id); if (!row) return; const next = { ...(row.starred || {}) }; if (on) next[ownRole] = true; else delete next[ownRole]; if (Object.keys(next).length) row.starred = next; else delete row.starred; });
+    if (result?.error) { setError(result.error); warningHaptic(); return; }
+    lightHaptic(); setMenu(null);
+  }
+  // Search and "jump to a starred message" land on the message and flash it.
+  useEffect(() => { if (matches.length) quote(matches[Math.min(hit, matches.length - 1)]); }, [q, hit]);
+  useEffect(() => { if (jumpTo?.id) setTimeout(() => quote(jumpTo.id), 60); }, [jumpTo]);
+  useEffect(() => { if (!searching) { setQuery(''); setHit(0); } }, [searching]);
   function quote(id) {
     const target = document.getElementById(`msg-${id}`);
     if (!target) return;
@@ -285,19 +339,28 @@ export function Conversation({ clientId, coach = false, full = false }) {
   });
 
   return <section className={`card messages refined-messages chat ${full ? 'is-full' : ''}`} aria-label={t('Conversation with {person}', { person })}>
-    {!full && <div className="conversation-heading"><Avatar name={person || 'Coach'} /><span><h2>{person}</h2><small>{coach ? t('Client conversation') : t('Your coach')}</small></span><span className="conversation-privacy">{t('Private')}</span></div>}
-    <div ref={thread} className="message-thread chat-thread" role="log" aria-label={t('Conversation history')} aria-relevant="additions"
+    {!full && <div className="conversation-heading"><Avatar name={person || 'Coach'} photo={coach ? data.clients.find((c) => c.id === clientId)?.photo : data.coach.photo} /><span><h2>{person}</h2><small>{coach ? t('Client conversation') : t('Your coach')}</small></span><span className="conversation-privacy">{t('Private')}</span></div>}
+    {searching && <div className="chat-search" role="search">
+      <Search size={17} aria-hidden="true"/>
+      <input autoFocus type="search" value={query} onChange={(e) => { setQuery(e.target.value); setHit(0); }} placeholder={t('Search this chat')} aria-label={t('Search this chat')} enterKeyHint="search" onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); setHit((h) => (matches.length ? (h + 1) % matches.length : 0)); } if (e.key === 'Escape') onCloseSearch?.(); }}/>
+      <small aria-live="polite">{q.length > 1 ? (matches.length ? t('{n} of {total}', { n: Math.min(hit, matches.length - 1) + 1, total: matches.length }) : t('No matches')) : ''}</small>
+      <IconButton label={t('Older match')} disabled={matches.length < 2} onClick={() => setHit((h) => (h + 1) % matches.length)}><ChevronUp size={18}/></IconButton>
+      <IconButton label={t('Newer match')} disabled={matches.length < 2} onClick={() => setHit((h) => (h - 1 + matches.length) % matches.length)}><ChevronDown size={18}/></IconButton>
+      <IconButton label={t('Close search')} onClick={onCloseSearch}><X size={18}/></IconButton>
+    </div>}
+    <div ref={thread} className={`message-thread chat-thread ${wallpaperClass(wallpaper)}`} style={wallpaperStyle(wallpaper)} role="log" aria-label={t('Conversation history')} aria-relevant="additions"
       onScroll={() => { const element = thread.current; nearBottom.current = element.scrollHeight - element.scrollTop - element.clientHeight < 60; if (nearBottom.current) setNewMessages(false); }}
       onLoadCapture={() => { if (nearBottom.current) latest(true); }}
       onTouchStart={(e) => { touchY.current = e.touches[0].clientY; }}
       onTouchMove={(e) => { if (touchY.current != null && e.touches[0].clientY - touchY.current > 14 && document.activeElement === composer.current) { composer.current.blur(); touchY.current = null; } }}>
       {rows.map(({ m, first, last, newDay }) => <React.Fragment key={m.id}>
         {newDay && <div className="message-date"><span>{dayKey(new Date(m.at)) === dayKey() ? t('Today') : dayKey(new Date(m.at)) === dayKey(new Date(Date.now() - 864e5)) ? t('Yesterday') : new Date(m.at).toLocaleDateString(locale(), { month: 'short', day: 'numeric' })}</span></div>}
-        <Bubble message={m} mine={m.from === ownRole} ownRole={ownRole} first={first} last={last} highlighted={highlight === m.id} onReply={startReply} onQuote={quote} onMenu={(message) => setMenu(message)} />
+        {unreadFrom?.id === m.id && <div className="chat-unread-divider" id={`unread-${clientId}`} role="separator"><span>{unreadFrom.count === 1 ? t('1 unread message') : t('{count} unread messages', { count: unreadFrom.count })}</span></div>}
+        <Bubble message={m} mine={m.from === ownRole} ownRole={ownRole} first={first} last={last} highlighted={highlight === m.id} query={matches.includes(m.id) ? q : ''} onReply={startReply} onQuote={quote} onMenu={(message) => setMenu(message)} />
       </React.Fragment>)}
-      {!messages.length && <Empty icon={MessageCircle} title={t('Start the conversation')} detail={t('Questions, small wins, or a technique check—send it here.')} />}
+      {!messages.length && <Empty art="chat-start" icon={MessageCircle} title={t('Start the conversation')} detail={t('Questions, small wins, or a technique check—send it here.')} />}
     </div>
-    {newMessages && <button className="message-jump" onClick={() => latest()}><ArrowDown size={15} />{t('Jump to latest')}</button>}
+    {newMessages && <button className="message-jump" onClick={() => latest()}><ArrowDown size={15} />{t('Jump to latest')}{arrived > 0 && <i className="message-jump-count" aria-hidden="true">{arrived}</i>}</button>}
     {coach && <details className="saved-replies"><summary>{t('Saved replies')}<ChevronRight size={14} /></summary><Field label={t('Quick reply')}><select defaultValue="" onChange={(event) => { setText(event.target.value); event.target.value = ''; composer.current?.focus(); }}><option value="" disabled>{t('Choose a saved reply')}</option>{data.savedReplies.map((reply) => <option key={reply}>{reply}</option>)}</select></Field></details>}
     {messageContext?.title && (!messageContext.clientId || messageContext.clientId === clientId) && <Notice>{t('About:')} {t(messageContext.title)} <button className="text-link" onClick={() => setMessageContext(null)}>{t('Remove')}</button></Notice>}
     {replyTo && <div className="chat-reply-bar"><CornerUpLeft size={16} aria-hidden="true" /><span><b>{t('Replying to {name}', { name: replyTo.from === ownRole ? t('yourself') : replyTo.from === 'coach' ? t('your coach') : t(person || 'the client') })}</b><small>{replyTo.text}</small></span><IconButton label={t('Cancel reply')} onClick={() => setReply(null)}><X size={17} /></IconButton></div>}
@@ -310,7 +373,7 @@ export function Conversation({ clientId, coach = false, full = false }) {
       }} onHint={setHint} />
     <div className="message-status" role="status">{uploading ? t('Saving attachment…') : sending ? t('Saving message…') : hint || (text || file ? t('Draft saved on this device') : full ? '' : connection() ? t('Saved to your private coaching account') : t('Device preview · messages stay on this device'))}</div>
     {(error || draft.error) && <p className="error" role="alert">{error || draft.error}</p>}
-    {menu && <MessageMenu message={menu} mine={menu.from === ownRole} ownRole={ownRole} onClose={() => setMenu(null)} onReact={react} onReply={startReply} />}
+    {menu && <MessageMenu message={menu} mine={menu.from === ownRole} ownRole={ownRole} onClose={() => setMenu(null)} onReact={react} onReply={startReply} onStar={star} />}
     {attach && <AttachSheet coach={coach} clientId={clientId} busy={sending || uploading} onClose={() => setAttach(false)} onFile={upload} onWorkout={shareWorkout} />}
   </section>;
 }
@@ -445,9 +508,9 @@ function useEdgeSwipeBack(ref, onBack) {
 // client's thread here from their Chats list. The tab bar and the screen underneath are
 // hidden while it is open.
 export function ChatScreen({ onBack, clientId, coach = false, onProfile }) {
-  const { data, client: own, navigate } = useApp();
+  const { data, client: own } = useApp();
   const client = clientId ? data.clients.find((c) => c.id === clientId) || own : own;
-  const [dossier, setDossier] = useState(false);
+  const [info, setInfo] = useState(false), [searching, setSearching] = useState(false), [jumpTo, setJumpTo] = useState(null);
   const ref = useRef(null);
   const swipe = useEdgeSwipeBack(ref, onBack);
   useEffect(() => {
@@ -456,24 +519,82 @@ export function ChatScreen({ onBack, clientId, coach = false, onProfile }) {
     root.dataset.chatOpen = 'true';
     return () => { unlockPageScroll(); delete root.dataset.chatOpen; };
   }, []);
-  const checkins = data.checkins.filter((c) => c.clientId === client.id);
   const person = coach ? client.name : data.coach.name;
+  const photo = coach ? client.photo : data.coach.photo;
+  const muted = coach && data.coach.chatPrefs?.muted?.includes(client.id);
   return <section ref={ref} className={`chat-screen ${coach ? 'is-coach' : ''}`} aria-label={t('Chat with {person}', { person: t(person) })} {...swipe}>
     <header className="chat-header">
       <IconButton label={coach ? t('Back to chats') : t('Back')} className="icon-btn chat-back" onClick={onBack}><ArrowLeft size={24} className="chat-back-icon" /></IconButton>
-      <Avatar name={person} />
-      <span className="chat-title"><b>{t(person)}</b><small>{coach ? t('Client · Private conversation') : t('Your coach · Private conversation')}</small></span>
-      <IconButton label={t('Shared documents')} onClick={() => setDossier(true)}><Info size={21} /></IconButton>
+      <button type="button" className="chat-header-person" onClick={() => setInfo(true)} aria-label={t('Contact info for {person}', { person: t(person) })}>
+        <Avatar name={person} photo={photo} />
+        <span className="chat-title"><b>{t(person)}{muted && <BellOff size={13} className="chat-muted" aria-label={t('Muted')} />}</b><small>{coach ? t('Client · Tap for contact info') : t('Your coach · Tap for contact info')}</small></span>
+      </button>
+      <IconButton label={t('Search this chat')} onClick={() => setSearching(true)}><Search size={20} /></IconButton>
+      <IconButton label={t('Contact info')} onClick={() => setInfo(true)}><Info size={21} /></IconButton>
     </header>
-    <Conversation clientId={client.id} coach={coach} full />
-    {dossier && <Modal title={t('Shared documents')} onClose={() => setDossier(false)} className="chat-dossier">
-      <p className="muted">{coach ? t('What {client} has shared with you. Only the two of you can open these.', { client: t(client.name.split(' ')[0]) }) : t('What you’ve shared with {coach}. Only the two of you can open these.', { coach: t(data.coach.name.split(' ')[0]) })}</p>
-      <h3 className="section-label">{t('Intake')}</h3>
-      {client.intake ? <IntakePdfButton intake={client.intake} client={client} /> : <p className="muted">{t('Not sent yet.')}</p>}
-      <h3 className="section-label">{t('Check-ins')}</h3>
-      {coach
-        ? <button type="button" className="chat-attach-option" onClick={() => { setDossier(false); onProfile?.('Check-ins'); }}><FileText size={20} /><span><b>{t('{count} check-ins', { count: checkins.length })}</b><small>{t('Open {client}’s check-ins', { client: t(client.name.split(' ')[0]) })}</small></span><ChevronRight size={18} /></button>
-        : <button type="button" className="chat-attach-option" onClick={() => { setDossier(false); navigate('coach', 'Check-in'); }}><FileText size={20} /><span><b>{t('{count} check-ins', { count: checkins.length })}</b><small>{t('Open your check-in history')}</small></span><ChevronRight size={18} /></button>}
-    </Modal>}
+    <Conversation clientId={client.id} coach={coach} full searching={searching} onCloseSearch={() => setSearching(false)} jumpTo={jumpTo} />
+    {info && <ContactInfo client={client} coach={coach} onClose={() => setInfo(false)} onSearch={() => { setInfo(false); setSearching(true); }} onJump={(id) => { setInfo(false); setJumpTo({ id, at: Date.now() }); }} onProfile={onProfile} />}
   </section>;
 }
+
+// Contact info: who this is and how to reach them, what you've shared, starred messages,
+// search, wallpaper and (for coaches) mute and the full client profile.
+function ContactInfo({ client, coach, onClose, onSearch, onJump, onProfile }) {
+  const { data, navigate, notify } = useApp();
+  const { save, saving, error } = useWorkspaceSave();
+  const [wallpaper, setWallpaper] = useState(false), [viewer, setViewer] = useState(null);
+  const ownRole = coach ? 'coach' : 'client';
+  const person = coach ? client.name : data.coach.name;
+  const photo = coach ? client.photo : data.coach.photo;
+  const phone = coach ? client.phone : data.coach.phone;
+  const email = coach ? client.email : data.coach.email;
+  const thread = data.messages.filter((m) => m.clientId === client.id).sort((a, b) => b.at.localeCompare(a.at));
+  const media = thread.filter((m) => m.file && /^(image|video)\//.test(m.file.type || ''));
+  const files = thread.filter((m) => m.file?.type === 'application/pdf');
+  const starred = thread.filter((m) => m.starred?.[ownRole]);
+  const links = thread.filter((m) => /https?:\/\//.test(m.text || ''));
+  const checkins = data.checkins.filter((c) => c.clientId === client.id);
+  const prefs = data.coach.chatPrefs || {};
+  const muted = coach && prefs.muted?.includes(client.id);
+  const toggleMute = () => save((d) => { const p = d.coach.chatPrefs ||= {}; const list = new Set(p.muted || []); if (list.has(client.id)) list.delete(client.id); else list.add(client.id); p.muted = [...list]; });
+  async function copy(value) { try { await navigator.clipboard.writeText(value); lightHaptic(); notify(t('Copied')); } catch {} }
+  return <Modal title={t('Contact info')} onClose={onClose} className="contact-info">
+    <div className="contact-hero">
+      <button type="button" className="contact-photo" disabled={!photo} onClick={() => setViewer(photo)} aria-label={photo ? t('View photo') : undefined}><Avatar name={person} photo={photo} size="large" /></button>
+      <h2>{t(person)}</h2>
+      <p className="muted">{coach ? t('Client') : t('Your coach')}{coach && client.goal ? ` · ${t(client.goal)}` : ''}</p>
+    </div>
+    <div className="contact-actions">
+      <button type="button" onClick={onClose}><MessageCircle size={20}/>{t('Message')}</button>
+      <button type="button" onClick={onSearch}><Search size={20}/>{t('Search')}</button>
+      <button type="button" onClick={() => setWallpaper(true)}><Wallpaper size={20}/>{t('Wallpaper')}</button>
+      {coach && <button type="button" aria-pressed={muted} disabled={saving} onClick={toggleMute}><BellOff size={20}/>{muted ? t('Unmute') : t('Mute')}</button>}
+    </div>
+    {error && <p className="error" role="alert">{error}</p>}
+    {(phone || email) && <div className="card list contact-details">
+      {phone && <div className="contact-line"><Phone size={18} aria-hidden="true"/><a href={`tel:${phone.replace(/[^+\d]/g, '')}`} dir="ltr">{phone}</a><button type="button" className="text-link" onClick={() => copy(phone)}>{t('Copy')}</button></div>}
+      {email && <div className="contact-line"><Mail size={18} aria-hidden="true"/><a href={`mailto:${email}`} dir="ltr">{email}</a><button type="button" className="text-link" onClick={() => copy(email)}>{t('Copy')}</button></div>}
+    </div>}
+    {coach && <button type="button" className="chat-attach-option" onClick={() => { onClose(); onProfile?.('Overview'); }}><FileText size={20} /><span><b>{t('Open {name}’s profile', { name: t(client.name.split(' ')[0]) })}</b><small>{t('Plan, nutrition, progress and notes')}</small></span><ChevronRight size={18} /></button>}
+    <h3 className="section-label">{t('Photos and videos')} · {media.length}</h3>
+    {media.length ? <div className="contact-media">{media.slice(0, 12).map((m) => <button type="button" key={m.id} onClick={() => onJump(m.id)} aria-label={t('Show in chat')}><ChatThumb file={m.file}/></button>)}</div> : <p className="muted">{t('Nothing shared yet.')}</p>}
+    {files.length > 0 && <><h3 className="section-label">{t('Documents')} · {files.length}</h3>{files.map((m) => <FileChip key={m.id} file={m.file}/>)}</>}
+    {links.length > 0 && <><h3 className="section-label">{t('Links')} · {links.length}</h3>{links.slice(0, 8).map((m) => <button type="button" key={m.id} className="contact-starred" onClick={() => onJump(m.id)}><span>{m.text.match(/https?:\/\/[^\s]+/)[0]}</span></button>)}</>}
+    <h3 className="section-label">{t('Starred')} · {starred.length}</h3>
+    {starred.length ? starred.map((m) => <button type="button" key={m.id} className="contact-starred" onClick={() => onJump(m.id)}><Star size={15} aria-hidden="true"/><span>{excerpt(m) || t('Message')}</span><small>{shortTime(m.at)}</small></button>) : <p className="muted">{t('Press and hold a message, then Star, to keep it here.')}</p>}
+    <h3 className="section-label">{t('Shared documents')}</h3>
+    <p className="muted">{coach ? t('What {client} has shared with you. Only the two of you can open these.', { client: t(client.name.split(' ')[0]) }) : t('What you’ve shared with {coach}. Only the two of you can open these.', { coach: t(data.coach.name.split(' ')[0]) })}</p>
+    {client.intake ? <IntakePdfButton intake={client.intake} client={client} /> : <p className="muted">{t('Intake not sent yet.')}</p>}
+    {coach
+      ? <button type="button" className="chat-attach-option" onClick={() => { onClose(); onProfile?.('Check-ins'); }}><FileText size={20} /><span><b>{t('{count} check-ins', { count: checkins.length })}</b><small>{t('Open {client}’s check-ins', { client: t(client.name.split(' ')[0]) })}</small></span><ChevronRight size={18} /></button>
+      : <button type="button" className="chat-attach-option" onClick={() => { onClose(); navigate('coach', 'Check-in'); }}><FileText size={20} /><span><b>{t('{count} check-ins', { count: checkins.length })}</b><small>{t('Open your check-in history')}</small></span><ChevronRight size={18} /></button>}
+    {wallpaper && <WallpaperSheet chatId={client.id} name={person} onClose={() => setWallpaper(false)} />}
+    {viewer && <Modal title={t(person)} onClose={() => setViewer(null)} className="contact-photo-viewer"><Media fileId={viewer.id} type={viewer.type} alt={t(person)} /></Modal>}
+  </Modal>;
+}
+function ChatThumb({ file }) {
+  const url = useFile(file.id);
+  if (!url) return <span className="contact-thumb is-loading" />;
+  return file.type.startsWith('video') ? <video className="contact-thumb" src={url} muted playsInline preload="metadata" /> : <img className="contact-thumb" src={url} alt="" />;
+}
+const shortTime = (iso) => new Date(iso).toLocaleDateString(locale(), { month: 'short', day: 'numeric' });

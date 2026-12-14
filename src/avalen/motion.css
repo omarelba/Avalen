@@ -28,7 +28,7 @@ summary {
 }
 button:active:not(:disabled),
 summary:active {
-  transform: scale(0.97);
+  transform: scale(var(--press-scale, 0.97));
 }
 :is(
     .icon-btn,

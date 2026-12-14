@@ -29,7 +29,7 @@ export const CLIENT_STEPS = [
 export const COACH_STEPS = [
   { title: 'Welcome to Avalen', body: 'Everything for coaching your clients in one place. Here’s a 30-second look around.' },
   { target: ['.awaiting-plans', ...tab('clients')], title: 'New clients and plans', body: 'New clients and anyone still waiting for a plan are listed first. Tap one to build and send their training and nutrition.' },
-  { target: tab('programs'), title: 'Programmes with videos', body: 'Build programmes and reusable templates. Each exercise can carry your own form video for clients to follow.' },
+  { target: tab('programs'), title: 'Programs with videos', body: 'Build programs and reusable templates. Each exercise can carry your own form video for clients to follow.' },
   { target: tab('clients'), title: 'Check-in schedules', body: 'Open a client, then Check-ins → Check-in settings to choose weekly, every two weeks or monthly, or ask for one today.' },
   { target: tab('inbox'), title: 'Client chats', body: 'Every client conversation in one list. Open one to reply, react or send a voice note; swipe from the edge to go back.' },
   { target: ['.coach-code-card', ...tab('more')], title: 'Invite clients', body: 'Share your coach code (on your welcome screen, and in More). Clients join with it and appear straight away. You can replay this walkthrough from More.' },

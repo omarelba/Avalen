@@ -46,7 +46,7 @@ export function passwordStrength(password = '') {
 export const PASSWORD_LEVELS = ['Weak', 'Fair', 'Good', 'Strong'];
 
 export function programError(program) {
-  if (!program.name?.trim()) return t('Give your programme a name.');
+  if (!program.name?.trim()) return t('Give your program a name.');
   if (!Number.isInteger(Number(program.weeks)) || program.weeks < 1 || program.weeks > 52) return t('Weeks must be a whole number from 1 to 52.');
   if (!program.days.length) return t('Add at least one training day.');
   for (const day of program.days) {

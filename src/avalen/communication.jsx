@@ -1,4 +1,5 @@
 import {useEditDraft} from './edit-draft.jsx';
+import { Photo } from './photo.jsx';
 import {useMotionReduced} from './motion.jsx';
 import {connection} from './ecosystem/connection.js';
 import {AudioPlayer} from './ecosystem/recording.jsx';
@@ -67,7 +68,7 @@ export function CoachHome() {
       {tab === "Overview" ? (
         <>
           <section className="card coach-profile">
-            <Avatar name={data.coach.name} size="large" />
+            <Avatar name={data.coach.name} photo={data.coach.photo} size="large" />
             <div>
               <span className="eyebrow">{t('YOUR COACH')}</span>
               <h2>{t(data.coach.name)}</h2>
@@ -176,7 +177,7 @@ export function Feed({ coach = false, limit }) {
       {posts.map((p) => (
         <article className="card feed-post" key={p.id}>
           <div className="feed-author">
-            <Avatar name={data.coach.name} />
+            <Avatar name={data.coach.name} photo={data.coach.photo} />
             <span>
               <b>{t(data.coach.name)}</b>
               <small>
@@ -192,7 +193,7 @@ export function Feed({ coach = false, limit }) {
             {p.file ? (
               <Media fileId={p.file.id} type={p.file.type} alt={p.title} />
             ) : (
-              <img src={IMAGES[p.image]} alt={t('Training environment')} loading="lazy" decoding="async" />
+              <Photo src={IMAGES[p.image]} alt={t('Training environment')} />
             )}
           </div>
           <h2>{t(p.title)}</h2>

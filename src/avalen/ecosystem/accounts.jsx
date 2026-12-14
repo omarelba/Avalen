@@ -1,7 +1,11 @@
 import { migrateDeviceMedia, collectDeviceMedia } from "./migration.js";
+import { Photo } from '../photo.jsx';
 import { wearablesEnabled } from '../features.js';
 import React, { useEffect, useState } from "react";
-import { ArrowLeft, Download, Languages, LogOut, UserMinus } from "lucide-react";
+import { ArrowLeft, Check, ClipboardPaste, Clock3, Download, Languages, LogOut, UserMinus } from "lucide-react";
+import { VideoStage, preloadPosters } from "../auth/VideoStage.jsx";
+import { track } from "../analytics.js";
+import { successHaptic } from "../haptics.js";
 import { download } from "../store.js";
 import { Button, Field, PasswordField, Notice, Modal, SectionHead } from "../ui.jsx";
 import { leaveBoot } from "../BrandMark.jsx";
@@ -14,7 +18,7 @@ import {
   request,
   unsavedAction,
 } from "./connection.js";
-import { LANGUAGES, language, setLanguage, t } from '../i18n.js';
+import { LANGUAGES, language, lines, setLanguage, t } from '../i18n.js';
 // The way into a connected workspace: sign in, create a coach account, or join a
 // coach with their code. Invitation links and the original owner setup still work.
 // Changing language reloads the app; the screen and what was typed (never the
@@ -26,19 +30,26 @@ const readDraft = () => {
 };
 const draft = typeof sessionStorage === "undefined" ? {} : readDraft();
 const startMode = () => (new URLSearchParams(location.search).has("invite") ? "join" : draft.mode || "welcome");
-function switchLanguage(lang, mode) {
+// A code from a shared link (…?code=ABC-234) is filled in on the code step.
+const linkCode = () => new URLSearchParams(location.search).get("code") || "";
+// Sign-up steps, for the step indicator: choose role, your details, the coach code.
+const STEPS = { role: 1, coach: 2, client: 2, code: 3 };
+const normalize = (value) => String(value || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+const KEPT = ["name", "email", "phone", "code", "invite"];
+function switchLanguage(lang, mode, saved = {}) {
   try {
-    const form = document.querySelector(".account-screen form");
-    const fields = form ? Object.fromEntries([...new FormData(form)].filter(([key]) => ["name", "email", "code", "invite"].includes(key))) : {};
-    sessionStorage.setItem(DRAFT, JSON.stringify({ mode, fields }));
+    const form = document.querySelector(".auth-stage form");
+    const typed = form ? Object.fromEntries([...new FormData(form)].filter(([key]) => KEPT.includes(key))) : {};
+    const kept = Object.fromEntries(Object.entries(saved).filter(([key]) => KEPT.includes(key)));
+    sessionStorage.setItem(DRAFT, JSON.stringify({ mode, fields: { ...kept, ...typed } }));
   } catch {}
   setLanguage(lang);
 }
 // One button that offers the other language, written in that language.
-function LanguageSwitch({ mode }) {
+function LanguageSwitch({ mode, saved }) {
   const [id, l] = Object.entries(LANGUAGES).find(([key]) => key !== language());
   return (
-    <button type="button" className="account-language" lang={id} dir={l.dir} aria-label={`${t('Language')}: ${l.name}`} onClick={() => switchLanguage(id, mode)}>
+    <button type="button" className="account-language" lang={id} dir={l.dir} aria-label={`${t('Language')}: ${l.name}`} onClick={() => switchLanguage(id, mode, saved)}>
       <Languages size={16} aria-hidden="true" />{l.name}
     </button>
   );
@@ -55,8 +66,16 @@ export function AccountGate({ children }) {
     [error, setError] = useState(""),
     [notice, setNotice] = useState(""),
     [resetEmail, setResetEmail] = useState(""),
-    [busy, setBusy] = useState(false);
-  const setMode = (next) => { setModeState(next); setError(""); setNotice(""); };
+    [busy, setBusy] = useState(false),
+    // What the client typed on the details step, carried to the code step (kept in
+    // memory only; the password is never stored).
+    [details, setDetails] = useState(() => draft.fields || {}),
+    [direction, setDirection] = useState("forward");
+  const ORDER = ["welcome", "role", "coach", "client", "code"];
+  const setMode = (next) => {
+    setDirection(ORDER.indexOf(next) >= 0 && ORDER.indexOf(next) < ORDER.indexOf(mode) ? "back" : "forward");
+    setModeState(next); setError(""); setNotice("");
+  };
   async function checkConnection() {
     let signedIn = false;
     setBusy(true);
@@ -86,15 +105,19 @@ export function AccountGate({ children }) {
     setBusy(true);
     setError("");
     try {
-      const { confirmPassword, ...fields } = Object.fromEntries(new FormData(e.currentTarget));
+      const typed = Object.fromEntries(new FormData(e.currentTarget));
+      const { confirmPassword, ...fields } = mode === "code" ? { ...details, ...typed } : typed;
       // New passwords are typed twice so a typo can't lock someone out.
-      if (mode !== "login" && fields.password !== confirmPassword) throw new Error(t("The passwords don’t match. Type the same password in both fields."));
-      const path = { coach: "/signup/coach", client: "/signup/client" }[mode] || `/${mode}`;
+      if (mode !== "login" && mode !== "code" && fields.password !== confirmPassword) throw new Error(t("The passwords don’t match. Type the same password in both fields."));
+      // A client gives their details first, then the coach code on the next step.
+      if (mode === "client") { setDetails({ ...details, ...typed }); setBusy(false); setMode("code"); return; }
+      const path = { coach: "/signup/coach", code: "/signup/client" }[mode] || `/${mode}`;
       const result = await request(path, { method: "POST", body: fields });
+      track(mode === "login" ? "signin_completed" : "signup_completed", { role: result.user?.role });
       acceptConnection(result);
       try {
         sessionStorage.setItem("avalen.editorial.splash", "seen");
-        if (mode === "join" || mode === "client") sessionStorage.setItem("avalen.intake.open", "1");
+        if (mode === "join" || mode === "code") sessionStorage.setItem("avalen.intake.open", "1");
         sessionStorage.setItem("avalen.role", result.user.role);
       } catch {}
       setReady(true);
@@ -132,109 +155,193 @@ export function AccountGate({ children }) {
     }
   }
   if (ready) return <ScrollTop>{children}</ScrollTop>;
+  const unavailable = !status && error;
+  const legal = <small className="muted account-legal">
+    <a href="/privacy.html" target="_blank" rel="noreferrer">{t('Privacy policy')}</a> · <a href="/support.html" target="_blank" rel="noreferrer">{t('Help & support')}</a>
+  </small>;
+  // The first screen: the same welcome as the preview, with a way in for existing accounts.
+  if (mode === "welcome") return <AuthWelcome busy={busy} ready={Boolean(status)} error={error} unavailable={unavailable}
+    onStart={() => setMode("role")} onSignIn={() => setMode("login")} onRetry={checkConnection} legal={legal} saved={details}/>;
   const copy = {
-    welcome: [t('Welcome to Avalen.'), t('Your training, nutrition and coach in one place.')],
+    role: [t('How will you use Avalen?'), t('Clients join their coach with a code. Coaches create a workspace for their clients.')],
     login: [t('Welcome back.'), t('Sign in to your coaching workspace.')],
     coach: [t('Coach with Avalen.'), t('Create your coaching workspace. You get a code to share with your clients.')],
-    client: [t('Join your coach.'), t('Enter the code your coach gave you to connect with them.')],
+    client: [t('Create your account.'), t('You’ll add your coach’s code next.')],
+    code: [t('Join your coach.'), t('Enter the code your coach gave you to connect with them.')],
     join: [t('Your next chapter.'), t('Accept your coach’s invitation.')],
     setup: [t('Build your coaching workspace.'), t('Create the owner account using your service setup token.')],
     forgot: [t('Reset your password.'), t('Enter the email you signed up with. We’ll send you a 6-digit code.')],
     reset: [t('Check your email.'), t('Enter the code we sent and choose a new password.')],
   }[mode];
   const resetting = mode === "forgot" || mode === "reset";
-  const unavailable = !status && error;
+  const step = STEPS[mode], total = mode === "coach" ? 2 : 3;
+  const back = () => setMode(resetting ? "login" : mode === "code" ? "client" : mode === "coach" || mode === "client" ? "role" : "welcome");
   return (
-    <main className="account-screen">
-      <div className="account-top">
+    <main className={`auth-stage is-${direction}`}>
+      <VideoStage clip={mode === "role" ? "ropes" : "dumbbells"}/>
+      <div className="auth-top">
         <div className="account-wordmark">AVALEN</div>
-        <LanguageSwitch mode={mode} />
+        <LanguageSwitch mode={mode === "code" ? "client" : mode} saved={details} />
       </div>
-      {mode !== "welcome" && mode !== "setup" && (
-        <button type="button" className="text-link account-back" onClick={() => setMode(resetting ? "login" : "welcome")}><ArrowLeft size={16}/>{t('Back')}</button>
-      )}
-      <span className="eyebrow">{t('YOUR COACHING, CONNECTED')}</span>
-      <h1>{copy[0]}</h1>
-      <p className="muted">{copy[1]}</p>
-      {mode === "welcome" ? (
-        <div className="account-choices">
-          <Button disabled={busy || !status} onClick={() => setMode("login")}>{t('Sign in')}</Button>
-          {status?.coachSignup !== false && <Button secondary disabled={busy || !status} onClick={() => setMode("coach")}>{t('I’m a coach')}<small>{t('Create a coach account')}</small></Button>}
-          <Button secondary disabled={busy || !status} onClick={() => setMode("client")}>{t('I have a coach code')}<small>{t('Create a client account')}</small></Button>
-          {error && <p role="alert" className="error">{error}</p>}
+      <section className="auth-panel" aria-labelledby="auth-title">
+        <div className="auth-panel-head">
+          {mode !== "setup" && <button type="button" className="text-link account-back" onClick={back}><ArrowLeft size={16}/>{t('Back')}</button>}
+          {step && <span className="auth-steps" role="img" aria-label={t('Step {step} of {total}', { step: Math.min(step, total), total })}>{Array.from({ length: total }, (_, i) => <i key={i} className={i < step ? 'is-on' : ''}/>)}</span>}
         </div>
-      ) : resetting ? (
-        <form key={mode} onSubmit={submitReset}>
-          <fieldset className="save-fields" disabled={busy}>
-          {notice && <p role="status" className="account-notice">{notice}</p>}
-          <Field label={t('Email')} name="email" type="email" required autoComplete="email" dir="ltr" defaultValue={resetEmail} />
-          {mode === "reset" && (
-            <>
-              <Field label={t('6-digit code')} name="code" required inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} dir="ltr" className="coach-code-input" />
-              <PasswordField label={t('New password')} name="password" required strength hint={t('At least 8 characters')} />
-              <PasswordField label={t('Confirm new password')} name="confirmPassword" required newPassword />
-            </>
+        <div className="auth-step" key={mode}>
+          <h1 id="auth-title">{copy[0]}</h1>
+          <p className="muted">{copy[1]}</p>
+          {mode === "role" ? (
+            <div className="account-choices auth-roles">
+              <Button secondary disabled={busy || !status} onClick={() => { track("signup_started", { role: "client" }); setMode("client"); }}>{t('I’m a client')}<small>{t('I have a code from my coach')}</small></Button>
+              {status?.coachSignup !== false && <Button secondary disabled={busy || !status} onClick={() => { track("signup_started", { role: "coach" }); setMode("coach"); }}>{t('I’m a coach')}<small>{t('Create a coach account')}</small></Button>}
+              <button type="button" className="text-link" onClick={() => setMode("login")}>{t('I already have an account')}</button>
+            </div>
+          ) : resetting ? (
+            <form key={mode} onSubmit={submitReset}>
+              <fieldset className="save-fields" disabled={busy}>
+              {notice && <p role="status" className="account-notice">{notice}</p>}
+              <Field label={t('Email')} name="email" type="email" required autoComplete="email" dir="ltr" defaultValue={resetEmail} />
+              {mode === "reset" && (
+                <>
+                  <Field label={t('6-digit code')} name="code" required inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} dir="ltr" className="coach-code-input" />
+                  <PasswordField label={t('New password')} name="password" required strength hint={t('At least 8 characters')} />
+                  <PasswordField label={t('Confirm new password')} name="confirmPassword" required newPassword />
+                </>
+              )}
+              {error && <p role="alert" className="error">{error}</p>}
+              <Button type="submit" disabled={busy || !status}>
+                {busy ? t('Sending…') : mode === "forgot" ? t('Send code') : t('Change password')}
+              </Button>
+              </fieldset>
+              {mode === "reset" && <button type="button" className="text-link" disabled={busy} onClick={() => setMode("forgot")}>{t('Send a new code')}</button>}
+            </form>
+          ) : mode === "code" ? (
+            <CoachCodeStep busy={busy} ready={Boolean(status)} error={error} onSubmit={submit} initial={details.code || linkCode()} onCode={(code) => setDetails((d) => ({ ...d, code }))}/>
+          ) : (
+            <form key={mode} onSubmit={submit} onFocus={keepInView}>
+              <fieldset className="save-fields" disabled={busy}>
+              {mode === "setup" && (
+                <>
+                  <Field label={t('Setup token')} name="setupToken" type="password" required autoComplete="off" />
+                  <Field label={t('Coach name')} name="name" required maxLength={100} />
+                  <Field label={t('First client name')} name="clientName" required maxLength={100} />
+                </>
+              )}
+              {mode === "join" && (
+                <Field label={t('Invitation')} name="invite" required defaultValue={new URLSearchParams(location.search).get("invite") || ""} />
+              )}
+              {(mode === "coach" || mode === "client") && (
+                <Field label={t('Your name')} name="name" required maxLength={100} autoComplete="name" defaultValue={details.name} />
+              )}
+              {notice && <p role="status" className="account-notice">{notice}</p>}
+              <Field label={t('Email')} name="email" type="email" required autoComplete="email" dir="ltr" defaultValue={(mode === "login" && resetEmail) || details.email} />
+              {mode !== "login" && <Field label={t('Mobile number')} name="phone" type="tel" required inputMode="tel" autoComplete="tel" dir="ltr" maxLength={24} placeholder="+20 100 123 4567" hint={mode === "coach" || mode === "setup" ? t('Include your country code.') : t('Include your country code. Your coach can see it.')} defaultValue={details.phone} />}
+              <PasswordField
+                key={mode === "login" ? "current" : "new"}
+                label={t('Password')}
+                name="password"
+                required
+                strength={mode !== "login"}
+                hint={mode === "login" ? undefined : t('At least 8 characters')}
+                defaultValue={mode === "client" ? details.password : undefined}
+              />
+              {mode !== "login" && <PasswordField label={t('Confirm password')} name="confirmPassword" required newPassword defaultValue={mode === "client" ? details.confirmPassword : undefined} />}
+              {error && <p role="alert" className="error">{error}</p>}
+              <Button type="submit" disabled={busy || !status}>
+                {busy
+                  ? t('Opening workspace…')
+                  : { setup: t('Create workspace'), join: t('Accept invitation'), coach: t('Create coach account'), client: t('Continue'), login: t('Sign in') }[mode]}
+              </Button>
+              </fieldset>
+              {mode === "login" && status?.passwordReset && <button type="button" className="text-link" onClick={() => setMode("forgot")}>{t('Forgot password?')}</button>}
+              {mode === "login" && <button type="button" className="text-link" onClick={() => setMode("role")}>{t('New here? Create an account')}</button>}
+              {(mode === "coach" || mode === "client") && <button type="button" className="text-link" onClick={() => setMode("login")}>{t('I already have an account')}</button>}
+            </form>
           )}
-          {error && <p role="alert" className="error">{error}</p>}
-          <Button type="submit" disabled={busy || !status}>
-            {busy ? t('Sending…') : mode === "forgot" ? t('Send code') : t('Change password')}
-          </Button>
-          </fieldset>
-          {mode === "reset" && <button type="button" className="text-link" disabled={busy} onClick={() => setMode("forgot")}>{t('Send a new code')}</button>}
-        </form>
-      ) : (
-        <form key={mode} onSubmit={submit}>
-          <fieldset className="save-fields" disabled={busy}>
-          {mode === "setup" && (
-            <>
-              <Field label={t('Setup token')} name="setupToken" type="password" required autoComplete="off" />
-              <Field label={t('Coach name')} name="name" required maxLength={100} />
-              <Field label={t('First client name')} name="clientName" required maxLength={100} />
-            </>
-          )}
-          {mode === "client" && (
-            <Field label={t('Coach code')} name="code" required className="coach-code-input" placeholder="ABC-234" autoComplete="off" autoCapitalize="characters" spellCheck={false} maxLength={9} dir="ltr" defaultValue={draft.fields?.code} />
-          )}
-          {mode === "join" && (
-            <Field label={t('Invitation')} name="invite" required defaultValue={new URLSearchParams(location.search).get("invite") || ""} />
-          )}
-          {(mode === "coach" || mode === "client") && (
-            <Field label={t('Your name')} name="name" required maxLength={100} autoComplete="name" defaultValue={draft.fields?.name} />
-          )}
-          {notice && <p role="status" className="account-notice">{notice}</p>}
-          <Field label={t('Email')} name="email" type="email" required autoComplete="email" dir="ltr" defaultValue={(mode === "login" && resetEmail) || draft.fields?.email} />
-          {mode !== "login" && <Field label={t('Mobile number')} name="phone" type="tel" required inputMode="tel" autoComplete="tel" dir="ltr" maxLength={24} placeholder="+20 100 123 4567" hint={mode === "coach" || mode === "setup" ? t('Include your country code.') : t('Include your country code. Your coach can see it.')} defaultValue={draft.fields?.phone} />}
-          <PasswordField
-            key={mode === "login" ? "current" : "new"}
-            label={t('Password')}
-            name="password"
-            required
-            strength={mode !== "login"}
-            hint={mode === "login" ? undefined : t('At least 8 characters')}
-          />
-          {mode !== "login" && <PasswordField label={t('Confirm password')} name="confirmPassword" required newPassword />}
-          {error && <p role="alert" className="error">{error}</p>}
-          <Button type="submit" disabled={busy || !status}>
-            {busy
-              ? t('Opening workspace…')
-              : { setup: t('Create workspace'), join: t('Accept invitation'), coach: t('Create coach account'), client: t('Join your coach'), login: t('Sign in') }[mode]}
-          </Button>
-          </fieldset>
-          {mode === "login" && status?.passwordReset && <button type="button" className="text-link" onClick={() => setMode("forgot")}>{t('Forgot password?')}</button>}
-          {mode === "login" && <button type="button" className="text-link" onClick={() => setMode("client")}>{t('New here? Join with a coach code')}</button>}
-          {(mode === "coach" || mode === "client") && <button type="button" className="text-link" onClick={() => setMode("login")}>{t('I already have an account')}</button>}
-        </form>
-      )}
-      {unavailable && <Button secondary disabled={busy} onClick={checkConnection}>{busy ? t('Checking connection…') : t('Retry connection')}</Button>}
-      <a className="text-link muted" href="/?connected=0&preview=welcome">
-        {t('Explore the demo first')}
-      </a>
-      <small className="muted account-legal">
-        <a href="/privacy.html" target="_blank" rel="noreferrer">{t('Privacy policy')}</a> · <a href="/support.html" target="_blank" rel="noreferrer">{t('Help & support')}</a>
-      </small>
+          {unavailable && <Button secondary disabled={busy} onClick={checkConnection}>{busy ? t('Checking connection…') : t('Retry connection')}</Button>}
+        </div>
+        {legal}
+      </section>
     </main>
   );
 }
+
+// Keeps the focused field clear of the keyboard as it opens.
+function keepInView(event) {
+  const field = event.target;
+  if (!(field instanceof HTMLElement) || !field.matches('input, select, textarea')) return;
+  setTimeout(() => field.scrollIntoView?.({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' }), 320);
+}
+
+// The first screen of the connected app: the preview's welcome, unchanged in look and
+// words, with "Let's go" leading into sign-up and a direct way to sign in.
+function AuthWelcome({ busy, ready, error, unavailable, onStart, onSignIn, onRetry, legal, saved }) {
+  useEffect(() => { preloadPosters(); }, []);
+  return <main className="editorial-welcome auth-welcome">
+    <Photo className="editorial-welcome-photo" src="/design/campaign-welcome-v2.webp" alt={t('Athlete preparing for training')} eager/>
+    <div className="editorial-welcome-shade"/>
+    <div className="auth-welcome-top"><div className="editorial-welcome-wordmark">AVALEN</div><LanguageSwitch mode="welcome" saved={saved}/></div>
+    <div className="editorial-welcome-content motion-stage">
+      <p className="welcome-greeting">{t('A little about you. A lot of possibility.')}</p>
+      <h1>{lines(t('Realize your\npotential.'))}</h1>
+      <p className="welcome-description">{lines(t('Your training. Your goals. Your coach.\nA more personal way to move forward.'))}</p>
+      <div className="welcome-time"><Clock3 size={19}/><span>{t('Make it yours in less than 1 minute')}</span></div>
+      {error && <p role="alert" className="error">{error}</p>}
+      <Button disabled={busy || !ready} onClick={onStart}>{t('Let’s go')}</Button>
+      <p className="auth-welcome-signin">{t('Already have an account?')} <button type="button" disabled={busy || !ready} onClick={onSignIn}>{t('Sign in')}</button></p>
+      {unavailable && <Button secondary disabled={busy} onClick={onRetry}>{busy ? t('Checking connection…') : t('Retry connection')}</Button>}
+      <p className="auth-welcome-links"><a className="text-link muted" href="/?connected=0&preview=welcome">{t('Explore the demo first')}</a></p>
+      {legal}
+    </div>
+  </main>;
+}
+
+// The coach code step: a large field, Paste, and a live check that names the coach.
+function CoachCodeStep({ busy, ready, error, onSubmit, initial, onCode }) {
+  const [code, setCode] = useState(initial || "");
+  const [check, setCheck] = useState({ state: "idle" });
+  const canPaste = typeof navigator !== "undefined" && Boolean(navigator.clipboard?.readText);
+  useEffect(() => {
+    const value = normalize(code);
+    onCode(code);
+    if (value.length !== 6) { setCheck({ state: "idle" }); return; }
+    let live = true;
+    setCheck({ state: "checking" });
+    const timer = setTimeout(async () => {
+      try {
+        const result = await request("/coach-code/check", { method: "POST", body: { code: value } });
+        if (!live) return;
+        if (result.valid) { setCheck({ state: "valid", coachName: result.coachName }); successHaptic(); track("coach_code_valid"); }
+        else { setCheck({ state: "invalid" }); track("coach_code_invalid"); }
+      } catch {
+        // The check is a convenience: if it can't run, joining still checks the code.
+        if (live) setCheck({ state: "idle" });
+      }
+    }, 250);
+    return () => { live = false; clearTimeout(timer); };
+  }, [code]);
+  async function paste() {
+    try { const text = await navigator.clipboard.readText(); if (text) setCode(normalize(text).slice(0, 6).replace(/^(.{3})(.+)$/, "$1-$2")); } catch {}
+  }
+  return <form onSubmit={onSubmit} onFocus={keepInView} className="auth-code-form">
+    <fieldset className="save-fields" disabled={busy}>
+      <div className="auth-code-row">
+        <Field label={t('Coach code')} name="code" required className="coach-code-input" placeholder="ABC-234" autoComplete="off" autoCapitalize="characters" spellCheck={false} maxLength={9} dir="ltr"
+          value={code} onChange={(e) => setCode(e.target.value)} aria-invalid={check.state === "invalid" || undefined}/>
+        {canPaste && <button type="button" className="auth-paste" onClick={paste}><ClipboardPaste size={17} aria-hidden="true"/>{t('Paste')}</button>}
+      </div>
+      <p className={`auth-code-status is-${check.state}`} role="status" aria-live="polite">
+        {check.state === "checking" ? t('Checking code…')
+          : check.state === "valid" ? <><Check size={16} aria-hidden="true"/>{check.coachName ? t('You’re joining {coachName}', { coachName: check.coachName }) : t('Code found')}</>
+          : check.state === "invalid" ? t('That code doesn’t match a coach. Check it with your coach and try again.') : ''}
+      </p>
+      {error && <p role="alert" className="error">{error}</p>}
+      <Button type="submit" disabled={busy || !ready || check.state === "invalid"}>{busy ? t('Opening workspace…') : t('Join your coach')}</Button>
+    </fieldset>
+  </form>;
+}
+
 export function AccountSettings({ onClose }) {
   const account = connection();
   const [invite, setInvite] = useState(""),
@@ -401,7 +508,7 @@ export function DeleteAccount({ role }) {
       <summary>{t('Delete account')}</summary>
       <p>
         {coach
-          ? t('This permanently deletes your coaching workspace: your programmes, notes, client payments, messages, documents and your Paymob connection. Clients with their own account keep it, with their workouts, food logs, measurements, check-ins and photos, and can join another coach.')
+          ? t('This permanently deletes your coaching workspace: your programs, notes, client payments, messages, documents and your Paymob connection. Clients with their own account keep it, with their workouts, food logs, measurements, check-ins and photos, and can join another coach.')
           : wearablesEnabled()
             ? t('This permanently deletes your account and everything about you: workouts, check-ins, messages, photos, voice notes, measurements and wearable readings. Connected wearables are disconnected. Your coach keeps payment records without your personal details.')
             : t('This permanently deletes your account and everything about you: workouts, check-ins, messages, photos, voice notes and measurements. Your coach keeps payment records without your personal details.')}

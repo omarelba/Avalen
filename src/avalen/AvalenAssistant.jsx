@@ -9,6 +9,30 @@ function Mark({ className = '' }) {
   return <svg className={`assistant-mark ${className}`} viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="45"/><path d="M29.5 72 50 33 70.5 72"/></svg>;
 }
 
+// Whether the floating button, centred at `center`, would cover a control or readable content:
+// a small control (a button, link, chevron, field), or text, an icon or an image. Large
+// tappable cards only count where their text or icons are, not their empty padding.
+const CONTROL = 'button, a[href], input, select, textarea, summary, label, [role="button"], [role="tab"], [role="link"]';
+export function fabCovers(center, fab) {
+  if (typeof document === 'undefined' || !document.elementsFromPoint) return false;
+  // Sample the button's real rim (it is about 60 px), not a smaller inner circle.
+  const R = Math.max(22, (fab?.getBoundingClientRect().width || 44) / 2);
+  const D = R * 0.72; // diagonal points on the same rim
+  for (const [dx, dy] of [[0, 0], [-D, -D], [D, -D], [-D, D], [D, D], [0, -R], [-R, 0], [R, 0], [0, R]]) {
+    const el = document.elementsFromPoint(center.x + dx, center.y + dy).find((node) => !fab.contains(node));
+    if (!el || el === document.documentElement || el === document.body) continue;
+    if (el.closest('.bottom-nav, nav[aria-label]')) continue; // the tab bar sits below the button
+    const control = el.closest(CONTROL);
+    if (control) {
+      const box = control.getBoundingClientRect();
+      if (box.width * box.height < 240 * 90) return true;
+    }
+    if (el.closest('svg, img, video, canvas')) return true;
+    if ([...el.childNodes].some((node) => node.nodeType === 3 && node.textContent.trim())) return true;
+  }
+  return false;
+}
+
 // A small floating Avalen mark. It opens a chat that answers from saved records,
 // with preset questions for the signed-in role.
 export function AvalenAssistant() {
@@ -36,6 +60,33 @@ export function AvalenAssistant() {
     addEventListener('scroll', onScroll, { passive: true });
     return () => { removeEventListener('scroll', onScroll); cancelAnimationFrame(frame); };
   }, []);
+  // Never sit on top of a control or text: when something is underneath, the button steps
+  // aside and comes back once the space under it is clear (checked when scrolling stops, on
+  // resize and every so often, since content changes without scrolling).
+  const [covering, setCovering] = useState(false);
+  useEffect(() => {
+    let center = null, idle = 0, clearSince = 0;
+    const measure = () => {
+      const el = fab.current;
+      if (!el || el.classList.contains('is-open')) return;
+      if (!el.classList.contains('is-tucked') && !el.classList.contains('is-covering')) {
+        const r = el.getBoundingClientRect();
+        if (r.width) center = { x: (r.left + r.right) / 2, y: (r.top + r.bottom) / 2 };
+      }
+      if (!center || document.querySelector('dialog[open], .assistant-layer')) return;
+      const hit = fabCovers(center, el);
+      if (hit) { clearSince = 0; setCovering(true); }
+      else if (!clearSince) clearSince = Date.now();
+      else if (Date.now() - clearSince > 250) setCovering(false);
+    };
+    const onScroll = () => { clearTimeout(idle); idle = setTimeout(measure, 160); };
+    const onResize = () => { center = null; setCovering(false); setTimeout(measure, 300); };
+    const tick = setInterval(measure, 700);
+    addEventListener('scroll', onScroll, { passive: true });
+    addEventListener('resize', onResize);
+    setTimeout(measure, 900);
+    return () => { clearInterval(tick); clearTimeout(idle); removeEventListener('scroll', onScroll); removeEventListener('resize', onResize); };
+  }, []);
   useEffect(() => { setMessages([]); setThinking(false); }, [role]);
   useEffect(() => {
     if (!open) return;
@@ -61,7 +112,7 @@ export function AvalenAssistant() {
   function openClient(id) { shut(); selectClient(id); }
 
   return <>
-    <button ref={fab} type="button" className={`assistant-fab ${open ? 'is-open' : ''} ${tucked && !open ? 'is-tucked' : ''}`} tabIndex={tucked && !open ? -1 : undefined} aria-label={t('Ask Avalen')} aria-expanded={open} aria-haspopup="dialog" onClick={() => { setOpen(true); requestAnimationFrame(() => input.current?.focus({ preventScroll: true })); }}>
+    <button ref={fab} type="button" className={`assistant-fab ${open ? 'is-open' : ''} ${tucked && !open ? 'is-tucked' : ''} ${covering && !tucked && !open ? 'is-tucked is-covering' : ''}`} tabIndex={(tucked || covering) && !open ? -1 : undefined} aria-label={t('Ask Avalen')} aria-expanded={open} aria-haspopup="dialog" onClick={() => { setOpen(true); requestAnimationFrame(() => input.current?.focus({ preventScroll: true })); }}>
       <Mark/><span className="assistant-fab-halo" aria-hidden="true"/>
     </button>
     {open && <div className="assistant-layer" onClick={event => { if (event.target === event.currentTarget) shut(); }}>

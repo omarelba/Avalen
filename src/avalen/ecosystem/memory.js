@@ -66,7 +66,7 @@ export function recordChanges(
     const old = before.clients.find((c) => c.id === client.id);
     if (!old) continue;
     for (const [key, type, title] of [
-      ["program", "programme", "Programme updated"],
+      ["program", "programme", "Program updated"],
       ["nutrition", "nutrition", "Nutrition plan updated"],
       ["schedule", "schedule", "Training schedule updated"],
       ["checkinPlan", "checkin-plan", "Check-in plan updated"],
@@ -119,7 +119,7 @@ export function recordChanges(
                 e.explanation &&
                 !before.timeline.some((b) => b.id === e.id),
             )
-              ? `Your coach updated your ${key === "program" ? "training programme" : key === "nutrition" ? "nutrition plan" : "training schedule"}.`
+              ? `Your coach updated your ${key === "program" ? "training program" : key === "nutrition" ? "nutrition plan" : "training schedule"}.`
               : null,
         },
       );

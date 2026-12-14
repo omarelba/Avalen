@@ -39,7 +39,7 @@ function ProgramTemplates({ client, replacing, done, setDone }) {
     const template = templates.find((p) => p.id === choice);
     if (!template || saving) return;
     setDone('');
-    if (await save((d) => { applyProgramTemplate(d, client.id, template, dayKey()); decision(d, client.id, 'Programme assigned', template.name); })) {
+    if (await save((d) => { applyProgramTemplate(d, client.id, template, dayKey()); decision(d, client.id, 'Program assigned', template.name); })) {
       setDone(t('{name} now follows “{template}”, starting today.', { name: first, template: t(template.name) }));
       setOpen(false);
     }
@@ -61,12 +61,12 @@ function ProgramTemplates({ client, replacing, done, setDone }) {
           {templates.map((p) => <option key={p.id} value={p.id}>{t(p.name)} · {t('{weeks} weeks', { weeks: p.weeks })}</option>)}
         </select>
       </Field>
-      {replacing && <p className="muted">{t('This replaces {name}’s current programme from today. Completed workouts are kept.', { name: first })}</p>}
+      {replacing && <p className="muted">{t('This replaces {name}’s current program from today. Completed workouts are kept.', { name: first })}</p>}
       <div className="button-row">
         <Button small disabled={saving || !choice} onClick={useTemplate}>{saving ? t('Saving…') : t('Use this template')}</Button>
         {replacing && <button type="button" className="text-link" disabled={saving} onClick={() => setOpen(false)}>{t('Cancel')}</button>}
       </div>
-    </div> : <p className="muted">{t('No programme templates yet. Save a client’s programme as a template, or create one in Programs.')}</p>)}
+    </div> : <p className="muted">{t('No program templates yet. Save a client’s program as a template, or create one in Programs.')}</p>)}
     {done && <Notice>{done}</Notice>}
     {error && <p role="alert" className="error">{error}</p>}
   </div>;
@@ -75,11 +75,11 @@ function ProgramTemplates({ client, replacing, done, setDone }) {
 export function ClientPlan({client, onEdit}) {
   const {data, subtab, setSubtab} = useApp();
   const pending = (data.scheduleProposals || []).filter(row => row.clientId === client.id && row.status === 'pending').length;
-  const [initialTab] = useState(pending ? 'Schedule' : 'Programme');
+  const [initialTab] = useState(pending ? 'Schedule' : 'Program');
   const [note, setNote] = useState({ clientId: '', text: '' });
   const templateNote = note.clientId === client.id ? note.text : '';
   const setTemplateNote = (text) => setNote({ clientId: client.id, text });
-  const tab = ['Programme', 'Schedule', 'Habits'].includes(subtab) ? subtab : initialTab;
+  const tab = ['Program', 'Schedule', 'Habits'].includes(subtab) ? subtab : initialTab;
   const phone = usePhone(), reduced = useMotionReduced();
   const sections = { Schedule: useRef(null), Habits: useRef(null) };
   // On a phone, a link to the Schedule or Habits tab opens the page at that section.
@@ -87,25 +87,25 @@ export function ClientPlan({client, onEdit}) {
     if (phone && (subtab === 'Schedule' || subtab === 'Habits')) sections[subtab].current?.scrollIntoView({ block: 'start', behavior: reduced ? 'auto' : 'smooth' });
   }, [phone, subtab]); // eslint-disable-line react-hooks/exhaustive-deps
   const programme = hasProgram(client) ? <>
-      <section className="card"><span className="eyebrow">{client.program.phase}</span><h2>{t(client.program.name)}</h2><p>{t('{weeks} weeks · ends {shortDate}', { weeks: client.program.weeks, shortDate: shortDate(client.programEnd) })}</p><Button onClick={onEdit}>{t('Edit programme')} <ArrowRight size={17}/></Button><ProgramTemplates key={client.program.id} client={client} replacing done={templateNote} setDone={setTemplateNote}/></section>
+      <section className="card"><span className="eyebrow">{client.program.phase}</span><h2>{t(client.program.name)}</h2><p>{t('{weeks} weeks · ends {shortDate}', { weeks: client.program.weeks, shortDate: shortDate(client.programEnd) })}</p><Button onClick={onEdit}>{t('Edit program')} <ArrowRight size={17}/></Button><ProgramTemplates key={client.program.id} client={client} replacing done={templateNote} setDone={setTemplateNote}/></section>
       <section className="card programme-week-summary" aria-label={t('Weekly schedule')}><span className="eyebrow">{t('EACH WEEK')}</span>
         <ol>{programWeek(client, dayKey()).map((id, i) => <li key={WEEKDAYS[i]}><span>{t(WEEKDAYS[i])}</span><b>{id ? t(client.program.days.find(d => d.id === id)?.name || '') : t('Rest day')}</b></li>)}</ol>
       </section>
       <div className="coach-programme-days">{client.program.days.map(day => <MotionDetails key={day.id}><summary><span><b>{t(day.name)}</b><small>{t('{length} exercises · {minutes} min', { length: day.exercises.length, minutes: day.minutes })}</small></span><ChevronRight size={18}/></summary>{day.exercises.map(exercise => <div className="simple-row" key={exercise.id}><span><b>{t(exercise.name)}</b><small>{exercise.sets} × {exercise.reps}{exercise.kind === 'Duration' ? ' sec' : ' reps'} · {exercise.weight} {t('kg ·')} {exercise.rest}{t('s rest')}</small></span></div>)}</MotionDetails>)}</div>
       <ProgressionSuggestions client={client}/>
     </>
-    : <section className="card"><h2>{t('No programme yet')}</h2><p className="muted">{t('Build {name}’s workouts and choose which days of the week they train. The client sees their plan as soon as you save it.', { name: client.name.split(' ')[0] })}</p><Button onClick={onEdit}>{t('Create programme')} <ArrowRight size={17}/></Button><ProgramTemplates client={client} done={templateNote} setDone={setTemplateNote}/></section>;
+    : <section className="card"><h2>{t('No program yet')}</h2><p className="muted">{t('Build {name}’s workouts and choose which days of the week they train. The client sees their plan as soon as you save it.', { name: client.name.split(' ')[0] })}</p><Button onClick={onEdit}>{t('Create program')} <ArrowRight size={17}/></Button><ProgramTemplates client={client} done={templateNote} setDone={setTemplateNote}/></section>;
   const schedule = <><SmartSchedule client={client} coach/><ScheduleEditor client={client}/><TravelPlan client={client}/></>;
   const habits = <HabitEditor key={client.id} client={client}/>;
   if (phone) return <div className="coach-plan-workspace coach-plan-page">
     {pending > 0 && <button type="button" className="plan-review-banner" onClick={() => sections.Schedule.current?.scrollIntoView({ block: 'start', behavior: reduced ? 'auto' : 'smooth' })}>{t('Schedule changes to review: {count}', { count: pending })}<ArrowRight size={16}/></button>}
-    <section className="plan-section" aria-labelledby="plan-programme"><h2 id="plan-programme">{t('Programme')}</h2>{programme}</section>
+    <section className="plan-section" aria-labelledby="plan-programme"><h2 id="plan-programme">{t('Program')}</h2>{programme}</section>
     <section className="plan-section" ref={sections.Schedule} aria-labelledby="plan-schedule"><h2 id="plan-schedule">{t('Schedule')}</h2>{schedule}</section>
     <section className="plan-section" ref={sections.Habits} aria-labelledby="plan-habits"><h2 id="plan-habits">{t('Habits')}</h2>{habits}</section>
   </div>;
   return <div className="coach-plan-workspace">
-    <Tabs label={t('Plan tools')} items={['Programme', ['Schedule', `Schedule${pending ? ` · ${pending} to review` : ''}`], 'Habits']} value={tab} onChange={setSubtab}/>
-    {tab === 'Programme' && programme}
+    <Tabs label={t('Plan tools')} items={['Program', ['Schedule', `Schedule${pending ? ` · ${pending} to review` : ''}`], 'Habits']} value={tab} onChange={setSubtab}/>
+    {tab === 'Program' && programme}
     {tab === 'Schedule' && schedule}
     {tab === 'Habits' && habits}
   </div>;

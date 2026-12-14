@@ -11,7 +11,7 @@ test("coach covers, custom habits, membership and branding flow through to clien
     .filter({ has: page.getByRole("heading", { name: "Jordan Williams" }) })
     .click();
   await page.getByRole("tab", { name: "Plan", exact: true }).click();
-  await page.getByRole("button", { name: "Edit programme" }).click();
+  await page.getByRole("button", { name: "Edit program" }).click();
   await page
     .getByLabel("Upload a workout cover")
     .setInputFiles("src/assets/share-track-dawn-v2.jpg");
@@ -19,7 +19,7 @@ test("coach covers, custom habits, membership and branding flow through to clien
     page.getByText("share-track-dawn-v2.jpg", { exact: true }),
   ).toBeVisible();
   await page
-    .getByRole("button", { name: "Save programme", exact: true })
+    .getByRole("button", { name: "Save program", exact: true })
     .click();
   // On a phone the coach's plan is one page; Habits is its last section.
   await page.getByRole("region", { name: "Habits", exact: true }).scrollIntoViewIfNeeded();
@@ -205,12 +205,12 @@ test("coach programme and member post are reflected on client side", async ({
     .filter({ has: page.getByRole("heading", { name: "Jordan Williams" }) })
     .click();
   await page.getByRole("tab", { name: "Plan", exact: true }).click();
-  await page.getByRole("button", { name: "Edit programme" }).click();
+  await page.getByRole("button", { name: "Edit program" }).click();
   await page
     .getByLabel("Workout name", { exact: true })
     .fill("Upper Body · Quality First");
   await page
-    .getByRole("button", { name: "Save programme", exact: true })
+    .getByRole("button", { name: "Save program", exact: true })
     .click();
   await nav(page, "Chats").click();
   await page.getByRole("tab", { name: "Feed", exact: true }).click();

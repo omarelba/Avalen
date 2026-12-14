@@ -1,4 +1,5 @@
 import React from 'react';
+import { Photo } from './photo.jsx';
 import {ArrowUpRight,ArrowRight,Check,Clock3,Play} from 'lucide-react';
 import {useApp} from './context.js';
 import {shortDate,dayKey,useFile} from './store.js';
@@ -30,5 +31,5 @@ export function ResumeWorkout({compact=false}){
 
 function ResumeExercisePhoto({exercise}) {
  const photo=useFile(exercise.imageFile?.id);
- return <img src={photo || exerciseImage(exercise)} alt="" decoding="async"/>;
+ return <Photo src={photo || exerciseImage(exercise)} fallback={exerciseImage(exercise)} alt="" eager/>;
 }

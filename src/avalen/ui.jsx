@@ -13,14 +13,16 @@ import {
   X,
   Image as ImageIcon,
 } from "lucide-react";
-import { dayKey, offsetDay, dateOf, initials, useFile, scheduleDay } from "./store.js";
-import rack from "../assets/share-strength-rack-v2.jpg";
-import weights from "../assets/share-dumbbells-studio-v2.jpg";
-import track from "../assets/share-track-dawn-v2.jpg";
-import recovery from "../assets/share-recovery-v2.jpg";
-import night from "../assets/share-night-gym-v2.jpg";
-import mountain from "../assets/avalen-mountains.jpg";
+import { dayKey, offsetDay, dateOf, initials, getFile, useFile, scheduleDay } from "./store.js";
+import rack from "../assets/share-strength-rack-v2.webp";
+import weights from "../assets/share-dumbbells-studio-v2.webp";
+import track from "../assets/share-track-dawn-v2.webp";
+import recovery from "../assets/share-recovery-v2.webp";
+import night from "../assets/share-night-gym-v2.webp";
+import mountain from "../assets/avalen-mountains.webp";
 import { t, locale } from './i18n.js';
+import { Photo } from './photo.jsx';
+import { supplied } from './imagery.js';
 import { haptic, tickHaptic } from './haptics.js';
 export const IMAGES = [rack, weights, track, recovery, night];
 export { mountain };
@@ -55,10 +57,29 @@ export function Mark({ large = false }) {
     </svg>
   );
 }
-export function Avatar({ name, size = "normal" }) {
+// Profile photos are small and shown many times (lists, headers, threads): each file is
+// fetched once and kept for the session.
+const photoUrls = new Map();
+function usePhotoUrl(id) {
+  const [url, setUrl] = useState(() => (id && typeof photoUrls.get(id) === 'string' ? photoUrls.get(id) : ''));
+  useEffect(() => {
+    if (!id) { setUrl(''); return; }
+    let live = true;
+    const known = photoUrls.get(id);
+    if (typeof known === 'string') { setUrl(known); return; }
+    const pending = known || getFile(id).then((blob) => { const value = blob ? URL.createObjectURL(blob) : null; photoUrls.set(id, value); return value; }).catch(() => { photoUrls.set(id, null); return null; });
+    photoUrls.set(id, pending);
+    pending.then((value) => { if (live) setUrl(value || ''); });
+    return () => { live = false; };
+  }, [id]);
+  return url;
+}
+// Initials until (or unless) there's a profile photo.
+export function Avatar({ name, size = "normal", photo }) {
+  const url = usePhotoUrl(photo?.id);
   return (
-    <span className={`avatar ${size}`} aria-label={name}>
-      {initials(name)}
+    <span className={`avatar ${size} ${url ? 'has-photo' : ''}`} aria-label={name}>
+      {url ? <img src={url} alt="" decoding="async"/> : initials(name)}
     </span>
   );
 }
@@ -161,10 +182,47 @@ export function SectionHead({ title, action }) {
     </div>
   );
 }
-export function Empty({ icon: Icon = ImageIcon, title, detail, action }) {
+// Shared building blocks (UX overhaul Phase 2). Rows, switches, badges and loading
+// placeholders look and behave the same on every screen.
+
+// A settings or list row: icon, title, one line of detail and a chevron (or any trailing
+// element). A link when given `href`, otherwise a button.
+export function ListRow({ icon: Icon, title, detail, href, trailing, className = "", children, ...props }) {
+  const body = <>
+    {Icon && <Icon size={19} aria-hidden="true" />}
+    <span><b>{title}</b>{detail && <small>{detail}</small>}{children}</span>
+    {trailing === undefined ? <ChevronRight size={16} aria-hidden="true" /> : trailing}
+  </>;
+  return href
+    ? <a className={`simple-row ${className}`} href={href} {...props}>{body}</a>
+    : <button type="button" className={`simple-row ${className}`} {...props}>{body}</button>;
+}
+// A row with an on/off switch. The whole row is the label, so the switch has a 44 pt target.
+export function ToggleRow({ icon: Icon, title, detail, checked, onChange, disabled }) {
+  return <label className="simple-row toggle-row">
+    {Icon && <Icon size={19} aria-hidden="true" />}
+    <span><b>{title}</b>{detail && <small>{detail}</small>}</span>
+    <input type="checkbox" role="switch" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
+  </label>;
+}
+// A small status label. Tones carry meaning only: green = on track or done, amber = needs
+// attention, red = overdue or an error, accent = new; neutral otherwise.
+export function Badge({ tone = "neutral", className = "", children, ...props }) {
+  return <span className={`badge badge-${tone} ${className}`} {...props}>{children}</span>;
+}
+// A loading placeholder in the shape of what's coming: a few lines, or a block.
+export function Skeleton({ lines = 3, block = false, label = t('Loading'), className = "" }) {
+  return <div className={`skeleton-group ${className}`} role="status" aria-busy="true" aria-label={label}>
+    {block && <i className="sk-block" />}
+    {Array.from({ length: lines }, (_, i) => <i key={i} className={i === 0 ? "sk-title" : "sk-row"} />)}
+  </div>;
+}
+export function Empty({ icon: Icon = ImageIcon, title, detail, action, art }) {
+  // A supplied picture for this empty state (src/assets/imagery/empty-states/<art>.webp), else the icon.
+  const picture = art && supplied('empty-states', art);
   return (
-    <div className="empty">
-      <Icon size={26} />
+    <div className={`empty ${picture ? 'has-art' : ''}`}>
+      {picture ? <Photo className="empty-art" src={picture} alt="" ratio="3:2" /> : <Icon size={26} />}
       <h3>{title}</h3>
       <p>{detail}</p>
       {action}
@@ -482,6 +540,22 @@ export function Modal({ title, onClose, children, wide = false, className = "", 
     </dialog>
   );
 }
+// A date field shows its date in the app's own format ("Sep 17, 2026"), the same as
+// every other date in Avalen, rather than the browser's regional "17/09/2026". The native
+// date input stays underneath, so tapping it still opens the system date picker.
+function DateShell({ input, children }) {
+  const { type, value } = input.props || {};
+  if (type !== 'date' || value === undefined) return children;
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(value || '') ? new Date(`${value}T12:00:00`) : null;
+  const text = date && Number.isFinite(date.getTime())
+    ? date.toLocaleDateString(locale(), { month: 'short', day: 'numeric', year: 'numeric' })
+    : t('Choose a date');
+  const open = (event) => { if (event.target.matches?.('input[type="date"]')) try { event.target.showPicker?.(); } catch { /* not allowed here */ } };
+  return <span className={`date-shell ${date ? '' : 'is-empty'}`} onClick={open}>
+    {children}
+    <span className="date-shell-text" aria-hidden="true">{text}</span>
+  </span>;
+}
 export function Field({ label, hint, children, ...props }) {
   const hintId = useId();
   const [error, setError] = useState('');
@@ -496,7 +570,7 @@ export function Field({ label, hint, children, ...props }) {
   return (
     <label className="field">
       <span id={labelId}>{label}</span>
-      {children ? (React.isValidElement(children) && ['input', 'select', 'textarea'].includes(children.type) ? React.cloneElement(children, { 'aria-labelledby': children.props['aria-labelledby'] || labelId }) : children) : <input {...props}
+      {children ? (React.isValidElement(children) && ['input', 'select', 'textarea'].includes(children.type) ? <DateShell input={children}>{React.cloneElement(children, { 'aria-labelledby': children.props['aria-labelledby'] || labelId })}</DateShell> : children) : <DateShell input={{ props }}><input {...props}
         aria-labelledby={props['aria-labelledby'] || labelId}
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? errorId : hint ? hintId : props['aria-describedby']}
@@ -508,7 +582,7 @@ export function Field({ label, hint, children, ...props }) {
           setError('');
           props.onChange?.(event);
         }}
-      />}
+      /></DateShell>}
       {hint && !error && <small id={hintId} className="field-hint muted">{hint}</small>}
       {error && <small id={errorId} className="error" role="alert">{error}</small>}
     </label>

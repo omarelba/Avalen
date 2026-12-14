@@ -170,6 +170,17 @@ export function createOpenAccountRoutes(ctx) {
       return login(res, user);
     }
 
+    // Checks a coach code while the client types it, before they create an account.
+    // Answers only whether it matches and the coach's display name.
+    if (url.pathname === "/api/coach-code/check" && req.method === "POST") {
+      limit(req, "coach-code-check", 30);
+      const input = await body(req, 512);
+      const workspaceId = await ctx.codes.find(input.code);
+      const row = workspaceId && (await store.workspaces.get(workspaceId));
+      if (!row) return { valid: false };
+      return { valid: true, coachName: String(row.data?.coach?.name || "").trim().slice(0, 100) || null };
+    }
+
     // A client joins a coach with the coach's code and becomes one of their clients.
     if (url.pathname === "/api/signup/client" && req.method === "POST") {
       limit(req, "signup");

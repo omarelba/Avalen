@@ -2,6 +2,7 @@
 // "today" route renders EditorialHome (see editorial.jsx) instead. Exported in
 // case something still depends on it; safe to delete if nothing does.
 import { useApp } from '../context.js';
+import { Photo } from '../photo.jsx';
 import { useState } from 'react';
 import { Dumbbell, ChevronRight, Check, Clock3, Footprints, Lock, ArrowRight, Share2, MessageCircle, Flame, Plus } from 'lucide-react';
 import { dayKey, offsetDay, scheduleDay, shortDate, sum, useFile } from '../store.js';
@@ -9,7 +10,7 @@ import { targetsFor } from '../nutrition-model.js';
 import { groupLabel } from '../exercise-catalogue.js';
 import { exerciseImage } from '../ExerciseMedia.jsx';
 import trainingPortrait from '../../assets/campaign-athlete.webp';
-import recoveryCover from '../../assets/share-recovery-v2.jpg';
+import recoveryCover from '../../assets/share-recovery-v2.webp';
 import { Hydration } from '../ReferenceMotion.jsx';
 import { ResumeWorkout } from '../resume.jsx';
 import { Avatar, Button, Calendar, Meter, SectionHead } from '../ui.jsx';
@@ -50,7 +51,7 @@ export function Today() {
           <Calendar selected={date} onChange={setDate} client={client} sessions={data.sessions}/>
           {isToday && data.drafts[client.id] ? <ResumeWorkout /> : (
             <section id="training-session" className={`workout-hero card ${completed ? 'done' : ''}`} style={{backgroundImage: `url(${coverUrl || (day ? trainingPortrait : recoveryCover)})`}}>
-              <div className="session-photo" aria-hidden="true"><img src={coverUrl || (day ? trainingPortrait : recoveryCover)} alt=""/></div>
+              <div className="session-photo" aria-hidden="true"><Photo src={coverUrl || (day ? trainingPortrait : recoveryCover)} fallback={day ? trainingPortrait : recoveryCover} alt="" eager/></div>
               <div className="workout-card-top"><span>{isToday ? t('TODAY’S SESSION') : shortDate(date)}</span><span className="workout-tag">{completed ? <><Check size={12}/>{t('Completed')}</> : day ? <><Dumbbell size={12}/>{t('Workout')}</> : t('Recovery')}</span></div>
               <h2>{day?.name || t('Space to recover.')}</h2>
               {muscles.length > 0 && <div className="muscle-tags" aria-label={t('Muscle groups')}>{muscles.map(group => <span key={group}>{groupLabel(group)}</span>)}</div>}
@@ -67,14 +68,14 @@ export function Today() {
               return <SessionPreview key={d.id} number={i + 1} day={d} next={next} onSelect={() => { if (!next) return; setDate(next.date); window.scrollTo({top:0,behavior:data.settings.reducedMotion || matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'}); }}/>
             })}</div>
           </section>
-          <button className="programme-link-row" aria-label={t('View programme')} onClick={() => navigate('plan','Training')}><span><b>{t(client.program.name)}</b><small>{t('{weeks} weeks · {phase}', { weeks: client.program.weeks, phase: client.program.phase })}</small></span><ArrowRight size={20}/></button>
+          <button className="programme-link-row" aria-label={t('View program')} onClick={() => navigate('plan','Training')}><span><b>{t(client.program.name)}</b><small>{t('{weeks} weeks · {phase}', { weeks: client.program.weeks, phase: client.program.phase })}</small></span><ArrowRight size={20}/></button>
           <section className="daily-summary" aria-label={t('Daily activity')}>
             <div><Dumbbell size={17}/><span><b>{Math.round(weekVolume).toLocaleString()}<em> kg</em></b><small>{t('volume lifted this week')}</small></span></div>
             <div><Footprints size={17}/><span><b>{(values.steps || 0).toLocaleString()}</b><small>{isToday ? t('steps today') : t('steps logged')}</small></span></div>
             <button aria-label={t('Update daily habits')} onClick={() => navigate('plan','Habits')}><ArrowRight size={18}/></button>
           </section>
           <section className="coach-note card">
-            <div className="coach-note-heading"><Avatar name={data.coach.name}/><span><b>{t(data.coach.name)}</b><small>{t('Your coach')}</small></span><MessageCircle size={18}/></div>
+            <div className="coach-note-heading"><Avatar name={data.coach.name} photo={data.coach.photo}/><span><b>{t(data.coach.name)}</b><small>{t('Your coach')}</small></span><MessageCircle size={18}/></div>
             <h2>{coachMessage ? t('A note from your coach.') : t('Let’s check in.')}</h2>
             <p>{coachMessage ? coachMessage.text.slice(0, 180) + (coachMessage.text.length > 180 ? '…' : '') : t('Share how training is feeling and get help with your plan.')}</p>
             <div className="coach-note-actions"><button className="text-link" onClick={() => ask('Today’s training', 'How I’m feeling today: ')}>{t('Message your coach')} <ArrowRight size={15}/></button><button className="text-link" onClick={() => navigate('coach','Check-in')}>{t('Weekly Check-in')} <ChevronRight size={14}/></button></div>
@@ -101,7 +102,7 @@ export function Today() {
 function SessionPreview({ day, next, onSelect, number }) {
   const coverUrl = useFile(day.coverFile?.id);
   return <button className="session-preview" disabled={!next} aria-label={t('Preview {name}', { name: day.name })} onClick={onSelect}>
-    <img src={coverUrl || (day.exercises[0] ? exerciseImage(day.exercises[0]) : recoveryCover)} alt=""/>
+    <Photo src={coverUrl || (day.exercises[0] ? exerciseImage(day.exercises[0]) : recoveryCover)} fallback={recoveryCover} alt=""/>
     <span className="preview-number">{String(number).padStart(2,'0')}</span><span className="preview-tags"><span><Clock3 size={11}/>{day.minutes} {t('min')}</span><span>{next ? shortDate(next.date) : t('Unscheduled')}</span></span>
     <span className="preview-title">{t(day.name)}<ArrowRight size={14}/></span>
     <span className="preview-prescription">{t('{length} exercises · {sum} sets', { length: day.exercises.length, sum: sum(day.exercises, e => Number(e.sets)) })}</span>

@@ -10,6 +10,7 @@ export default {
   'Feed': 'المنشورات',
   'Plan': 'الخطة',
   'Programme': 'البرنامج',
+  'Program': 'البرنامج',
   'Schedule': 'الجدول',
   'Subscriptions': 'الاشتراكات',
   'Brand': 'العلامة',

@@ -21,7 +21,8 @@
 .exercise-video-name b { font-size: 14px; font-weight: 600; }
 .exercise-video-name small { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
 .add-video-button, .exercise-video-replace { position: relative; overflow: hidden; cursor: pointer; }
-.add-video-button { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 18px; border-radius: 999px; background: var(--text); color: var(--bg); font-size: 14px; font-weight: 600; }
+/* Secondary: "Save programme" stays the one primary action in the builder. */
+.add-video-button { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--text); font-size: 14px; font-weight: 600; }
 .add-video-button input, .exercise-video-replace input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 .exercise-video-replace { display: inline-flex; align-items: center; min-height: 44px; }
 .video-preview { position: relative; display: grid; place-items: center; flex: none; width: 64px; height: 64px; border-radius: 12px; overflow: hidden; background: #000; color: #fff; }

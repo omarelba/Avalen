@@ -240,3 +240,5 @@
 .primary > svg.lucide-arrow-right { transition: transform var(--motion-state) var(--ease-settle); }
 .primary:active:not(:disabled) > svg.lucide-arrow-right { transform: translateX(3px); }
 @media (hover: hover) { .primary:hover:not(:disabled) > svg.lucide-arrow-right { transform: translateX(3px); } }
+/* Right to left: the knob starts on the right and moves left when on. */
+[dir="rtl"] .simple-row input[type="checkbox"][role="switch"]:checked::before { transform: translateX(-18px); }

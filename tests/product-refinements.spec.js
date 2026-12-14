@@ -24,10 +24,10 @@ test('nutrition coach drafts survive tabs and reload, publish only after explici
 });
 
 test('programme editing draft survives closing the builder without changing the assigned plan', async ({page:p}) => {
- await demo(p); await coachClient(p); await p.getByRole('tab',{name:'Plan',exact:true}).click(); await p.getByRole('button',{name:'Edit programme',exact:true}).click();
- await p.getByLabel('Programme name',{exact:true}).fill('Strength · next phase'); await p.getByRole('button',{name:'Close dialog',exact:true}).click();
+ await demo(p); await coachClient(p); await p.getByRole('tab',{name:'Plan',exact:true}).click(); await p.getByRole('button',{name:'Edit program',exact:true}).click();
+ await p.getByLabel('Program name',{exact:true}).fill('Strength · next phase'); await p.getByRole('button',{name:'Close dialog',exact:true}).click();
  expect((await state(p)).clients[0].program.name).not.toBe('Strength · next phase');
- await p.getByRole('button',{name:'Edit programme',exact:true}).click(); await expect(p.getByLabel('Programme name',{exact:true})).toHaveValue('Strength · next phase');
+ await p.getByRole('button',{name:'Edit program',exact:true}).click(); await expect(p.getByLabel('Program name',{exact:true})).toHaveValue('Strength · next phase');
 });
 
 test('quick meal review confirms above the fold; editing, completion and removal undo preserve records', async ({page:p}) => {

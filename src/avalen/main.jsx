@@ -58,6 +58,7 @@ import {
   Modal,
   Notice,
   releaseStalePageLock,
+  Skeleton,
 } from "./ui.jsx";
 import { Plan, Progress, Nutrition } from "./client.jsx";
 import { Appearance, ConnectedDevices } from "./preferences.jsx";
@@ -87,7 +88,7 @@ import { ChatScreen } from "./Chat.jsx";
 import { MegaCelebration, useMegaMilestone } from "./Milestones.jsx";
 import { CheckinDuePrompt } from "./checkin-due.jsx";
 import { Walkthrough, useWalkthrough, walkthroughSeen } from "./Walkthrough.jsx";
-import { tickHaptic, warningHaptic } from './haptics.js';
+import { errorHaptic, installTapHaptics, tickHaptic } from './haptics.js';
 import "./tokens.css";
 import "./avalen.css";
 import "./refinements.css";
@@ -97,6 +98,7 @@ import "./editorial.css";
 import "./product-refinements.css";
 import "./checkins.css";
 import "./ecosystem/ecosystem.css";
+import "./auth/auth.css";
 import "./motion.css";
 import "./essential-flows.css";
 import "./experience-polish.css";
@@ -112,6 +114,9 @@ import "./refresh.css";
 import "./rtl.css";
 import "./motion-language.css";
 import "./programme-builder.css";
+import "./coach-home.css";
+import "./photo.css";
+import { newMembers, joinedLabel } from "./coach-today.js";
 import { ClientPayments } from "./payments.jsx";
 import { AvalenAssistant } from "./AvalenAssistant.jsx";
 
@@ -142,7 +147,7 @@ function App() {
   // A warning haptic when a form can't be submitted because a field is invalid (once per attempt).
   useEffect(() => {
     let last = 0;
-    const onInvalid = () => { const now = Date.now(); if (now - last > 600) { last = now; warningHaptic(); } };
+    const onInvalid = () => { const now = Date.now(); if (now - last > 600) { last = now; errorHaptic(); } };
     document.addEventListener('invalid', onInvalid, true);
     return () => document.removeEventListener('invalid', onInvalid, true);
   }, []);
@@ -311,10 +316,11 @@ function App() {
   };
   const unread = data.messages.filter(
     (m) =>
-      (role === 'coach' || m.clientId === client.id) &&
+      (role === 'coach' ? !data.coach.chatPrefs?.muted?.includes(m.clientId) : m.clientId === client.id) &&
       m.from === (role === "coach" ? "client" : "coach") &&
       !m.read,
   ).length;
+  const freshMembers = role === "coach" ? newMembers(data).length : 0;
   useEffect(() => {
     document.documentElement.dataset.motion = data.settings.reducedMotion
       ? "reduced"
@@ -393,13 +399,13 @@ function App() {
             {role === 'client' && screen === 'chat' && !data.coachless && <ChatScreen onBack={() => (history.state?.avalenParent ? history.back() : navigate('today'))} />}
             <header className="app-header" inert={chatOpen || undefined}>
               <div className="header-identity">
-                <button className="profile-button" aria-label={role === 'coach' ? t('Coach brand settings') : t('Your profile')} onClick={() => navigate(role === 'coach' ? 'business' : 'you', role === 'coach' ? 'Brand' : '')}><Avatar name={role === 'coach' ? data.coach.name : client.name}/></button>
+                <button className="profile-button" aria-label={role === 'coach' ? t('Coach brand settings') : t('Your profile')} onClick={() => navigate(role === 'coach' ? 'business' : 'you', role === 'coach' ? 'Brand' : '')}><Avatar name={role === 'coach' ? data.coach.name : client.name} photo={role === 'coach' ? data.coach.photo : client.photo}/></button>
                 <span className="header-wordmark">AVALEN</span>
                 {connection()?<button className="text-link" onClick={()=>setAccountSettings(true)}>{t('Account')}</button>:<label className="role-select"><select aria-label={t('Workspace role')} value={role} onChange={e => changeRole(e.target.value)}><option value="client">{t('Client')}</option><option value="coach">{t('Coach')}</option></select></label>}
               </div>
               <div className="header-actions">{role === 'client' && <><IconButton label={t('Search sessions')} disabled={navigatingBack} onClick={()=>setSearch(true)}><Search size={22}/></IconButton></>}{role === "client"
                 ? <IconButton label={t('More')} className={`icon-btn header-more ${['you', 'coach'].includes(screen) ? 'is-active' : ''}`} aria-current={['you', 'coach'].includes(screen) ? 'page' : undefined} onClick={() => { if (screen !== 'you') tickHaptic(); navigate('you'); }}><Settings size={21}/></IconButton>
-                : <IconButton label={t('Notifications')} onClick={() => setNotifications(true)}><Bell size={20}/>{unread > 0 && <i className="notification-dot"/>}</IconButton>}</div>
+                : <IconButton label={t('Notifications')} onClick={() => setNotifications(true)}><Bell size={20}/>{(unread > 0 || freshMembers > 0) && <i className="notification-dot"/>}</IconButton>}</div>
             </header>
             <main
               inert={chatOpen || undefined}
@@ -409,7 +415,7 @@ function App() {
               tabIndex={-1}
             >
               {storageError && <Notice>{storageError}{unsavedAction()&&<div className="button-row"><Button small onClick={async()=>{try{await retryUnsent();notify(t('Action saved. Reload this view before repeating it.'));}catch(e){notify(e.message);}}}>{t('Retry unsaved action')}</Button><Button small secondary onClick={()=>download(new Blob([JSON.stringify(unsavedAction(),null,2)],{type:'application/json'}),'avalen-unsaved-action.json')}>{t('Download recovery copy')}</Button><button className="text-link muted" onClick={()=>{discardUnsent();notify(t('Unconfirmed action removed from this device. Reload to check the server before entering it again.'));}}>{t('Discard local retry')}</button></div>}</Notice>}
-              <Suspense fallback={<div className="route-loader route-skeleton" role="status" aria-label={t('Loading workspace')} aria-busy="true"><i className="sk-eyebrow"/><i className="sk-title"/><i className="sk-block"/><i className="sk-row"/><i className="sk-row"/></div>}>
+              <Suspense fallback={<Skeleton className="route-loader route-skeleton" block lines={3} label={t('Loading workspace')}/>}>
               {data.coachless ? <CoachlessHome coachless={data.coachless} /> : noClients ? <FirstClient onAccount={() => setAccountSettings(true)} /> : exerciseDetail ? <ExerciseDetail key={exerciseDetail.name} exercise={exerciseDetail} client={viewedClient} coachView={role === 'coach'} onBack={closeExercise}/> : sessionDetail ? <SessionDetail key={sessionDetail.day.id} session={sessionDetail} onBack={closeSession}/> : screen === "today" ? (
                 <EditorialHome />
               ) : screen === "plan" ? (
@@ -455,6 +461,7 @@ function App() {
                   <Icon size={21} strokeWidth={screen === id ? 2.4 : 1.5} />
                   <span>{t(label)}</span>
                   {id === (role === "coach" ? "inbox" : "chat") && unread > 0 && <i aria-label={t('{unread} unread messages', { unread })}>{unread}</i>}
+                  {role === "coach" && ["dashboard", "clients"].includes(id) && freshMembers > 0 && <i className="nav-new" aria-label={freshMembers === 1 ? t('1 new member') : t('{count} new members', { count: freshMembers })}>{freshMembers}</i>}
                 </button>
               ))}
             </nav>
@@ -492,7 +499,22 @@ function App() {
       {notifications && (
         <Modal title={t('Your updates')} onClose={() => setNotifications(false)}>
           {role === "coach"
-            ? data.clients.flatMap((c) =>
+            ? [...newMembers(data).map(({ client: c, joinedDays, next }) => (
+                  <button
+                    className="simple-row"
+                    key={`new-${c.id}`}
+                    onClick={() => {
+                      setNotifications(false);
+                      navigate("dashboard");
+                    }}
+                  >
+                    <span>
+                      <b>{t('{name} joined', { name: c.name })}</b>
+                      <small className="amber">{joinedLabel(joinedDays)}{next ? ` · ${next.label}` : ''}</small>
+                    </span>
+                    <ChevronRight size={16} />
+                  </button>
+                )), ...data.clients.flatMap((c) =>
                 attentionFor(data, c).map((f) => (
                   <button
                     className="simple-row"
@@ -509,7 +531,7 @@ function App() {
                     <ChevronRight size={16} />
                   </button>
                 )),
-              )
+              )]
             : data.messages
                 .filter((m) => m.clientId === client.id && m.from === "coach")
                 .slice(-5)
@@ -565,6 +587,7 @@ class ErrorBoundary extends React.Component {
   }
 }
 startDomTranslation();
+installTapHaptics(); // before sign-in, so the welcome screen and sign-up have haptics too
 createRoot(document.getElementById("root")).render(
   <ErrorBoundary>
     <AccountGate><App /></AccountGate>

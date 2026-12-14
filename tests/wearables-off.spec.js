@@ -22,8 +22,8 @@ for (const iPhone of [false, true]) {
     await expect(page.locator('.wearable-home-connect, .wearable-card')).toHaveCount(0);
     await noWearables(page);
 
-    await page.getByRole('button', { name: 'Customise home' }).click();
-    const editor = page.getByRole('dialog', { name: 'Customise home' });
+    await page.getByRole('button', { name: 'Customize home' }).click();
+    const editor = page.getByRole('dialog', { name: 'Customize home' });
     await expect(editor).toContainText('Live recovery'); // muscle recovery from training stays
     await expect(editor).not.toContainText(WEARABLE_WORDS);
     await editor.getByRole('button', { name: 'Close dialog', exact: true }).click();
@@ -40,9 +40,9 @@ for (const iPhone of [false, true]) {
     await expect(page.locator('.coach-recovery-widget')).toHaveCount(0);
     await noWearables(page);
 
-    await page.getByRole('button', { name: 'Customise home' }).click();
-    await expect(page.getByRole('dialog', { name: 'Customise home' })).not.toContainText(WEARABLE_WORDS);
-    await page.getByRole('dialog', { name: 'Customise home' }).getByRole('button', { name: 'Close dialog', exact: true }).click();
+    await page.getByRole('button', { name: 'Customize home' }).click();
+    await expect(page.getByRole('dialog', { name: 'Customize home' })).not.toContainText(WEARABLE_WORDS);
+    await page.getByRole('dialog', { name: 'Customize home' }).getByRole('button', { name: 'Close dialog', exact: true }).click();
 
     await nav(page, 'Clients').click();
     await expect(page.locator('.client-card').first()).toBeVisible();

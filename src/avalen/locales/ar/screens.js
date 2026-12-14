@@ -28,6 +28,7 @@ export default {
   'Questions, problems and feedback': 'الأسئلة والمشكلات والملاحظات',
   'Search': 'بحث',
   'Favourites': 'المفضّلة',
+  'Favorites': 'المفضّلة',
   'Manual': 'يدوي',
   'Photo': 'صورة',
   'Day total from meals': 'إجمالي اليوم من الوجبات',
@@ -330,6 +331,7 @@ export default {
   'Add to Cal': 'إضافة إلى التقويم',
   'Calendar file downloaded. Open it to add your session.': 'نُزّل ملف التقويم. افتحه لإضافة تمرينك.',
   'A focused {minutes}-minute strength session from your coach’s programme. Follow each exercise at your own pace and log your working sets.': 'تمرين قوة مركّز مدته {minutes} دقيقة من برنامج مدرّبك. نفّذ كل تمرين بوتيرتك وسجّل مجموعات العمل.',
+  'A focused {minutes}-minute strength session from your coach’s program. Follow each exercise at your own pace and log your working sets.': 'تمرين قوة مركّز مدته {minutes} دقيقة من برنامج مدرّبك. نفّذ كل تمرين بوتيرتك وسجّل مجموعات العمل.',
   'In this session': 'في هذا التمرين',
   'Resume active workout': 'استئناف التمرين الجاري',
   'Begin Workout': 'بدء التمرين',
@@ -406,6 +408,7 @@ export default {
   'Log planned {name}': 'تسجيل {name} المخطّطة',
   'Your coach has set your daily targets. Meal suggestions will appear here when added.': 'حدّد مدرّبك أهدافك اليومية، وستظهر اقتراحات الوجبات هنا عند إضافتها.',
   'Your coach · personalised nutrition': 'مدرّبك · تغذية مخصّصة',
+  'Your coach · personalized nutrition': 'مدرّبك · تغذية مخصّصة',
 
   // Resume banner
   'WORKOUT IN PROGRESS': 'تمرين جارٍ',
@@ -464,6 +467,7 @@ export default {
   'Use increments of {step}.': 'يلزم استخدام زيادات بمقدار {step}.',
   'Please use the requested format.': 'يُرجى استخدام الصيغة المطلوبة.',
   'Give your programme a name.': 'يلزم إدخال اسم لبرنامجك.',
+  'Give your program a name.': 'يلزم إدخال اسم لبرنامجك.',
   'Weeks must be a whole number from 1 to 52.': 'يجب أن تكون الأسابيع عددًا صحيحًا من 1 إلى 52.',
   'Add at least one training day.': 'يلزم إضافة يوم تمرين واحد على الأقل.',
   'Give each day a name of 1–70 characters.': 'يلزم اسم لكل يوم من 1 إلى 70 حرفًا.',

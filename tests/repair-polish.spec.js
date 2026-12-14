@@ -29,8 +29,8 @@ test('programme builder blocks invalid durations and fractional set counts', asy
   await coach(page);
   await clientProfile(page, 'Jordan Williams');
   await page.getByRole('tab', { name: 'Plan', exact: true }).click();
-  await page.getByRole('button', { name: 'Edit programme' }).click();
-  const save = page.getByRole('button', { name: 'Save programme', exact: true });
+  await page.getByRole('button', { name: 'Edit program' }).click();
+  const save = page.getByRole('button', { name: 'Save program', exact: true });
   await page.getByLabel('Weeks', { exact: true }).fill('1.5');
   await save.click();
   await expect(page.getByRole('alert').last()).toContainText('Weeks');
@@ -45,7 +45,7 @@ test('programme builder blocks invalid durations and fractional set counts', asy
   await expect(page.getByRole('alert').last()).toContainText('sets');
   await page.getByLabel('Sets', { exact: true }).first().fill('3');
   await save.click();
-  await expect(page.getByRole('dialog', { name: 'Programme builder' })).toHaveCount(0);
+  await expect(page.getByRole('dialog', { name: 'Program builder' })).toHaveCount(0);
 });
 
 test('feed upload preserves text typed during upload and blocks premature publishing', async ({ page }) => {

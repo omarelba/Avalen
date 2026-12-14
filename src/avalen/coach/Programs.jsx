@@ -1,7 +1,7 @@
 // The coach's reusable templates: training programmes (create, edit, duplicate, assign,
 // delete) and weekly nutrition plans (create, edit, duplicate, delete). Clients start from
 // them on their Plan and Nutrition tabs.
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { FileText, Plus } from 'lucide-react';
 import { useApp } from '../context.js';
 import { useWorkspaceSave } from '../workspace-save.js';
@@ -19,7 +19,7 @@ const blankNutritionTemplate = () => ({ id: uid(), name: '', mode: 'Flexible', d
 
 // The coach's weekly nutrition templates, each with its calories from Monday to Sunday.
 function NutritionTemplates({ templates, onEdit, deleteControl }) {
-  if (!templates.length) return <Empty icon={FileText} title={t('Reusable nutrition plans.')} detail={t('Create a weekly nutrition template once, then load it for any client from their Nutrition tab and adjust it for them.')} action={<Button onClick={() => onEdit(blankNutritionTemplate())}>{t('Create nutrition template')} <Plus size={16} /></Button>} />;
+  if (!templates.length) return <Empty art="nutrition-templates" icon={FileText} title={t('Reusable nutrition plans.')} detail={t('Create a weekly nutrition template once, then load it for any client from their Nutrition tab and adjust it for them.')} action={<Button onClick={() => onEdit(blankNutritionTemplate())}>{t('Create nutrition template')} <Plus size={16} /></Button>} />;
   return <div className="client-grid">
     {templates.map((tpl) => {
       const kcal = tpl.days.map((d) => Number(d.kcal) || 0), low = Math.min(...kcal), high = Math.max(...kcal);
@@ -38,12 +38,14 @@ function NutritionTemplates({ templates, onEdit, deleteControl }) {
 }
 
 export function Programs() {
-  const { data, update } = useApp();
+  const { data, update, subtab, setSubtab } = useApp();
   const {save, saving, error:saveError} = useWorkspaceSave();
-  const [editing, setEditing] = useState(null),
+  // Home's "Create program" quick action opens the builder straight away.
+  const [editing, setEditing] = useState(() => (subtab === 'Create' ? defaultProgram() : null)),
     [assign, setAssign] = useState(null),
     [nutritionEditing, setNutritionEditing] = useState(null),
     [clientId, setClientId] = useState(data.clients[0]?.id || '');
+  useEffect(() => { if (!editing && subtab === 'Create') setSubtab(''); }, [editing]);
   const programs = data.templates || [];
   const [kind, setKind] = useState('Training'), [confirming, setConfirming] = useState(null);
   const remove = async (list, id) => { if (await save((d) => { d[list] = (d[list] || []).filter((x) => x.id !== id); })) { warningHaptic(); setConfirming(null); } };
@@ -56,7 +58,7 @@ export function Programs() {
         title={t('Programs')}
         action={
           <IconButton
-            label={kind === 'Nutrition' ? t('Create nutrition template') : t('Create programme')}
+            label={kind === 'Nutrition' ? t('Create nutrition template') : t('Create program')}
             onClick={() => (kind === 'Nutrition' ? setNutritionEditing(blankNutritionTemplate()) : setEditing(defaultProgram()))}
           >
             <Plus size={21} />
@@ -107,7 +109,7 @@ export function Programs() {
           detail={t('Create a reusable template, then assign it to a client. Their copy can be adjusted independently.')}
           action={
             <Button onClick={() => setEditing(defaultProgram())}>
-              {t('Create your first programme')} <Plus size={16} />
+              {t('Create your first program')} <Plus size={16} />
             </Button>
           }
         />
@@ -120,7 +122,7 @@ export function Programs() {
           action={<span className="pill">{t('{length} movements', { length: libraryWithCatalogue(data.library).length })}</span>}
         />
         <p className="muted">
-          {t('The programme builder includes sets, reps, load, rest, tempo, RPE, RIR and coaching notes for every movement.')}
+          {t('The program builder includes sets, reps, load, rest, tempo, RPE, RIR and coaching notes for every movement.')}
         </p>
       </section>
       {nutritionEditing && (
@@ -152,7 +154,7 @@ export function Programs() {
         />
       )}
       {assign && (
-        <Modal title={t('Assign programme')} onClose={() => setAssign(null)} canClose={!saving}>
+        <Modal title={t('Assign program')} onClose={() => setAssign(null)} canClose={!saving}>
           <fieldset className="save-fields" disabled={saving}>
           <Field label={t('Client')}>
             <select
@@ -166,17 +168,17 @@ export function Programs() {
               ))}
             </select>
           </Field>
-          <Notice>{t('This replaces the client’s current plan and follows the programme’s week for the full {weeks} weeks, starting today. Completed workout history is kept.', { weeks: assign.weeks })}</Notice>
+          <Notice>{t('This replaces the client’s current plan and follows the program’s week for the full {weeks} weeks, starting today. Completed workout history is kept.', { weeks: assign.weeks })}</Notice>
           <Button
             onClick={async () => {
               if (!await save((d) => {
                 const c = applyProgramTemplate(d, clientId, assign, dayKey());
-                decision(d, c.id, "Programme assigned", assign.name);
+                decision(d, c.id, "Program assigned", assign.name);
               })) return;
               setAssign(null);
             }}
           >
-            {saving ? t('Assigning programme…') : t('Confirm assignment')}
+            {saving ? t('Assigning program…') : t('Confirm assignment')}
           </Button>
           {saveError && <p className="error" role="alert">{saveError}</p>}
           </fieldset>

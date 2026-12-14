@@ -2,7 +2,9 @@
 // exercise catalogue, with per-exercise prescriptions and media, and chooses which
 // workout falls on each weekday. That week repeats for the length of the programme.
 import { useMemo, useRef, useState } from 'react';
-import { Check, Play, Video, VideoOff } from 'lucide-react';
+import { Photo } from '../photo.jsx';
+import { groupCover } from '../ExerciseMedia.jsx';
+import { Check, Play, Video } from 'lucide-react';
 import { exerciseImage } from '../ExerciseMedia.jsx';
 import { useFile } from '../store.js';
 import { Plus, Search } from 'lucide-react';
@@ -11,7 +13,7 @@ import { useEditDraft, EditSaveBar } from '../edit-draft.jsx';
 import { programError } from '../validation.js';
 import { saveFile, uid } from '../store.js';
 import { CustomExercise } from '../insights.jsx';
-import { BACKGROUNDS, Button, Field, Modal, Tabs } from '../ui.jsx';
+import { BACKGROUNDS, Badge, Button, Field, Modal, Tabs } from '../ui.jsx';
 import { WEEKDAYS, defaultWeek } from '../plan-week.js';
 import { matchesSearch, t } from '../i18n.js';
 import { REGIONS, groupLabel, libraryWithCatalogue, planExercise, regionOf } from '../exercise-catalogue.js';
@@ -31,10 +33,10 @@ function knownVideos(data, draftKey, draftDays) {
   return map;
 }
 
+// Form videos are optional, so only a ready video gets a chip; a missing one is not flagged
+// on every exercise.
 function VideoStatus({ ready }) {
-  return ready
-    ? <span className="video-status is-ready"><Video size={13} aria-hidden="true"/>{t('Video ready')}</span>
-    : <span className="video-status"><VideoOff size={13} aria-hidden="true"/>{t('No video')}</span>;
+  return ready ? <Badge tone="green" className="video-status is-ready"><Video size={13} aria-hidden="true"/>{t('Video ready')}</Badge> : null;
 }
 
 // A small preview of the attached form video; tap to play it inline.
@@ -97,9 +99,9 @@ export function ProgramEditor({ program, onClose, onSave, draftKey = `template.$
     finally { uploadLock.current = false; setUploading(false); input.value = ''; }
   }
   return (
-    <Modal title={t('Programme builder')} onClose={() => { if (!uploadLock.current) onClose(); }} wide>
+    <Modal title={t('Program builder')} onClose={() => { if (!uploadLock.current) onClose(); }} wide>
       <Field
-        label={t('Programme name')}
+        label={t('Program name')}
         value={draft.name}
         maxLength={70}
         onChange={(e) => change((d) => (d.name = e.target.value))}
@@ -164,7 +166,7 @@ export function ProgramEditor({ program, onClose, onSave, draftKey = `template.$
         >
           {t('Duplicate workout')}
         </button>
-        {/* Removing a workout also clears it from the week; nothing is saved until "Save programme". */}
+        {/* Removing a workout also clears it from the week; nothing is saved until "Save program". */}
         {day && draft.days.length > 1 && (confirmRemove === day.id
           ? <span className="template-delete-confirm"><span>{t('Remove “{name}” and its exercises?', { name: t(day.name) || t('this workout') })}</span>
               <button type="button" className="text-link red" onClick={() => {
@@ -233,7 +235,7 @@ export function ProgramEditor({ program, onClose, onSave, draftKey = `template.$
         <details className="exercise-editor">
           <summary>
             <span className="exercise-number">{i + 1}</span>
-            <img className="exercise-card-thumb" src={exerciseImage(ex)} alt="" loading="lazy"/>
+            <Photo className="exercise-card-thumb" src={exerciseImage(ex)} fallback={groupCover(ex)} alt=""/>
             <span className="exercise-card-text">
               <b>{t(ex.name)}</b>
               <small>{[ex.group && groupLabel(ex.group), t('{sets} × {reps}', { sets: ex.sets, reps: ex.reps }), Number(ex.weight) ? `${ex.weight} kg` : null, t('{rest}s rest', { rest: ex.rest })].filter(Boolean).join(' · ')}</small>
@@ -350,7 +352,7 @@ export function ProgramEditor({ program, onClose, onSave, draftKey = `template.$
                 lightHaptic();
               }}
             >
-              <img src={exerciseImage(ex)} alt="" loading="lazy"/>
+              <Photo src={exerciseImage(ex)} fallback={groupCover(ex)} alt=""/>
               <span className="exercise-pick-text">
                 <b>{t(ex.name)}</b>
                 <small>{[ex.group && groupLabel(ex.group), ex.equipment && t(ex.equipment)].filter(Boolean).join(' · ')}</small>
@@ -369,7 +371,7 @@ export function ProgramEditor({ program, onClose, onSave, draftKey = `template.$
       </>}
       <section className="card programme-week" aria-label={t('Your week')}>
         <h3>{t('Your week')}</h3>
-        <p className="muted">{t('Choose a workout or a rest day for each day. This week repeats for the length of the programme.')}</p>
+        <p className="muted">{t('Choose a workout or a rest day for each day. This week repeats for the length of the program.')}</p>
         <div className="programme-week-days">
           {WEEKDAYS.map((name, i) => (
             <Field key={name} label={t(name)}>
@@ -390,7 +392,7 @@ export function ProgramEditor({ program, onClose, onSave, draftKey = `template.$
           {error}
         </p>
       )}
-      <EditSaveBar draft={editor} label={uploading ? t('Saving attachment…') : t('Save programme')}
+      <EditSaveBar draft={editor} label={uploading ? t('Saving attachment…') : t('Save program')}
         disabled={uploading}
         onSave={async() => {
           if (uploadLock.current) return;

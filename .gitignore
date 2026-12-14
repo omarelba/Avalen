@@ -34,3 +34,6 @@ secrets*
 .claude/settings.local.json
 .vscode/
 .idea/
+
+# Source video clips from the developer handoff (only the compressed versions are committed)
+videos-to-use/

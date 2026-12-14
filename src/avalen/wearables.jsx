@@ -354,7 +354,7 @@ function ManualEntry({ onClose, onSaved }) {
   }
   const busy = sending || saving;
   return <Modal title={t('Enter readings')} onClose={onClose} canClose={!busy}>
-    <p className="muted">{wearableSync() ? t('Copy the numbers from your device’s app, such as Apple Health. These stay labelled as manual entries.') : t('Copy the numbers from your device’s app. These stay labelled as manual entries.')}</p>
+    <p className="muted">{wearableSync() ? t('Copy the numbers from your device’s app, such as Apple Health. These stay labeled as manual entries.') : t('Copy the numbers from your device’s app. These stay labeled as manual entries.')}</p>
     <form onSubmit={submit}><fieldset className="save-fields" disabled={busy}>
       <Field label={t('Date')} type="date" max={today} min={shiftDay(today, -30)} value={form.date} onChange={set('date')} required/>
       <Field label={t('Sleep (hours)')} type="number" min="0" max="24" step="0.25" inputMode="decimal" value={form.sleepHours} onChange={set('sleepHours')} placeholder="7.5"/>
@@ -362,7 +362,7 @@ function ManualEntry({ onClose, onSaved }) {
       <Field label={t('Resting heart rate (bpm)')} type="number" min="20" max="200" step="1" inputMode="numeric" value={form.restingHr} onChange={set('restingHr')}/>
       <Field label={t('Steps')} type="number" min="0" max="200000" step="1" inputMode="numeric" value={form.steps} onChange={set('steps')}/>
       <Field label={t('Active calories (kcal)')} type="number" min="0" max="20000" step="1" inputMode="numeric" value={form.activeKcal} onChange={set('activeKcal')}/>
-      <Notice>{wearableSync() ? t('Apple Health shows HRV as SDNN; WHOOP and Fitbit use RMSSD. Your coach sees the number you enter, labelled as manual.') : t('Devices measure HRV in different ways, so enter the number your device shows. Your coach sees it labelled as manual.')}</Notice>
+      <Notice>{wearableSync() ? t('Apple Health shows HRV as SDNN; WHOOP and Fitbit use RMSSD. Your coach sees the number you enter, labelled as manual.') : t('Devices measure HRV in different ways, so enter the number your device shows. Your coach sees it labeled as manual.')}</Notice>
       {error && <p className="error" role="alert">{error}</p>}
       <Button type="submit">{busy ? t('Saving…') : t('Save readings')}</Button>
     </fieldset></form>

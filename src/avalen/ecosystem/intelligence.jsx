@@ -340,7 +340,7 @@ export function Intelligence({ client = null, compact = false }) {
                 {!selected.client.externalAIConsent?.enabled
                   ? t('The client has not opted into external AI explanations. Deterministic evidence remains available. ')
                   : ""}
-                {t('The configured provider receives the evidence shown above and recent coaching context. Its explanation is labelled as interpretation and cannot change a plan.')}
+                {t('The configured provider receives the evidence shown above and recent coaching context. Its explanation is labeled as interpretation and cannot change a plan.')}
               </p>
               <label className="checkbox-row">
                 <input

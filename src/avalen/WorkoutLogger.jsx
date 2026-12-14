@@ -1,4 +1,6 @@
 import { RestTimer } from './RestTimer.jsx';
+import { Photo } from './photo.jsx';
+import { groupCover } from './ExerciseMedia.jsx';
 import { changeRest } from './rest-timer.js';
 import { MotionDetails, animate, motionReduced } from './motion.jsx';
 import { FormLab } from './formlab-entry.jsx';
@@ -211,7 +213,7 @@ export function Workout({onClose, onFinish}) {
       <p className="logger-target-line" aria-label={t('Exercise prescription')}><span>{ex.sets} × {ex.reps} {ex.kind === 'Duration' ? 'sec' : 'reps'}</span><span>{ex.rest || 0}{t('s rest')}</span>{ex.rir != null && <span>{t('{rir} reps in reserve', { rir: ex.rir })}</span>}</p>
       {ex.notes && <p className="logger-quick-cue">{ex.notes}</p>}
     </div>
-    <details className="logger-demo" key={ex.id}><summary><img className="logger-demo-thumb" src={exerciseImage(mediaExercise)} alt="" aria-hidden="true" decoding="async"/><span><b>{t('View demonstration')}</b><small>{mediaExercise.videoFile ? t('Coach video') : t('Exercise reference')}</small></span><ChevronRight size={18} aria-hidden="true"/></summary><ExerciseMedia exercise={mediaExercise} live className="logger-background"/></details>
+    <details className="logger-demo" key={ex.id}><summary><Photo className="logger-demo-thumb" src={exerciseImage(mediaExercise)} fallback={groupCover(mediaExercise)} alt="" aria-hidden="true" eager/><span><b>{t('View demonstration')}</b><small>{mediaExercise.videoFile ? t('Coach video') : t('Exercise reference')}</small></span><ChevronRight size={18} aria-hidden="true"/></summary><ExerciseMedia exercise={mediaExercise} live className="logger-background"/></details>
     <div ref={exerciseBody} className="logger-working-area">
       {(!complete || editing) && <SetEditor busy={savingSet || finishing} key={`${ex.id}-${ex.name}-${editing?.id || next}`} initial={initial} justLogged={Boolean(saved) && !editing} pips={pips} ready={ready && !editing} duration={ex.kind === 'Duration'} number={editing?.set || next} total={ex.sets} previous={previous} editing={Boolean(editing)} cancel={() => setEditId(null)} onChange={editing ? undefined : keepInputs} onSubmit={editing ? saveEdit : log}/>}
       {complete && !editing && <div className="logger-complete"><svg className="logger-complete-mark" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28" pathLength="1"/><path pathLength="1" d="M21 33.5l7.5 7.5L44 25"/></svg><span>{t('Exercise complete')}</span><p>{logged.filter(s => !s.skipped).length} {t('of')} {ex.sets} {t('sets logged')}{logged.some(s => s.skipped) ? t(' · {length} skipped', { length: logged.filter(s => s.skipped).length }) : ''}.</p>{nextExercise && <div className="logger-up-next"><small>{t('UP NEXT')}</small><b>{t(nextExercise.name)}</b><span>{nextExercise.sets} × {nextExercise.reps} {nextExercise.kind === 'Duration' ? 'sec' : 'reps'}</span></div>}<Button onClick={() => nextExercise ? chooseExercise(draft.exercises.indexOf(nextExercise)) : setConfirm(true)}>{nextExercise ? t('Next exercise') : t('Review & finish')}<ArrowRight size={18}/></Button></div>}

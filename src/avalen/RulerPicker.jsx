@@ -4,6 +4,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { haptic, lightHaptic, tickHaptic } from './haptics.js';
 import { t } from './i18n.js';
+import { DECIMAL_INPUT, typedDecimal } from './decimal.js';
 
 const GAP = 10; // px between ticks
 
@@ -63,7 +64,7 @@ export function RulerPicker({ value, onChange, min, max, step = 1, major = 5, la
   return <div className={`ruler-picker ${has ? 'has-value' : ''} ${bare ? 'is-bare' : ''}`}>
     {!bare && <div className="ruler-readout">
       {typing
-        ? <input autoFocus className="ruler-type" type="number" inputMode="decimal" step="any" min={min} max={max} aria-label={title} value={draft} onChange={(e) => setDraft(e.target.value)} onBlur={commitTyped} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); commitTyped(); } }} />
+        ? <input autoFocus className="ruler-type" {...DECIMAL_INPUT} aria-label={title} value={draft} onChange={(e) => setDraft(typedDecimal(e.target.value))} onBlur={commitTyped} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); commitTyped(); } }} />
         : <button type="button" className="ruler-value" aria-label={t('{title}: {value}. Tap to type a number', { title, value: has ? `${display} ${unit}` : t('not set') })} onClick={() => { setDraft(has ? String(value) : ''); setTyping(true); }}><b>{display}</b><span>{unit}</span></button>}
       {units && <div className="ruler-units" role="group" aria-label={t('Units')}>{units.map((u) => <button type="button" key={u} aria-pressed={u === unit} onClick={() => { if (u !== unit) { tickHaptic(); onUnit(u); } }}>{u}</button>)}</div>}
     </div>}

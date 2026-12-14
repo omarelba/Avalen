@@ -5,3 +5,8 @@
 img.photo { color: transparent; }
 .empty.has-art { padding-top: 0; }
 .empty-art { display: block; width: min(100%, 320px); height: auto; margin: 0 auto 14px; border-radius: var(--radius-card, 16px); object-fit: cover; }
+
+/* Phase 7 QA: six tab labels (coach) on a 320 px phone, longer in Arabic, kept apart. */
+@media (max-width: 360px) {
+  .bottom-nav[style*="--nav-count: 6"] button span, .bottom-nav[style*="--nav-count:6"] button span { font-size: 10.5px !important; letter-spacing: -.01em; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}

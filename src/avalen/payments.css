@@ -1,6 +1,6 @@
 /* Payments: coach month view, client payments, home notice. */
 .payments { display: grid; gap: 14px; }
-.pay-hero { padding: 18px 18px 14px; border: 1px solid var(--line); border-radius: 18px; background: var(--card); }
+.pay-hero { min-width: 0; padding: 18px 18px 14px; border: 1px solid var(--line); border-radius: 18px; background: var(--card); }
 .pay-month { display: flex; align-items: center; justify-content: space-between; margin: -6px -8px 10px; }
 .pay-month > span { font-size: 15px; font-weight: 600; }
 .pay-month > button { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; color: var(--text); }
@@ -11,11 +11,13 @@
 .pay-facts { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 12px 0 16px; font-size: 13px; color: var(--muted); }
 .pay-facts b { color: var(--text); font-weight: 650; font-variant-numeric: tabular-nums; }
 .pay-facts .is-alert, .pay-facts .is-alert b { color: var(--red, #ff7a6b); }
-.pay-bars { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; height: 96px; align-items: end; }
+.pay-bars { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; height: 96px; align-items: end; }
 .pay-bars > button { height: 100%; display: grid; grid-template-rows: 1fr auto; gap: 6px; align-items: end; min-height: 44px; }
 .pay-bars i { display: block; height: var(--h); min-height: 3px; border-radius: 6px 6px 2px 2px; background: color-mix(in srgb, var(--text) 22%, transparent); transform-origin: bottom; animation: pay-grow var(--motion-earned) cubic-bezier(.16, 1, .3, 1) both; transition: background var(--motion-state) ease; }
 .pay-bars .is-current i { background: var(--green); }
-.pay-bars small { font-size: 12px; color: var(--muted); text-align: center; }
+.pay-bars small { font-size: 12px; color: var(--muted); text-align: center; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Small phones: month names (longer in Arabic) still fit six columns. */
+@media (max-width: 360px) { .pay-bars { gap: 4px; } .pay-bars small { font-size: 10.5px; letter-spacing: -.01em; } }
 .pay-bars .is-current small { color: var(--text); font-weight: 600; }
 @keyframes pay-grow { from { transform: scaleY(0); } }
 

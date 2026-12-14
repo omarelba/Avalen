@@ -242,7 +242,12 @@ export function Conversation({ clientId, coach = false, full = false, searching 
   useLayoutEffect(() => {
     const key = `${clientId}:${ownRole}`, initial = previousThread.current !== key;
     // Opening a thread with unread messages starts at the first one, under the divider.
-    if (initial && unreadFrom) { requestAnimationFrame(() => document.getElementById(`unread-${clientId}`)?.scrollIntoView({ block: 'start', behavior: 'instant' })); nearBottom.current = false; }
+    if (initial && unreadFrom) {
+      // Done now, before paint, so it never lands after the reader has started scrolling.
+      const divider = document.getElementById(`unread-${clientId}`), box = thread.current;
+      if (divider && box) box.scrollTop += divider.getBoundingClientRect().top - box.getBoundingClientRect().top - 8;
+      nearBottom.current = false;
+    }
     else if (initial || nearBottom.current || messages.at(-1)?.from === ownRole) latest(initial);
     else { setNewMessages(true); setArrived(Math.max(0, messages.length - seen.current)); }
     previousThread.current = key;

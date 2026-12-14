@@ -15,8 +15,10 @@ function Mark({ className = '' }) {
 const CONTROL = 'button, a[href], input, select, textarea, summary, label, [role="button"], [role="tab"], [role="link"]';
 export function fabCovers(center, fab) {
   if (typeof document === 'undefined' || !document.elementsFromPoint) return false;
-  const R = 22;
-  for (const [dx, dy] of [[0, 0], [-R, -R], [R, -R], [-R, R], [R, R], [0, -R - 4], [-R - 4, 0], [R + 4, 0]]) {
+  // Sample the button's real rim (it is about 60 px), not a smaller inner circle.
+  const R = Math.max(22, (fab?.getBoundingClientRect().width || 44) / 2);
+  const D = R * 0.72; // diagonal points on the same rim
+  for (const [dx, dy] of [[0, 0], [-D, -D], [D, -D], [-D, D], [D, D], [0, -R], [-R, 0], [R, 0], [0, R]]) {
     const el = document.elementsFromPoint(center.x + dx, center.y + dy).find((node) => !fab.contains(node));
     if (!el || el === document.documentElement || el === document.body) continue;
     if (el.closest('.bottom-nav, nav[aria-label]')) continue; // the tab bar sits below the button

@@ -21,7 +21,7 @@ export function reviewQueue(data, wearables = {}) {
     return {client, flags};
   }).filter(row => row.flags.length).sort((a, b) => (priority[a.flags[0].key] ?? 5) - (priority[b.flags[0].key] ?? 5) || (a.flags[0].at || a.client.created || '').localeCompare(b.flags[0].at || b.client.created || ''));
 }
-export const reviewAction = flag => ({intake: 'Review intake', review: 'Review check-in', message: t('Read messages'), form: 'Review technique', recovery: 'View recovery', schedule: 'Review schedule', training: 'Review training', nutrition: 'Review nutrition', plateau: 'View trend', checkin: 'View check-ins', billing: 'View billing', ending: 'Review program'})[flag.key] || 'Review client';
+export const reviewAction = flag => t(({intake: 'Review intake', review: 'Review check-in', message: 'Read messages', form: 'Review technique', recovery: 'View recovery', schedule: 'Review schedule', training: 'Review training', nutrition: 'Review nutrition', plateau: 'View trend', checkin: 'View check-ins', billing: 'View billing', ending: 'Review program'})[flag.key] || 'Review client');
 export const matchesReview = (flag, category) => category === 'All' || (category === 'Check-ins' && ['review', 'checkin'].includes(flag.key)) || (category === 'Messages' && flag.key === 'message') || (category === 'Technique' && flag.key === 'form');
 
 // Snooze a review flag for a client: it stops appearing in the queue until the

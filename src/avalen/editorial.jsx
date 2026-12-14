@@ -81,7 +81,7 @@ function Goal({ title, value, target, unit, onClick }) {
 export function SessionCard({ day, date, index = 0, onSelect, saved = false }) {
   const cover = useFile(day.coverFile?.id);
   return <button className="editorial-session" aria-label={t('View {name}', {name: day.name})} onClick={event => { document.querySelectorAll('[data-session-hero]').forEach(el => { el.style.viewTransitionName = 'none'; }); const image = event.currentTarget.querySelector('img'); if (image) { image.style.viewTransitionName = 'session-hero'; image.dataset.sessionSource = day.id; connectedHero = `${day.id}:${date}`; } onSelect(); }}>
-    <span className="session-vertical">{date === dayKey() ? t('TODAY’S SESSION') : t('YOUR PROGRAMME')}</span>
+    <span className="session-vertical">{date === dayKey() ? t('TODAY’S SESSION') : t('YOUR PROGRAM')}</span>
     <span className="editorial-session-photo"><Photo data-session-hero="" style={{viewTransitionName: connectedHero === `${day.id}:${date}` ? 'session-hero' : undefined}} src={cover || sessionPhoto(day)} fallback={sessionPhoto(day)} alt="" eager={!index}/>{saved && <Star className="session-saved" size={17} fill="currentColor"/>}</span>
     <span className="editorial-session-title">{t(day.name)}</span>
     <span className="editorial-session-meta"><span>{sessionCategory(day)}</span><i/> {day.exercises.length} {t('exercises')}</span>
@@ -152,7 +152,7 @@ export function EditorialHome() {
     nutrition: <NutritionGlance onPhoto={()=>setMealEntry('photo')} onAdd={()=>setMealEntry('food')}/>,
     updates: <div className="home-coaching-updates"><CoachingUpdates/></div>,
     training: planReady && <>
-    <div className="home-training-section"><div className="home-training-heading"><div><span className="eyebrow">{t('YOUR COACH’S PROGRAMME')}</span><h2>{t('Up next.')}</h2></div><button aria-label={t('Open training plan')} onClick={()=>navigate('plan','Training')}><ArrowRight size={20}/></button></div>
+    <div className="home-training-section"><div className="home-training-heading"><div><span className="eyebrow">{t('YOUR COACH’S PROGRAM')}</span><h2>{t('Up next.')}</h2></div><button aria-label={t('Open training plan')} onClick={()=>navigate('plan','Training')}><ArrowRight size={20}/></button></div>
     <div className="home-training-summary"><span>{t(client.program.name)}</span><span><MotionNumber value={weekSessions.length} identity="week-sessions"/> / {t('{count} sessions this week', {count: planned})}</span></div>
     <WeeklyProgress value={weekSessions.length} target={planned} identity={`weekly:${weekStart}`}/>
     <WeekRhythm start={weekStart}/>
@@ -233,7 +233,7 @@ export function SessionDetail({ session, onBack }) {
   }
   return <article className="session-detail">
     <div className="session-detail-image"><Photo style={{viewTransitionName: 'session-hero'}} src={cover || sessionPhoto(day)} fallback={sessionPhoto(day)} alt={t('{name} training', { name: day.name })} eager/><div className="session-detail-toolbar"><IconButton label={t('Back to sessions')} onClick={onBack}><ArrowLeft size={26}/></IconButton><div><IconButton label={t('Share session')} onClick={() => setShareOpen(true)}><Share2 size={23}/></IconButton><IconButton label={saved ? t('Unsave session') : t('Save session')} aria-pressed={saved} onClick={toggleSaved}><Star size={24} fill={saved ? 'currentColor' : 'none'}/></IconButton></div></div><span className="session-detail-time">{String(day.minutes).padStart(2,'0')}:00</span></div>
-    <div className="session-detail-copy"><p className="eyebrow">{t('YOUR COACH’S PROGRAMME')}{date ? ` · ${isToday ? 'TODAY' : shortDate(date).toUpperCase()}` : ''}</p><h1>{t(day.name)}</h1><div className="session-detail-coach"><Avatar photo={data.coach.photo} name={data.coach.name}/><span>{t(data.coach.name)}</span></div>
+    <div className="session-detail-copy"><p className="eyebrow">{t('YOUR COACH’S PROGRAM')}{date ? ` · ${isToday ? 'TODAY' : shortDate(date).toUpperCase()}` : ''}</p><h1>{t(day.name)}</h1><div className="session-detail-coach"><Avatar photo={data.coach.photo} name={data.coach.name}/><span>{t(data.coach.name)}</span></div>
       <div className="session-detail-facts"><div><Dumbbell size={23}/><span>{sessionCategory(day)}</span></div><div><Target size={23}/><span>{t('{length} exercises · {sum} working sets', { length: day.exercises.length, sum: sum(day.exercises,e => Number(e.sets)) })}</span></div></div>
       <div className="session-detail-actions"><Button secondary disabled={!date} onClick={() => { calendarFile(day,date,data.coach.name); setCalendarAdded(true); }}><CalendarDays size={19}/>{calendarAdded ? t('Downloaded') : t('Add to Cal')}</Button></div>
       {calendarAdded && <p className="session-calendar-feedback" role="status">{t('Calendar file downloaded. Open it to add your session.')}</p>}

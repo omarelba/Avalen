@@ -612,4 +612,9 @@ export default {
   "Olive": "زيتوني",
   "Sand": "رملي",
   "Grid": "شبكة",
+  "YOUR PROGRAM": "برنامجك",
+  "YOUR COACH’S PROGRAM": "برنامج مدرّبك",
+  "Review program": "مراجعة البرنامج",
+  "Review client": "مراجعة المتدرّب",
+  "Message {name}": "مراسلة {name}",
 };

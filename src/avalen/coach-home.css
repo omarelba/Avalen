@@ -112,3 +112,9 @@
 .coach-notes textarea { width: 100%; resize: vertical; font: inherit; font-size: 16px; }
 .coach-notes-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .coach-notes-foot .secondary { width: auto; flex: none; min-height: 44px; }
+
+/* Phase 7 QA: later queue rows keep the reason readable; Message becomes an icon button. */
+.review-queue-item:not(.review-queue-next) .button-row { flex-wrap: nowrap; gap: 6px; }
+.review-queue-item:not(.review-queue-next) .review-message { width: 38px; min-width: 38px; min-height: 38px; padding: 0; justify-content: center; }
+.review-queue-item:not(.review-queue-next) .review-message-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.review-queue-item:not(.review-queue-next) .button-row .primary { white-space: nowrap; }

@@ -617,4 +617,12 @@ export default {
   "Review program": "مراجعة البرنامج",
   "Review client": "مراجعة المتدرّب",
   "Message {name}": "مراسلة {name}",
+  "Nothing logged yet. Use Log food above to search, scan or add a favourite, or Photo meal to start from a picture.": "لم تسجّل شيئًا بعد. استخدم «تسجيل طعام» في الأعلى للبحث أو المسح أو إضافة طعام مفضّل، أو «وجبة بالصورة» للبدء من صورة.",
+  "{program} · joined {date}": "{program} · انضمّ في {date}",
+  "No program": "لا يوجد برنامج",
+  "No clients match “{query}”.": "لا يوجد متدرّبون يطابقون «{query}».",
+  "Clear search": "مسح البحث",
+  "Assigning {program} to": "تعيين {program} إلى",
+  "Workout completed": "اكتمل التمرين",
+  "Workout scheduled": "تمرين مجدول",
 };

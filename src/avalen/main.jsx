@@ -153,6 +153,8 @@ function App() {
   }, []);
   const { data, update, storageError, recovery } = useWorkspace();
   const bottomNav = useRef(null);
+  // The header slot the assistant's button renders into (see AvalenAssistant).
+  const [assistantSlot, setAssistantSlot] = useState(null);
   const [route,visit] = useAppRoute(savedRole());
   const { screen, subtab, selectedClientId, clientTab } = route;
   const role = connection()?.user.role || route.role;
@@ -335,7 +337,7 @@ function App() {
   useEffect(() => {
     const theme = data.settings.theme === 'light' ? 'light' : 'dark';
     document.documentElement.dataset.theme = theme;
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'light' ? '#f5f5f3' : '#000000');
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'light' ? '#f6f4ef' : '#0a0a0a');
     try { localStorage.setItem('avalen.appearance', theme); } catch {}
   }, [data.settings.theme]);
   if (recovery) return (
@@ -403,7 +405,7 @@ function App() {
                 <span className="header-wordmark">AVALEN</span>
                 {connection()?<button className="text-link" onClick={()=>setAccountSettings(true)}>{t('Account')}</button>:<label className="role-select"><select aria-label={t('Workspace role')} value={role} onChange={e => changeRole(e.target.value)}><option value="client">{t('Client')}</option><option value="coach">{t('Coach')}</option></select></label>}
               </div>
-              <div className="header-actions">{role === 'client' && <><IconButton label={t('Search sessions')} disabled={navigatingBack} onClick={()=>setSearch(true)}><Search size={22}/></IconButton></>}{role === "client"
+              <div className="header-actions"><span className="assistant-slot" ref={setAssistantSlot}/>{role === 'client' && <><IconButton label={t('Search sessions')} disabled={navigatingBack} onClick={()=>setSearch(true)}><Search size={22}/></IconButton></>}{role === "client"
                 ? <IconButton label={t('More')} className={`icon-btn header-more ${['you', 'coach'].includes(screen) ? 'is-active' : ''}`} aria-current={['you', 'coach'].includes(screen) ? 'page' : undefined} onClick={() => { if (screen !== 'you') tickHaptic(); navigate('you'); }}><Settings size={21}/></IconButton>
                 : <IconButton label={t('Notifications')} onClick={() => setNotifications(true)}><Bell size={20}/>{(unread > 0 || freshMembers > 0) && <i className="notification-dot"/>}</IconButton>}</div>
             </header>
@@ -421,7 +423,7 @@ function App() {
               ) : screen === "plan" ? (
                 <Plan />
               ) : screen === "nutrition" ? (
-                <><Heading title={t('Nutrition.')} subtitle={t('Your coach’s plan. Your daily progress.')}/><Nutrition /></>
+                <><Heading title={t('Nutrition.')}/><Nutrition /></>
               ) : screen === "progress" ? (
                 <Progress />
               ) : screen === "coach" || screen === "chat" ? (
@@ -465,7 +467,7 @@ function App() {
                 </button>
               ))}
             </nav>
-            <AvalenAssistant/>
+            <AvalenAssistant slot={assistantSlot}/>
           </div>
         </div>
       )}

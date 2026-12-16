@@ -389,7 +389,8 @@ export function Calendar({ selected, onChange, client, sessions = [] }) {
               day: "numeric",
             })}
             aria-pressed={d === selected}
-            aria-description={complete ? 'Workout completed' : scheduled ? 'Workout scheduled' : 'Rest day'}
+            aria-current={d === today ? 'date' : undefined}
+            aria-description={complete ? t('Workout completed') : scheduled ? t('Workout scheduled') : t('Rest day')}
             className={`${d === selected ? "active" : ""} ${d === today ? "today" : ""}`}
             onClick={() => {
               if (!drag.current?.moved) onChange(d);
@@ -399,7 +400,7 @@ export function Calendar({ selected, onChange, client, sessions = [] }) {
               {dateOf(d).toLocaleDateString(locale(), { weekday: "short" })}
             </small>
             <b>{dateOf(d).getDate()}</b>
-            {(complete || scheduled) && <i className={complete ? 'calendar-complete' : 'calendar-scheduled'} aria-hidden="true"/>}
+            {complete ? <Check className="calendar-complete" size={12} strokeWidth={3} aria-hidden="true"/> : scheduled && <i className="calendar-scheduled" aria-hidden="true"/>}
           </button>
         );
       })}

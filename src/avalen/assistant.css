@@ -1,22 +1,9 @@
-/* Avalen assistant: floating mark and chat panel. */
-.assistant-fab {
-  --as-ease: cubic-bezier(.16, 1, .3, 1); --as-pop: cubic-bezier(.34, 1.56, .64, 1);
-  position: fixed; inset-inline-end: 16px; bottom: calc(88px + env(safe-area-inset-bottom)); z-index: 30;
-  width: 54px; height: 54px; border-radius: 50%; display: grid; place-items: center;
-  background: var(--text); color: var(--bg); border: 0; box-shadow: 0 10px 30px color-mix(in srgb, #000 35%, transparent);
-  animation: as-fab-in var(--motion-earned) var(--as-pop) 400ms backwards;
-}
-.assistant-fab:active { transform: scale(.92); }
-.assistant-fab.is-open { opacity: 0; transform: scale(.7); pointer-events: none; }
-.assistant-fab .assistant-mark { width: 30px; height: 30px; }
-.assistant-fab-halo { position: absolute; inset: 0; border-radius: 50%; border: 1.5px solid var(--text); opacity: 0; animation: as-halo 2.4s ease-out 1.2s 2; pointer-events: none; }
-.assistant-fab { transition: transform var(--motion-panel) var(--as-ease), opacity var(--motion-state) ease; }
-.assistant-fab.is-tucked { transform: translateY(18px) scale(.6); opacity: 0; pointer-events: none; }
-/* Full-screen pages (a session, an exercise) keep the screen to themselves. */
-.app-shell.viewing-session .assistant-fab, .app-shell.viewing-exercise .assistant-fab { transform: scale(.6); opacity: 0; pointer-events: none; visibility: hidden; transition: transform var(--motion-state) ease, opacity var(--motion-state) ease, visibility 0s 200ms; }
-@media (min-width: 900px) { .assistant-fab { inset-inline-end: 28px; bottom: 28px; } }
-@keyframes as-fab-in { from { transform: scale(0) rotate(-40deg); opacity: 0; } }
-@keyframes as-halo { 0% { transform: scale(1); opacity: .55; } 40%, 100% { transform: scale(1.7); opacity: 0; } }
+/* Avalen assistant: the mark in the header and the chat panel. */
+.assistant-slot { display: contents; }
+.assistant-trigger { display: inline-grid; place-items: center; min-width: 44px; width: 44px; min-height: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--text); }
+.assistant-trigger .assistant-mark { width: 24px; height: 24px; }
+.assistant-trigger[aria-expanded="true"] { color: var(--muted); }
+@media (max-width: 360px) { .assistant-trigger { min-width: 40px; width: 40px; } }
 
 .assistant-mark { display: block; fill: none; stroke: currentColor; }
 /* The mark turns once as it appears, then rests; it spins only while Avalen is thinking. */
@@ -77,6 +64,6 @@
 .assistant-input button:active:not(:disabled) { transform: scale(.9); }
 
 @media (prefers-reduced-motion: reduce) {
-  .assistant-fab, .assistant-fab-halo, .assistant-mark circle, .assistant-layer, .assistant-panel, .assistant-msg, .assistant-msg.is-thinking span { animation: none !important; }
+  .assistant-mark circle, .assistant-layer, .assistant-panel, .assistant-msg, .assistant-msg.is-thinking span { animation: none !important; }
 }
-[data-motion="reduced"] .assistant-fab, [data-motion="reduced"] .assistant-fab-halo, [data-motion="reduced"] .assistant-mark circle, [data-motion="reduced"] .assistant-layer, [data-motion="reduced"] .assistant-panel, [data-motion="reduced"] .assistant-msg { animation: none !important; }
+[data-motion="reduced"] .assistant-mark circle, [data-motion="reduced"] .assistant-layer, [data-motion="reduced"] .assistant-panel, [data-motion="reduced"] .assistant-msg { animation: none !important; }

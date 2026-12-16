@@ -112,7 +112,7 @@ export function Nutrition() {
       <MotionDetails className="nutrition-plan-disclosure" open={planOpen} onToggle={event => setPlanOpen(event.currentTarget.open)}><summary><span>{t('Your coach’s meal plan')}<small>{plan?.meals?.length || 0} {plan?.mode === 'Structured' ? 'prescribed' : 'suggested'} {t('meals · quick log')}</small></span><ChevronRight size={18}/></summary><CoachMealPlan onLog={setPlannedMeal}/></MotionDetails>
       <SectionHead
         title={t('Food diary')}
-        action={
+        action={foods.length > 0 &&
           <button className="text-link" onClick={() => setAdd(true)}>
             <Plus size={16} /> {t('Add food')}
           </button>
@@ -146,12 +146,7 @@ export function Nutrition() {
           <Empty
             icon={Utensils}
             title={t('A fresh page for today')}
-            detail={t('Add a food or meal photo to start your diary.')}
-            action={
-              <Button small onClick={() => setAdd(true)}>
-                {t('Log your first meal')}
-              </Button>
-            }
+            detail={t('Nothing logged yet. Use Log food above to search, scan or add a favourite, or Photo meal to start from a picture.')}
           />
         )}
       </MotionList>

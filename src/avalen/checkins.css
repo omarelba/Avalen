@@ -45,7 +45,7 @@
 .checkin-next h3 { margin:8px 0 6px; font-size:clamp(24px,6.6vw,30px); line-height:1.12; font-weight:600; letter-spacing:-.01em; }
 .checkin-next p { font-size:14px; line-height:1.6; margin:0; font-variant-numeric:tabular-nums; }
 .checkin-next-actions { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-top:18px; }
-.checkin-next-actions > .primary { min-height:48px; }
+.checkin-next-actions > .primary { min-height:52px; }
 .checkin-coach-tools { display:flex; justify-content:flex-end; margin:4px 0 8px; }
 
 /* Timeline rows */

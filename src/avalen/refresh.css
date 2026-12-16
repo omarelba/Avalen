@@ -340,7 +340,7 @@ input, textarea, [contenteditable]:not([contenteditable="false"]),
 /* ---- Home: customise sits at the top ---- */
 .home-greeting > .home-greeting-top, .editorial-home .home-greeting > .home-greeting-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 13px; }
 .home-greeting-top > p { margin: 0 !important; }
-.home-edit-button.home-edit-top { width: auto; flex: none; margin: 0; padding: 0 14px; min-height: 36px; gap: 6px; border: 1px solid var(--line); border-radius: 999px; background: none; color: var(--text); font-size: 13px; font-weight: 500; }
+.home-edit-button.home-edit-top { width: auto; flex: none; margin: 0; margin-inline-end: -8px; padding: 0 8px; min-height: 44px; gap: 6px; border: 0; border-radius: var(--radius-control); background: none; color: var(--muted); font-size: 14px; font-weight: 600; }
 .home-edit-button.home-edit-top:active { transform: scale(.96); }
 .home-top-actions { display: flex; justify-content: flex-end; margin: 0 0 -6px; }
 

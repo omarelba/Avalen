@@ -90,3 +90,11 @@
 :root[lang="ar"][data-route-kind="tab"]::view-transition-new(avalen-content) { animation-name: route-tab-in-back; }
 :root[lang="ar"][data-route-kind="tab"][data-route-direction="back"]::view-transition-old(avalen-content) { animation-name: route-tab-out; }
 :root[lang="ar"][data-route-kind="tab"][data-route-direction="back"]::view-transition-new(avalen-content) { animation-name: route-tab-in; }
+
+/* A cold route load reserves its space at once; the placeholder appears only if loading takes
+   longer than ~180 ms, with one 1.25 s shimmer (none with reduced motion). */
+.route-loader.route-skeleton > i { visibility: hidden; animation: route-skeleton-show 0s linear 180ms forwards; }
+@keyframes route-skeleton-show { to { visibility: visible; } }
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion="reduced"]) .route-loader.route-skeleton i::after { animation: sk-sweep 1.25s ease-in-out 180ms 1 both; }
+}

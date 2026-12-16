@@ -150,3 +150,49 @@ single invalid-form guard; no duplicate intent was found in the paths changed he
 haptic code was changed. The `Ring` bump on any increase is unchanged. Frame-time budgets
 (8.3/16.7 ms) were not measured on a device; desktop Chrome sampling is not evidence of iOS
 cadence.
+
+## Phase 4 — Arabic, accessibility, the iOS keyboard and release checks
+
+Automated checks: `tests/master-brief-release.spec.js`.
+
+| Defect | Owner | Before | After |
+| --- | --- | --- | --- |
+| Arabic macros truncate (protein 118/180 g, carbs 175/280 g, fat 50/75 g) | `NutritionGlance` + `refresh.css` | One `nowrap` line with ellipsis: protein, carbs and fat cut off at 320 px; protein and carbs at 375 px | Label above value; the value is one isolated unit (`<bdi>`, no-break space before the unit). Nothing clipped at 320 or 375 px in Arabic dark; English light unchanged in meaning |
+| Untranslated “kcal … remaining”, “entry/entries” | `CoachNutritionHome` | Raw English strings left to DOM translation | `t()` for each, using the existing Arabic entries |
+| Nutrition template: the same error twice and a lingering bubble | `NutritionTemplateEditor` | Inline field message plus the browser’s own validation bubble, which could stay over the closing sheet | Bubble suppressed for this form only (`onInvalidCapture`); each field keeps its single linked message (`aria-invalid`, `aria-describedby`); the first invalid field is focused once; required rules and submit blocking are unchanged; the existing invalid haptic still fires |
+| Ask Avalen composer under the keyboard | `assistant.css` | Layer fixed to the full window; with the keyboard over the WebView (Capacitor has no Keyboard resize plugin here) the composer sat underneath | The layer follows the visible viewport already measured by `viewport.js` (no second listener); the sheet is a grid (header · transcript `minmax(0, 1fr)` · prompts · composer) bounded by that height; no bottom safe-area padding while the keyboard is open. With a 336 px keyboard emulated through those variables, composer and Send end at the visible edge and the transcript keeps its own scroll |
+| Business blank → skeleton → data | `Suspense` fallback CSS (`motion-language.css`) | Placeholder bars and an infinite shimmer from the first frame | Space reserved at once; bars appear only after 180 ms pending, one 1.25 s shimmer, none with reduced motion. Per-frame sampling Chats → Business: the main area is never empty, the bottom bar never leaves |
+
+| Controls left under the bottom bar | page scroller (`refresh.css`) | “Log planned Breakfast” could sit just under the bar while counting as on screen, so scroll-into-view did nothing and a tap reached the bar (reproduced 2 in 10 under load after Phase 1 moved it a few pixels) | `scroll-padding-block-end` on the real scroller while the bar is shown (16 px while the keyboard is open). 0 in 20 probe runs, 16/16 stress runs of the two affected suites |
+
+**Reduced motion.** The new sample, the logger demo scroll and the route skeleton use the
+existing `motionReduced()` / `[data-motion="reduced"]` / media-query paths; the sample CSS
+has no animations of its own.
+
+**Not changed.** RTL chart geometry and the logger’s `translateX(direction * 12)` were
+inspected through the existing Arabic suites only; no defect was reproduced, so they were
+left alone. Arabic-Indic digit input parsing was not changed (would alter validation).
+At 320 px the Nutrition glance’s “Log food” / “Meal plan” buttons wrap to two lines (also
+true before this work).
+
+## Gates, checks and undo
+
+| Gate | Status | Evidence |
+| --- | --- | --- |
+| 1 · Visual system and daily workflows | Pass | Commit 33fe382; one-tap paths (Start, Log set, Resume, Log food, Chat, coach Start review) in `master-brief.spec.js` |
+| 2 · Sample and coach connection | Pass | Commit ebae40d; zero workspace writes and zero `/api/` requests across all three sample steps; Skip at every step; Back, double tap, blocked storage, replay; intake handoff measured as one change |
+| 3 · Motion and handoffs | Pass (desktop Chrome) / unverified on iOS | Commit 92f97e0; per-frame sampling in `master-brief-motion.spec.js`. Frame-time budgets and ProMotion cadence not measured on a device |
+| 4 · Arabic, accessibility, keyboard, release | Pass (desktop Chrome) / WebKit and device unverified | Phase 4 commit; `master-brief-release.spec.js`; full Chrome regression 252/252. WebKit could not launch (the Playwright WebKit build for this version is not installed; not downloaded). Keyboard checked by emulating the visible viewport, not on an iPhone |
+
+**Tap counts (client, 375 × 812).** Start Workout 1 · Log set 1 · Resume 1 · Log food 1 ·
+Chat 1 · Try the sample from Welcome 1 · Coach code path from Welcome 1 (was: Let’s go →
+client → details → code). Coach: Start review 1.
+
+**Final commands.** `pnpm build` ✓ · `pnpm test` 251 tests: 238 pass, 0 fail, 13 skipped ·
+`pnpm exec playwright test --project=chrome` 252 passed (12.2 min) ·
+`node --test tests/i18n.test.js` 6/6 · WebKit project: could not launch.
+
+**Undo.** Each phase is one local commit on `ux-overhaul-phase-1` (nothing pushed):
+`git revert <hash>` for one phase, newest first if reverting several — Phase 4 (this commit),
+Phase 3 92f97e0, Phase 2 ebae40d, Phase 1 33fe382. No data, schema, server, persistence,
+payment, PDF or export code changed; nothing to migrate back.

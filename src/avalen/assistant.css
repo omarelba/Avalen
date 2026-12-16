@@ -20,6 +20,11 @@
   background: var(--bg); color: var(--text); border: 1px solid var(--line); border-bottom: 0; border-radius: 26px 26px 0 0;
   padding-bottom: env(safe-area-inset-bottom); transform-origin: 90% 100%; animation: as-panel-in var(--motion-earned) var(--as-ease) both; overflow: hidden;
 }
+/* Keyboard: the sheet follows the visible viewport that viewport.js already measures (the iOS
+   WebView is not resized), so the composer and Send stay above the keyboard. One scroll area. */
+.assistant-layer { bottom: auto; top: var(--avalen-viewport-top, 0px); height: var(--avalen-viewport-height, 100dvh); }
+.assistant-panel { display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto; max-height: min(86dvh, 720px, calc(var(--avalen-viewport-height, 100dvh) - 8px)); }
+:root[data-keyboard="open"] .assistant-panel { min-height: 0; padding-bottom: 0; }
 @keyframes as-panel-in { from { transform: translateY(40px) scale(.94); opacity: 0; } }
 @media (min-width: 900px) {
   .assistant-layer { align-items: flex-end; justify-content: flex-end; padding: 0 28px 28px 0; background: color-mix(in srgb, #000 25%, transparent); }
@@ -33,7 +38,7 @@
 .assistant-head small { display: block; margin-top: 2px; font-size: 12px; color: var(--muted); }
 .assistant-close { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; color: var(--muted); }
 
-.assistant-thread { flex: 1; overflow-y: auto; padding: 18px 16px 8px; display: flex; flex-direction: column; gap: 10px; overscroll-behavior: contain; }
+.assistant-thread { min-height: 0; overflow-y: auto; padding: 18px 16px 8px; display: flex; flex-direction: column; gap: 10px; overscroll-behavior: contain; }
 .assistant-msg { max-width: 88%; padding: 12px 14px; border-radius: 18px; font-size: 15px; line-height: 1.45; animation: as-msg-in var(--motion-screen) var(--as-ease, ease) both; }
 .assistant-msg p { margin: 0; text-wrap: pretty; }
 .assistant-msg.from-avalen { align-self: flex-start; background: var(--card); border-end-start-radius: 6px; }

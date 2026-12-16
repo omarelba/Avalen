@@ -1,6 +1,6 @@
 // The coach's nutrition prescription for one client, for each weekday: targets, planned
 // meals built from foods with amounts, and how the day's meals compare with those targets.
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { ChevronRight, Plus, Trash2 } from 'lucide-react';
 import { MotionDetails } from '../motion.jsx';
 import { useApp } from '../context.js';
@@ -163,6 +163,17 @@ export function NutritionEditor({ client }) {
 export function NutritionTemplateEditor({ template, onClose, onSave }) {
   const [form, setForm] = useState(() => ({ mode: template.mode || 'Flexible', days: structuredClone(template.days) }));
   const [name, setName] = useState(template.name || ''), [dayIndex, setDayIndex] = useState(0), [error, setError] = useState(''), [saving, setSaving] = useState(false);
+  // Each field shows its own message (Field); the browser's bubble would repeat it and can
+  // linger over the closing sheet, so it is suppressed here only, and the first invalid field
+  // is focused once per attempt.
+  const invalidFocused = useRef(false);
+  function onInvalid(event) {
+    event.preventDefault();
+    if (invalidFocused.current) return;
+    invalidFocused.current = true;
+    event.target.focus();
+    requestAnimationFrame(() => { invalidFocused.current = false; });
+  }
   async function submit(e) {
     e.preventDefault();
     if (saving) return;
@@ -174,7 +185,7 @@ export function NutritionTemplateEditor({ template, onClose, onSave }) {
     catch (err) { setError(err.message); setSaving(false); }
   }
   return <Modal title={t('Nutrition template')} onClose={() => { if (!saving) onClose(); }} wide canClose={!saving}>
-    <form onSubmit={submit}><fieldset className="save-fields" disabled={saving}>
+    <form onSubmit={submit} onInvalidCapture={onInvalid}><fieldset className="save-fields" disabled={saving}>
       <Field label={t('Template name')} required maxLength={70} value={name} onChange={(e) => setName(e.target.value)} placeholder={t('e.g. Fat loss · 4 training days')} />
       <WeekNutritionFields form={form} setForm={setForm} dayIndex={dayIndex} setDayIndex={setDayIndex} />
       {error && <p role="alert" className="error">{error}</p>}

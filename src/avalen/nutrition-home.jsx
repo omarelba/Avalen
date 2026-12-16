@@ -54,7 +54,7 @@ export function NutritionGlance({onPhoto, onAdd}) {
       <span className="eyebrow">{t('NUTRITION')}</span>
       {target ? <span className="glance-figure"><b><CountUp value={Math.abs(remaining)} identity={`glance-kcal:${client.id}`}/></b><small>{remaining >= 0 ? t('kcal left today') : t('kcal above target')}</small></span>
         : <><span className="glance-figure"><b><CountUp value={kcal} identity={`glance-kcal:${client.id}`}/></b><small>{t('kcal logged today')}</small></span><small className="glance-hint">{t('Your coach hasn’t set your nutrition targets yet. You can still log what you eat.')}</small></>}
-      {target && <span className="glance-macros" aria-hidden="true">{macros.map(([label,key,color])=><span key={key}><i style={{'--fill':Math.min(1,Math.max(0,sum(foods,key)/(target[key]||1))),'--macro':color}}/><small>{t(label)} {Math.round(sum(foods,key))}/{target[key]}g</small></span>)}</span>}
+      {target && <span className="glance-macros" aria-hidden="true">{macros.map(([label,key,color])=><span key={key}><i style={{'--fill':Number(target[key]) > 0 ? Math.min(1,Math.max(0,sum(foods,key)/Number(target[key]))) : 0,'--macro':color}}/><small>{t(label)} {Math.round(sum(foods,key))}{Number(target[key]) > 0 ? `/${target[key]}` : ''}g</small></span>)}</span>}
       {foods.some(f=>f.missingMacros?.length) && <small className="glance-note">{t('Some logged meals still need macro values.')}</small>}
       <ChevronRight size={18} className="glance-chevron" aria-hidden="true"/>
     </button>

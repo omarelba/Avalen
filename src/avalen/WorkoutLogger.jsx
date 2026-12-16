@@ -22,6 +22,21 @@ function HoldButton({ label, disabled, onStep, children }) {
   const hold = useHoldRepeat(onStep, disabled);
   return <button type="button" aria-label={label} disabled={disabled} {...hold}>{children}</button>;
 }
+// Opening the demonstration scrolls just enough to keep Log set above the dock, but never
+// so far that the demonstration's own toggle slides under the logger header.
+function revealDemo(box) {
+  if (!box.open) return;
+  requestAnimationFrame(() => {
+    const modal = box.closest('.modal'), action = modal?.querySelector('.set-action-area'), dock = modal?.querySelector('.logger-dock-stack');
+    if (!modal || !action) return;
+    const headBottom = modal.querySelector('.workout-modal header, .logger-head, .modal-head')?.getBoundingClientRect().bottom ?? 0;
+    const need = action.getBoundingClientRect().bottom + 12 - (dock?.getBoundingClientRect().top ?? innerHeight);
+    const room = box.getBoundingClientRect().top - headBottom - 8;
+    const top = Math.max(0, Math.min(need, room));
+    const reduced = document.documentElement.dataset.motion === 'reduced' || matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (top) modal.scrollBy({top, behavior: reduced ? 'auto' : 'smooth'});
+  });
+}
 function SetEditor({initial, onChange, onSubmit, number, total, previous, editing, cancel, duration = false, busy = false, justLogged = false, pips = [], ready = false}) {
   const [values, setValues] = useState(initial);
   // The latest values, so a held stepper keeps counting from where it is (not from the render it started in).
@@ -154,7 +169,7 @@ export function Workout({onClose, onFinish}) {
     operationLock.current = true;
     const recordId = uid();
     setSavingSet(true); setError(''); lastSaved.current = {id: recordId, at: performance.now()};
-    setAnnouncement(`Saving set ${next}…`);
+    setAnnouncement('');
     try {
       const result = await patch(s => {
         if (s.sets.some(x => x.exerciseId === ex.id && x.set === next)) return;
@@ -168,7 +183,7 @@ export function Workout({onClose, onFinish}) {
       if (result?.error) throw new Error(result.error);
       delete pendingInputs.current[ex.id]; clearWorkoutInput(draft.id, ex.id);
       setNow(Date.now()); lastSaved.current = {id: recordId, at: performance.now()};
-      setAnnouncement(`Set ${next} ${skipped ? 'skipped' : 'saved'}.`);
+      setAnnouncement(skipped ? t('Set {n} skipped.', { n: next }) : '');
       // Heavier than any earlier workout's set of this exercise: a small celebration.
       const weight = Number(values.weight), best = priorBest(data, client.id, ex);
       const record = !skipped && best > 0 && Number.isFinite(weight) && weight > best;
@@ -187,7 +202,7 @@ export function Workout({onClose, onFinish}) {
     try {
       const result = await patch(s => {const record = s.sets.find(x => x.id === editing.id); if (record) Object.assign(record, values, {skipped: false});});
       if (result?.error) throw new Error(result.error);
-      setEditId(null); setAnnouncement(`Set ${editing.set} updated.`);
+      setEditId(null); setAnnouncement(t('Set {n} updated.', { n: editing.set }));
     } catch (e) {setError(e.message);}
     finally {operationLock.current = false; setSavingSet(false);}
   }
@@ -213,22 +228,22 @@ export function Workout({onClose, onFinish}) {
       <p className="logger-target-line" aria-label={t('Exercise prescription')}><span>{ex.sets} × {ex.reps} {ex.kind === 'Duration' ? 'sec' : 'reps'}</span><span>{ex.rest || 0}{t('s rest')}</span>{ex.rir != null && <span>{t('{rir} reps in reserve', { rir: ex.rir })}</span>}</p>
       {ex.notes && <p className="logger-quick-cue">{ex.notes}</p>}
     </div>
-    <details className="logger-demo" key={ex.id}><summary><Photo className="logger-demo-thumb" src={exerciseImage(mediaExercise)} fallback={groupCover(mediaExercise)} alt="" aria-hidden="true" eager/><span><b>{t('View demonstration')}</b><small>{mediaExercise.videoFile ? t('Coach video') : t('Exercise reference')}</small></span><ChevronRight size={18} aria-hidden="true"/></summary><ExerciseMedia exercise={mediaExercise} live className="logger-background"/></details>
+    <details className="logger-demo" key={ex.id} onToggle={event => revealDemo(event.currentTarget)}><summary><Photo className="logger-demo-thumb" src={exerciseImage(mediaExercise)} fallback={groupCover(mediaExercise)} alt="" aria-hidden="true" eager/><span><b>{t('View demonstration')}</b><small>{mediaExercise.videoFile ? t('Coach video') : t('Exercise reference')}</small></span><ChevronRight size={18} aria-hidden="true"/></summary><ExerciseMedia exercise={mediaExercise} live className="logger-background"/></details>
     <div ref={exerciseBody} className="logger-working-area">
-      {(!complete || editing) && <SetEditor busy={savingSet || finishing} key={`${ex.id}-${ex.name}-${editing?.id || next}`} initial={initial} justLogged={Boolean(saved) && !editing} pips={pips} ready={ready && !editing} duration={ex.kind === 'Duration'} number={editing?.set || next} total={ex.sets} previous={previous} editing={Boolean(editing)} cancel={() => setEditId(null)} onChange={editing ? undefined : keepInputs} onSubmit={editing ? saveEdit : log}/>}
+      {(!complete || editing) && <SetEditor busy={savingSet || finishing} key={`${ex.id}-${ex.name}-${editing?.id || next}`} initial={initial} pips={pips} ready={ready && !editing} duration={ex.kind === 'Duration'} number={editing?.set || next} total={ex.sets} previous={previous} editing={Boolean(editing)} cancel={() => setEditId(null)} onChange={editing ? undefined : keepInputs} onSubmit={editing ? saveEdit : log}/>}
       {complete && !editing && <div className="logger-complete"><svg className="logger-complete-mark" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28" pathLength="1"/><path pathLength="1" d="M21 33.5l7.5 7.5L44 25"/></svg><span>{t('Exercise complete')}</span><p>{logged.filter(s => !s.skipped).length} {t('of')} {ex.sets} {t('sets logged')}{logged.some(s => s.skipped) ? t(' · {length} skipped', { length: logged.filter(s => s.skipped).length }) : ''}.</p>{nextExercise && <div className="logger-up-next"><small>{t('UP NEXT')}</small><b>{t(nextExercise.name)}</b><span>{nextExercise.sets} × {nextExercise.reps} {nextExercise.kind === 'Duration' ? 'sec' : 'reps'}</span></div>}<Button onClick={() => nextExercise ? chooseExercise(draft.exercises.indexOf(nextExercise)) : setConfirm(true)}>{nextExercise ? t('Next exercise') : t('Review & finish')}<ArrowRight size={18}/></Button></div>}
-      <div className="logger-feedback" role="status">{savingSet ? t('Saving set…') : saved ? <><Check size={14}/>{t('Set')} {saved.number} {t('saved')}{saved.record ? <span className="logger-best">{t('New best · {weight} kg', { weight: saved.record })}</span> : !complete ? t(' · Set {next} is ready', { next }) : ''}</> : null}</div>
+      <div className="logger-feedback" role="status">{savingSet ? t('Saving set…') : saved ? <><Check size={14}/>{(row => row ? t('Set {n} saved · {weight} kg × {reps}', { n: row.set, weight: row.weight, reps: row.reps }) : t('Set {n} saved', { n: saved.number }))(logged.find(x => x.id === saved.id && !x.skipped))}{saved.record ? <span className="logger-best">{t('New best · {weight} kg', { weight: saved.record })}</span> : null}</> : null}</div>
       <span className="sr-only" role="status">{announcement}</span>
       {error && <p className="error" role="alert">{error}</p>}
       {inputWarning && <p className="error" role="alert">{t('These unlogged values couldn’t be saved on this device. Keep this screen open and log the set before leaving.')}</p>}
     </div>
     <div className="logger-set-list" aria-label={t('Set history')}>
       <div className="logger-set-labels sr-only"><span>{t('Set')}</span><span>{t('Weight ·')} {ex.kind === 'Duration' ? 'seconds' : 'reps'}</span><span>{t('Status')}</span></div>
-      {slots.map(n => {const s = logged.find(x => x.set === n); return <div key={n} className={`logger-set-row ${s ? 'done' : n === next ? 'current' : ''} ${s?.id === saved?.id ? 'just-saved' : ''}`}><span className="set-number">{n}</span>{s ? <button className="set-result" aria-label={t('Edit set {n}', { n })} disabled={savingSet} onClick={() => {setEditId(s.id); exerciseBody.current?.scrollIntoView({block: 'nearest', behavior: 'instant'});}}><span>{s.skipped ? t('Skipped') : t('{weight} kg × {reps}{value}', { weight: s.weight, reps: s.reps, value: ex.kind === 'Duration' ? ' sec' : '' })}</span><small>{s.skipped ? t('Change') : t('Edit')}</small><span className="sr-only">{s.skipped ? '' : `${s.weight} × ${s.reps}`}</span></button> : <span className="set-pending">{ex.weight || 0} {t('kg ×')} {ex.reps}{ex.kind === 'Duration' ? ' sec' : ''}{prior[n - 1] && <small className="set-last">{t('last {weight} × {reps}{value}', { weight: round(prior[n - 1].weight), reps: prior[n - 1].reps, value: ex.kind === 'Duration' ? ' sec' : '' })}</small>}</span>}{s ? <button className="set-undo" aria-label={t('Undo set {n}', { n })} disabled={savingSet} onClick={async event => {
+      {slots.map(n => {const s = logged.find(x => x.set === n); return <div key={n} className={`logger-set-row ${s ? 'done' : n === next ? 'current' : ''} ${saved?.id != null && s?.id === saved.id && !s.skipped ? 'just-saved' : ''}`}><span className="set-number">{n}</span>{s ? <button className="set-result" aria-label={t('Edit set {n}', { n })} disabled={savingSet} onClick={() => {setEditId(s.id); exerciseBody.current?.scrollIntoView({block: 'nearest', behavior: 'instant'});}}><span>{s.skipped ? t('Skipped') : t('{weight} kg × {reps}{value}', { weight: s.weight, reps: s.reps, value: ex.kind === 'Duration' ? ' sec' : '' })}</span><small>{s.skipped ? t('Change') : t('Edit')}</small><span className="sr-only">{s.skipped ? '' : `${s.weight} × ${s.reps}`}</span></button> : <span className="set-pending">{ex.weight || 0} {t('kg ×')} {ex.reps}{ex.kind === 'Duration' ? ' sec' : ''}{prior[n - 1] && <small className="set-last">{t('last {weight} × {reps}{value}', { weight: round(prior[n - 1].weight), reps: prior[n - 1].reps, value: ex.kind === 'Duration' ? ' sec' : '' })}</small>}</span>}{s ? <button className="set-undo" aria-label={t('Undo set {n}', { n })} disabled={savingSet} onClick={async event => {
         if (event.detail > 1 || (lastSaved.current?.id === s.id && performance.now() - lastSaved.current.at < 400)) return;
         const result = await patch(d => {d.sets = d.sets.filter(x => x.id !== s.id); changeRest(d, 'skip');});
         if (result?.error) {setError(result.error); return;}
-        clearWorkoutInput(draft.id, ex.id); delete pendingInputs.current[ex.id]; setEditId(null); setSaved(null); setAnnouncement(`Set ${n} removed. Log it again when ready.`);
+        clearWorkoutInput(draft.id, ex.id); delete pendingInputs.current[ex.id]; setEditId(null); setSaved(null); setAnnouncement(t('Set {n} removed. Log it again when ready.', { n }));
       }}><Undo2 size={17}/></button> : <span className="set-status" aria-label={t('Set {n} {value}', { n, value: n === next ? t('Current') : t('Planned') })}>{n === next ? t('Now') : t('Planned')}</span>}</div>;})}
     </div>
     <details className="logger-options"><summary>{t('Exercise details & options')}</summary><FormLab client={client} exercise={ex} sessionId={draft.id} setNumber={next || logged.length} compact/><p className="exercise-coach-cue"><span>{t('COACH’S CUE')}</span>{ex.notes || t('Follow the plan set by your coach.')}</p><p className="muted">{ex.rir != null ? t('{rir} reps in reserve', { rir: ex.rir }) : t('Effort target not set')}{ex.tempo ? t(' · {tempo} tempo', { tempo: ex.tempo }) : ''}</p><div className="button-row"><button className="text-link" onClick={() => setSwap(!swap)}>{t('Swap exercise')}</button><button className="text-link" disabled={complete || savingSet} onClick={() => log({weight: 0, reps: 0, effort: 'Good'}, true)}>{t('Skip set')}</button><button className="text-link" onClick={async () => {if (await pause()) ask(`${ex.name} · ${draft.title}`);}}><MessageCircle size={15}/>{t('Ask coach')}</button></div>

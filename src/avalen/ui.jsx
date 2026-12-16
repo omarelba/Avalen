@@ -257,7 +257,8 @@ export function Stat({ label, value, note, tone, children }) {
   );
 }
 export function Ring({ value, target, label, unit = "", tone = "green", motionKey = "" }) {
-  const shown = useAnimatedNumber(value, `${motionKey}:macro:${label}`, 0);
+  // Real values on the first frame; only genuine changes animate.
+  const shown = useAnimatedNumber(value, `${motionKey}:macro:${label}`);
   // A short pulse when something is logged, so the change is noticed at a glance.
   const previous = useRef(value), [bump, setBump] = useState(0);
   useEffect(() => { if (value > previous.current) setBump((n) => n + 1); previous.current = value; }, [value]);

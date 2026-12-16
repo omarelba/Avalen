@@ -122,3 +122,31 @@ from the account’s creation time and its first stored workout set (server reco
 (3) eligible payer conversion — from coach invoices marked paid. Sample interactions are not
 recorded anywhere, so whether someone opened the sample is also not available without new
 telemetry; this is reported as a gap rather than added.
+
+## Phase 3 — Motion, haptics and handoffs
+
+Each defect was reproduced with per-frame sampling (`requestAnimationFrame` in test code)
+before the change and re-checked after it. Automated checks live in
+`tests/master-brief-motion.spec.js`.
+
+| Defect | Owner | Before | After |
+| --- | --- | --- | --- |
+| Empty set slots highlighted | `WorkoutLogger.jsx` row class | `s?.id === saved?.id` was `undefined === undefined` for every empty slot | `saved?.id != null && s?.id === saved.id && !s.skipped`: zero rows before input, exactly one after an acknowledged save, zero after it expires or after Undo |
+| Next button turns green after a save | `SetEditor justLogged` | The new editor for set 2 got `set-just-logged` | Prop no longer passed; the next button stays neutral and correctly numbered |
+| Save confirmation | `.logger-feedback` | “Set 1 saved · Set 2 is ready”, plus a second untranslated live region | “Set 1 saved · 62.5 kg × 10”, read from the accepted row by ID (never from the new editor). One polite region speaks for a save; skip, edit and undo announcements are translated |
+| Result counts up from zero | `WorkoutSummary` `MotionNumber from={0}` | Review → “0 · 0 · 0” → count up | Accepted totals on the first visible frame (sampled for 2.5 s: one value, never 0). “1 minutes” → “1 minute” |
+| Start → Resume collapse | `editorial.jsx` Home hero | Starting today’s session swapped the photo hero for a ~80 px Resume bar | Same photo container stays, with “SESSION IN PROGRESS”, sets logged and Resume workout (same accessible name as before). The compact bar remains for drafts of other days |
+| Progress sub-tab blank frame | `settleInPlace` (`motion.jsx`) + `useSectionReveal` scope | Strength content at opacity 0 on its first frame, and the screen reveal re-ran per sub-tab | One owner per change: sub-tabs no longer replay the screen reveal; the in-place swap starts at 0.4 opacity / 4 px. Minimum sampled opacity 0.4 |
+| Demonstration pushes the form away | `details.logger-demo` | Opening it moved Log set from 612 to 877 px (off screen at 812) | Media is bounded (`clamp(132px, 24dvh, 200px)`, `object-fit: cover`) and opening scrolls just enough to keep Log set above the dock, never hiding the toggle under the header. 812: toggle 84 px, Log set 652–710 (dock 722). 667: toggle visible; Log set one short scroll away |
+| `target[key] || 1` in the Nutrition glance | `nutrition-home.jsx` | A missing target drew a full bar and “30/undefinedg” | No target: empty bar and the logged amount only |
+| Ring first frame | `Ring` (`ui.jsx`) | Counted from 0 on first hydration | Real value first; only genuine changes animate. Geometry (r 35, 2π r ≈ 219.9) unchanged |
+| Entrances | `useSectionReveal` | 14 px travel, 55 ms steps for every section | ≤ 6 px, 0/35/70 ms for the first three, once per screen |
+| Press scale | `--press-scale` | 0.97 / 0.98 on the logger primary | 0.985 everywhere standard; steppers keep their own response |
+
+**Not changed (and why).** Header collapse (item 12): no collapsing header exists and adding
+one touches every screen’s layout and many visual tests; left for a dedicated pass. Haptic
+policy (item 11): audited the existing priority (record → exercise complete → set) and the
+single invalid-form guard; no duplicate intent was found in the paths changed here, so no
+haptic code was changed. The `Ring` bump on any increase is unchanged. Frame-time budgets
+(8.3/16.7 ms) were not measured on a device; desktop Chrome sampling is not evidence of iOS
+cadence.

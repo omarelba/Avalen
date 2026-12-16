@@ -103,7 +103,7 @@ test("fresh onboarding, workout draft persistence, finish and real PNG export", 
     page.getByRole("heading", { name: "You showed up." }),
   ).toBeVisible();
   // 62.5 kg × 11 = 687.5; the result card shows volume as a whole number.
-  await expect(page.locator(".workout-summary").getByText("688", { exact: true })).toBeVisible();
+  await expect(page.locator(".workout-summary .motion-number").getByText("688", { exact: true })).toBeVisible();
   const promise = page.waitForEvent("download");
   await page.getByRole("button", { name: "Save image", exact: true }).click();
   const file = await promise;

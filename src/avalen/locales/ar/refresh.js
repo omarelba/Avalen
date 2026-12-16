@@ -663,4 +663,10 @@ export default {
   "You can come back to the sample any time from the welcome screen.": "يمكنك العودة إلى العيّنة في أي وقت من شاشة الترحيب.",
   "Nothing from this sample is saved to your account.": "لا يُحفظ أي شيء من هذه العيّنة في حسابك.",
   "Log set": "سجّل المجموعة",
+  "minute": "دقيقة",
+  "Set {n} saved · {weight} kg × {reps}": "حُفظت المجموعة {n} · {weight} كغ × {reps}",
+  "Set {n} saved": "حُفظت المجموعة {n}",
+  "Set {n} skipped.": "تم تخطي المجموعة {n}.",
+  "Set {n} updated.": "حُدّثت المجموعة {n}.",
+  "Set {n} removed. Log it again when ready.": "أُزيلت المجموعة {n}. سجّلها مجددًا عندما تكون جاهزًا.",
 };

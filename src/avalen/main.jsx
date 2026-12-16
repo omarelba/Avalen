@@ -222,7 +222,8 @@ function App() {
     else visit({ ...route, exercise: null }, true);
   }
   const nav = role === 'coach' ? coachNav : clientNav.filter(([id]) => id !== 'chat' || !data.coachless);
-  useSectionReveal(`${role}:${screen}:${subtab}:${route.clientTab}`, (!splash || curtainUp) && data.onboarded && !welcomePreview && !sessionDetail && !exerciseDetail);
+  // Once per screen: switching a sub-tab swaps content in place (no fade from blank).
+  useSectionReveal(`${role}:${screen}:${route.clientTab}`, (!splash || curtainUp) && data.onboarded && !welcomePreview && !sessionDetail && !exerciseDetail);
   function navigate(page, tab = '') {
     if (role === 'client' && page === 'plan' && tab === 'Nutrition') { page = 'nutrition'; tab = ''; }
     // The client's coach conversation opens full screen, from every link that used to show the Messages tab.

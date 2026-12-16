@@ -339,7 +339,7 @@ function WorkoutSummary({ session, sets, stats }) {
     <span className="eyebrow">{t('WORKOUT COMPLETE')}</span>
     <h2>{t('You put in the work.')}</h2>
     <p className="muted">{t(session.title)}</p>
-    <div className="summary-stats">{stats.map(([value, label]) => <span key={label}><b><MotionNumber value={value} from={0} identity={`summary:${session.id}:${label}`}/></b><small>{labels[label] || label}</small></span>)}</div>
+    <div className="summary-stats">{stats.map(([value, label]) => <span key={label}><b><MotionNumber value={value} identity={`summary:${session.id}:${label}`}/></b><small>{label === 'MINUTES' && value === 1 ? t('minute') : labels[label] || label}</small></span>)}</div>
     {session.prs?.length > 0 && <p className="summary-prs">{t('{count} personal records · {list}', { count: session.prs.length, list: session.prs.map((name) => t(name)).join(t(', ')) })}</p>}
     <ul className="summary-exercises" aria-label={t('Exercise summary')}>{exercises.map((e) => <li key={e.id}>
       <span><b>{t(e.name)}</b><small>{t('{count} sets', { count: e.count })}{e.pr ? ` · ${t('Personal record')}` : ''}</small></span>

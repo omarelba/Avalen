@@ -257,7 +257,8 @@ export function Stat({ label, value, note, tone, children }) {
   );
 }
 export function Ring({ value, target, label, unit = "", tone = "green", motionKey = "" }) {
-  const shown = useAnimatedNumber(value, `${motionKey}:macro:${label}`, 0);
+  // Real values on the first frame; only genuine changes animate.
+  const shown = useAnimatedNumber(value, `${motionKey}:macro:${label}`);
   // A short pulse when something is logged, so the change is noticed at a glance.
   const previous = useRef(value), [bump, setBump] = useState(0);
   useEffect(() => { if (value > previous.current) setBump((n) => n + 1); previous.current = value; }, [value]);
@@ -389,7 +390,8 @@ export function Calendar({ selected, onChange, client, sessions = [] }) {
               day: "numeric",
             })}
             aria-pressed={d === selected}
-            aria-description={complete ? 'Workout completed' : scheduled ? 'Workout scheduled' : 'Rest day'}
+            aria-current={d === today ? 'date' : undefined}
+            aria-description={complete ? t('Workout completed') : scheduled ? t('Workout scheduled') : t('Rest day')}
             className={`${d === selected ? "active" : ""} ${d === today ? "today" : ""}`}
             onClick={() => {
               if (!drag.current?.moved) onChange(d);
@@ -399,7 +401,7 @@ export function Calendar({ selected, onChange, client, sessions = [] }) {
               {dateOf(d).toLocaleDateString(locale(), { weekday: "short" })}
             </small>
             <b>{dateOf(d).getDate()}</b>
-            {(complete || scheduled) && <i className={complete ? 'calendar-complete' : 'calendar-scheduled'} aria-hidden="true"/>}
+            {complete ? <Check className="calendar-complete" size={12} strokeWidth={3} aria-hidden="true"/> : scheduled && <i className="calendar-scheduled" aria-hidden="true"/>}
           </button>
         );
       })}
@@ -661,12 +663,14 @@ export function Media({ fileId, alt = "", className = "", type }) {
     <img className={className} src={url} alt={alt} loading="lazy" decoding="async" onError={() => setFailed(url)} />
   );
 }
+// Readable names for the measured fields, so a chart is never announced as "bodyFat history".
+const CHART_LABELS = { weight: "Weight", bodyFat: "Body fat", muscle: "Muscle mass" };
 export function LineChart({
   records,
   field = "weight",
   unit = "kg",
   color = "green",
-  label = field,
+  label = CHART_LABELS[field] || field,
   timeScale = false,
   domain,
 }) {

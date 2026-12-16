@@ -1,0 +1,45 @@
+/* "Try a workout" sample (SampleDemo.jsx). One header, one step, one bottom action whose
+   footprint stays the same as its label changes. */
+.sample-demo .modal-body { display: flex; flex-direction: column; gap: 16px; }
+/* One height for every step, so the header and the bottom action never move. */
+@media (max-width: 720px) { .modal.sample-demo { height: min(92dvh, 860px); } .sample-demo .modal-body { flex: 1; } .demo-actions { margin-top: auto; } }
+.demo-head { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; min-height: 44px; }
+.demo-head .demo-back { justify-self: start; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; }
+.demo-head .demo-skip { justify-self: end; min-height: 44px; padding-inline: 8px; }
+.demo-progress { font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.demo-sample-label { align-self: flex-start; padding: 2px 10px; border: 1px solid var(--line); border-radius: var(--radius-pill); font-size: 13px; color: var(--muted); }
+.demo-step { display: grid; gap: 12px; min-height: 300px; align-content: start; }
+.demo-step h3 { font-size: 22px; line-height: 1.2; }
+.demo-hint { color: var(--muted); font-size: 16px; line-height: 1.45; min-height: 3em; }
+.demo-set { display: grid; gap: 12px; padding: 16px; border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--surface-inset); }
+.demo-set-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.demo-set-head b { font-size: 18px; }
+.demo-set-head small { color: var(--muted); font-size: 14px; }
+.demo-set-inputs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; min-height: 64px; }
+.demo-stepper { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: center; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--card); }
+.demo-stepper button { display: grid; place-items: center; min-height: 56px; border: 0; background: none; color: var(--text); }
+.demo-stepper output { display: flex; justify-content: center; align-items: baseline; gap: 4px; }
+.demo-stepper b { font-family: var(--font-numeric); font-size: 24px; font-variant-numeric: tabular-nums; }
+.demo-stepper small { color: var(--muted); font-size: 13px; }
+.demo-set-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 64px; }
+.demo-set-row.is-saved > svg { color: var(--green); }
+.demo-set-row span { display: grid; }
+.demo-set-row small { color: var(--muted); font-size: 15px; font-variant-numeric: tabular-nums; }
+.demo-rest { font-size: 14px; color: var(--muted); }
+.demo-rings { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+@media (max-width: 360px) { .demo-rings { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 16px; } }
+.recovery-card.demo-recovery { display: grid; gap: 12px; margin: 0; padding: 12px; }
+.demo-bodies { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; max-height: 240px; }
+.demo-bodies .body-svg { width: 100%; height: 220px; }
+.demo-recovery .demo-note { color: var(--rec-muted); }
+.demo-note { font-size: 13px; color: var(--muted); line-height: 1.4; }
+.demo-summary ul { display: grid; gap: 10px; padding: 0; margin: 0; list-style: none; }
+.demo-summary li { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 10px; font-size: 16px; line-height: 1.4; }
+.demo-summary li svg { margin-top: 3px; color: var(--green); }
+.demo-actions { display: grid; gap: 8px; position: sticky; bottom: 0; padding-block: 12px env(safe-area-inset-bottom, 0px); background: var(--card); }
+.demo-actions .primary { width: 100%; min-height: 52px; }
+.demo-actions .text-link { justify-self: center; min-height: 44px; }
+/* Welcome screens: the sample and the coach-code path sit under Let's go. */
+.welcome-paths { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.welcome-paths .secondary { flex: 1 1 auto; }
+.welcome-paths .text-link { min-height: 44px; color: inherit; }

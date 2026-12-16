@@ -32,3 +32,11 @@
 
 /* Exercise screen: the original English name under the gym-style Arabic name. */
 .exercise-heading .exercise-original-name { margin: -8px 0 12px; color: var(--muted); font-size: 13px; font-weight: 500; letter-spacing: 0; }
+/* The Arabic role label is wider than "Client"; on 320–360px phones the header only fits with the
+   same arrow room as English. */
+@media (max-width: 360px) {
+  [dir='rtl'] .role-select select { padding-left: 14px; }
+  [dir='rtl'] .header-identity { gap: 2px; }
+}
+/* The logger's weight and reps are text fields (so Arabic digits can be typed); keep numbers LTR. */
+[dir='rtl'] .set-control input { direction: ltr; }

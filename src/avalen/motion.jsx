@@ -109,8 +109,8 @@ export function useSectionReveal(scope, enabled = true) {
       .filter((node) => !node.matches(".editorial-home, .page-footer, .tabs"));
     const settle = (node, order) => animate(
       node,
-      [{ opacity: 0, transform: "translateY(14px)" }, { opacity: 1, transform: "none" }],
-      { duration: timing.reveal, delay: order * 55, fill: "backwards" },
+      [{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }],
+      { duration: timing.reveal, delay: Math.min(order, 2) * 35, fill: "backwards" },
     );
     let onScreen = 0;
     const later = sections.filter((node) => {
@@ -437,7 +437,8 @@ function settleInPlace(anchor) {
   (fixed ? changed : [...main.children].filter((node) => !node.matches(".page-heading")))
     .filter((node) => !node.matches(".page-footer") && !node.getAnimations().length)
     .forEach((node) =>
-      animate(node, [{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }], { duration: 220 }),
+      // Never from fully transparent: the new content is on screen from its first frame.
+      animate(node, [{ opacity: 0.4, transform: "translateY(4px)" }, { opacity: 1, transform: "none" }], { duration: 220 }),
     );
 }
 export function transitionRoute(commit, motion = {}) {

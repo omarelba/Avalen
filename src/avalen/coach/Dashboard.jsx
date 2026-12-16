@@ -19,7 +19,9 @@ import { CustomiseHome, EditHomeButton } from '../HomeEditor.jsx';
 import { Avatar, Button, Empty, Heading, SectionHead, Tabs, mountain } from '../ui.jsx';
 import { t } from '../i18n.js';
 
-function ReviewQueue({category = 'All'}) {
+// `quiet`: the to-do list above already has the one Start review button, so the queue's own
+// actions stay secondary instead of competing with it.
+function ReviewQueue({category = 'All', quiet = false}) {
   const {data, update, selectClient, ask} = useApp();
   const wearables = useWearableSummary();
   const rows = reviewQueue(data, wearables).map(row => ({...row, flags: row.flags.filter(flag => matchesReview(flag, category))})).filter(row => row.flags.length);
@@ -28,7 +30,7 @@ function ReviewQueue({category = 'All'}) {
     {index===0 && <span className="review-next-label">{t('UP NEXT')} <span>{rows.length === 1 ? t('1 client in this view') : t('{count} clients in this view', { count: rows.length })}</span></span>}
     <div className="review-queue-person"><Avatar name={client.name} photo={client.photo}/><span><b>{t(client.name)}</b><small>{t(client.program.name)}</small></span><button className="icon-btn" aria-label={t('Open {name}', { name: client.name })} onClick={() => selectClient(client.id)}><ChevronRight size={18}/></button></div>
     <h3>{t(flags[0].title)}</h3><p>{t(flags[0].detail)}</p>
-    <div className="button-row"><Button small onClick={() => review(client, flags[0])}>{reviewAction(flags[0])}<ArrowRight size={15}/></Button>{flags[0].key !== 'message' && <Button small secondary className="review-message" aria-label={t('Message {name}', { name: t(client.name) })} onClick={() => ask('', '', client.id)}><MessageCircle size={15}/><span className="review-message-text">{t('Message')}</span></Button>}</div>
+    <div className="button-row"><Button small secondary={quiet} onClick={() => review(client, flags[0])}>{reviewAction(flags[0])}<ArrowRight size={15}/></Button>{flags[0].key !== 'message' && <Button small secondary className="review-message" aria-label={t('Message {name}', { name: t(client.name) })} onClick={() => ask('', '', client.id)}><MessageCircle size={15}/><span className="review-message-text">{t('Message')}</span></Button>}</div>
     <details><summary>{flags.length > 1 ? t('{count} more items & options', { count: flags.length - 1 }) : t('Review options')}</summary>{flags.slice(1).map(flag => <button className="simple-row" key={flag.key} onClick={() => review(client, flag)}><span>{t(flag.title)}</span><ChevronRight size={15}/></button>)}<button className="text-link muted" onClick={() => update(d => dismissFlag(d, client.id, flags[0].key, { days: 0, title: 'Review snoozed', detail: `${flags[0].title}. Snoozed until tomorrow.` }))}>{t('Snooze until tomorrow')}</button></details>
   </article>) : <Empty key="caught-up" art="caught-up" icon={Check} title={t('You’re all caught up')} detail={category === 'All' ? t('No active review items across your clients.') : t('No {value} waiting. Choose All to see other coaching tasks.', { value: t(category).toLowerCase() })}/>}</MotionList>;
 }
@@ -76,6 +78,8 @@ export function Dashboard() {
   const [editingHome, setEditingHome] = useState(false);
   const [reviewing, setReviewing] = useState(false);
   const { parts } = summaryParts(data, wearables);
+  const layout = resolveLayout(data.coach.homeLayout, availableWidgets(COACH_WIDGETS, 'coach', wearablesEnabled()), 'coach').filter((w) => w.visible);
+  const todayShown = layout.some((w) => w.id === 'today');
   const homeWidgets = {
     today: <TodayList onReview={() => setReviewing(true)}/>,
     quick: <QuickActions/>,
@@ -83,7 +87,7 @@ export function Dashboard() {
     <section className="coach-task-workspace" aria-label={t('Your review queue')}>
       <SectionHead title={t('Your review queue')} action={<span className="muted">{flagged.length === 1 ? t('1 client') : t('{count} clients', { count: flagged.length })}</span>}/>
       <Tabs label={t('Review type')} items={['All', 'Check-ins', 'Messages', 'Technique'].map(name => [name, <React.Fragment key={name}>{t(name)}<small>{flagged.filter(row => row.flags.some(flag => matchesReview(flag, name))).length}</small></React.Fragment>])} value={category} onChange={setCategory}/>
-      <ReviewQueue category={category}/>
+      <ReviewQueue category={category} quiet={todayShown}/>
     </section>
     </>,
     recovery: <ClientRecoveryWidget summary={wearables}/>,
@@ -95,7 +99,7 @@ export function Dashboard() {
     <div className="home-top-actions"><EditHomeButton onClick={() => setEditingHome(true)}/></div>
     <Heading className="coach-home-heading" title={(new Date().getHours() < 12 ? t('Good morning, {name}.', { name: first }) : t('Good afternoon, {name}.', { name: first }))} subtitle={parts.length ? parts.join(' · ') : t('You’re all caught up.')}/>
     <NewMembers/>
-    {resolveLayout(data.coach.homeLayout, availableWidgets(COACH_WIDGETS, 'coach', wearablesEnabled()), 'coach').filter((w) => w.visible).map((w) => <React.Fragment key={w.id}>{homeWidgets[w.id]}</React.Fragment>)}
+    {layout.map((w) => <React.Fragment key={w.id}>{homeWidgets[w.id]}</React.Fragment>)}
     {editingHome && <CustomiseHome widgets={availableWidgets(COACH_WIDGETS, 'coach', wearablesEnabled())} saved={data.coach.homeLayout} role="coach" onClose={() => setEditingHome(false)} write={(d, layout) => { if (layout) d.coach.homeLayout = layout; else delete d.coach.homeLayout; }}/>}
     {reviewing && <ReviewMode onClose={() => setReviewing(false)}/>}
   </>;

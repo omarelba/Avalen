@@ -90,7 +90,7 @@ export function SessionCard({ day, date, index = 0, onSelect, saved = false }) {
 }
 
 export function EditorialHome() {
-  const { data, client, navigate, viewSession, openWorkout, openShare, ask, intakeDue, openIntake, openTrainingDate } = useApp();
+  const { data, client, navigate, viewSession, openWorkout, openShare, ask, intakeDue, openIntake, openTrainingDate, resumeWorkout } = useApp();
   const [mealEntry,setMealEntry]=useState(null), [plannedMeal, setPlannedMeal] = useState(null), [editingHome, setEditingHome] = useState(false), [recoverySheet, setRecoverySheet] = useState(false);
   // Press-and-hold reordering on Home: the new order shows while it saves; if the save
   // fails it goes back to the saved order and says so.
@@ -133,6 +133,10 @@ export function EditorialHome() {
   const habitsDone = client.habits.filter(habit => Number(habit.target) > 0 && Number(values[habit.id] || 0) >= Number(habit.target)).length;
   const todayCover = useFile(day?.coverFile?.id);
   const completedToday = data.sessions.find(s => s.clientId === client.id && s.date === today);
+  // Today's session already started: the same hero turns into Resume (no collapse into a bar).
+  const draft = data.drafts[client.id];
+  const heroDraft = draft && day && !completedToday && draft.dayId === day.id && draft.date === today ? draft : null;
+  const heroSets = heroDraft ? heroDraft.sets.filter(s => !s.skipped).length : 0;
   const coachMessage = data.messages.filter(m => m.clientId === client.id && m.from === 'coach').at(-1);
   const homeWidgets = {
     session: <>
@@ -140,10 +144,10 @@ export function EditorialHome() {
       <Photo src={sessionPhoto(null)} alt="" eager/>
       <div className="home-today-content"><span className="eyebrow">{t('YOUR TRAINING')}</span><h2>{t('Your coach is preparing your plan.')}</h2><p>{t('Your workouts appear here as soon as your coach sets them.')}</p></div>
     </section>}
-    {!data.drafts[client.id] && (planReady || completedToday) && <section className={`home-today-session ${completedToday ? 'is-complete' : day ? 'is-planned' : 'is-recovery'}`} aria-label={t('Today’s plan')}>
+    {(!draft || heroDraft) && (planReady || completedToday) && <section className={`home-today-session ${completedToday ? 'is-complete' : heroDraft ? 'is-planned is-resuming' : day ? 'is-planned' : 'is-recovery'}`} aria-label={t('Today’s plan')}>
       <Photo data-session-hero="" style={{viewTransitionName: connectedHero === `${day?.id}:${today}` ? 'session-hero' : undefined}} src={todayCover || sessionPhoto(day)} fallback={sessionPhoto(day)} alt="" eager/>
-      <div className="home-today-content"><span className="eyebrow">{completedToday ? t('TODAY · COMPLETE') : day ? t('TODAY’S SESSION') : t('TODAY · RECOVERY')}</span><h2>{day?.name || t('Room to recover.')}</h2><p>{day ? `${t('{count} min', {count: day.minutes})} · ${t('{count} exercises', {count: day.exercises.length})} · ${t(sessionCategory(day))}` : t('Your next session is coming. Keep your recovery habits in reach.')}</p>
-      <div>{day ? <><Button onClick={() => completedToday ? openShare(completedToday) : openWorkout(day,today)}>{completedToday ? t('View workout result') : t('Start Workout')}<ArrowRight size={18}/></Button><button className="hero-detail" aria-label={t('View {name}', {name: day.name})} onClick={event => { document.querySelectorAll('[data-session-hero]').forEach(el => { el.style.viewTransitionName = 'none'; }); const image = event.currentTarget.closest('section').querySelector('img'); image.style.viewTransitionName = 'session-hero'; image.dataset.sessionSource = day.id; connectedHero = `${day.id}:${today}`; viewSession(day,today); }}>{t('Session details')}</button></> : <><Button onClick={() => navigate('plan','Habits')}>{t('Recovery habits')} <ArrowRight size={18}/></Button>{!completedToday && sessions[0] && <button className="hero-detail" onClick={() => openTrainingDate(sessions[0].date)}>{t('Train today instead')}</button>}</>}</div></div>
+      <div className="home-today-content"><span className="eyebrow">{completedToday ? t('TODAY · COMPLETE') : heroDraft ? t('SESSION IN PROGRESS') : day ? t('TODAY’S SESSION') : t('TODAY · RECOVERY')}</span><h2>{day?.name || t('Room to recover.')}</h2><p>{heroDraft ? t('{finished} sets logged · saved', { finished: heroSets }) : day ? `${t('{count} min', {count: day.minutes})} · ${t('{count} exercises', {count: day.exercises.length})} · ${t(sessionCategory(day))}` : t('Your next session is coming. Keep your recovery habits in reach.')}</p>
+      <div>{day ? <>{heroDraft ? <Button onClick={resumeWorkout} aria-label={t('Resume workout: {title}', { title: t(heroDraft.title) })}>{t('Resume workout')}<ArrowRight size={18}/></Button> : <Button onClick={() => completedToday ? openShare(completedToday) : openWorkout(day,today)}>{completedToday ? t('View workout result') : t('Start Workout')}<ArrowRight size={18}/></Button>}<button className="hero-detail" aria-label={t('View {name}', {name: day.name})} onClick={event => { document.querySelectorAll('[data-session-hero]').forEach(el => { el.style.viewTransitionName = 'none'; }); const image = event.currentTarget.closest('section').querySelector('img'); image.style.viewTransitionName = 'session-hero'; image.dataset.sessionSource = day.id; connectedHero = `${day.id}:${today}`; viewSession(day,today); }}>{t('Session details')}</button></> : <><Button onClick={() => navigate('plan','Habits')}>{t('Recovery habits')} <ArrowRight size={18}/></Button>{!completedToday && sessions[0] && <button className="hero-detail" onClick={() => openTrainingDate(sessions[0].date)}>{t('Train today instead')}</button>}</>}</div></div>
     </section>}
     </>,
     essentials: <section className="home-essentials" aria-label={t('Daily essentials')}><button className={checkinDue.due ? 'is-due' : ''} onClick={() => navigate('coach', 'Check-in')}><CalendarDays size={19}/><span><b>{t('Check-in')}</b><small>{checkinDue.overdue ? t('Overdue · send your update') : checkinDue.due ? <em className="due-pill">{t('Due today')}</em> : checkinDue.daysUntil <= 6 ? <em className="due-pill is-soon">{t('Due {weekday}', {weekday: formatDate(new Date(`${checkinDue.dueDate}T12:00:00`), {weekday: 'short'})})}</em> : t('Next {date}', {date: shortDate(checkinDue.dueDate)})}</small></span><ChevronRight size={16}/></button><button onClick={() => navigate('plan', 'Habits')}><Footprints size={19}/><span><b>{t('Daily habits')}</b><small>{client.habits.length ? t('{done} of {count} targets reached', {done: habitsDone, count: client.habits.length}) : t('No habits set yet')}</small></span><ChevronRight size={16}/></button></section>,
@@ -163,10 +167,10 @@ export function EditorialHome() {
     coach: <section className="editorial-coach-note"><span className="eyebrow">{t('IN YOUR CORNER')}</span><div><Avatar photo={data.coach.photo} name={data.coach.name}/><span><b>{t(data.coach.name)}</b><small>{t('Your coach')}</small></span><MessageCircle size={20}/></div><p>{coachMessage?.text || t('A plan built around you. Talk to your coach about your next session, your progress, or how you’re feeling.')}</p><button className="text-link" onClick={() => navigate('coach','Messages')}>{t('Open conversation')} <ArrowRight size={16}/></button></section>,
   };
   return <div className="editorial-home" ref={homeRef}>
-    <div className="home-greeting"><div className="home-greeting-top"><p>{formatDate(new Date(), {weekday:'long',day:'numeric',month:'long'}).toUpperCase()}{streak >= 2 && <span className="streak-pill" aria-label={t('{count} weeks in a row with a workout', {count: streak})}><b>{streak}</b>{t('WEEK STREAK')}</span>}</p><EditHomeButton onClick={() => setEditingHome(true)}/></div><h1>{t('Make it count,')}<br/><span>{client.name.split(' ')[0]}.</span></h1><div><span className="home-coach-dot"/>{t('Your coach. Your plan. Your pace.')}</div></div>
+    <div className="home-greeting"><div className="home-greeting-top"><p>{formatDate(new Date(), {weekday:'long',day:'numeric',month:'long'}).toUpperCase()}{streak >= 2 && <span className="streak-pill" aria-label={t('{count} weeks in a row with a workout', {count: streak})}><b>{streak}</b>{t('WEEK STREAK')}</span>}</p><EditHomeButton onClick={() => setEditingHome(true)}/></div><h1>{t('Make it count,')}<br/><span>{client.name.split(' ')[0]}.</span></h1></div>
     <PaymentDueNotice/>
     {intakeDue && <button className="intake-prompt" onClick={openIntake}><span><b>{t('Tell {name} about you', {name: data.coach.name.split(' ')[0]})}</b><small>{t('8 quick questions, about a minute')}</small></span><ArrowRight size={18}/></button>}
-    {data.drafts[client.id] && <div className="editorial-resume home-priority"><ResumeWorkout compact/></div>}
+    {draft && !heroDraft && <div className="editorial-resume home-priority"><ResumeWorkout compact/></div>}
     <CheckinDueCard/>
     {layoutError && <p className="error" role="alert">{layoutError}</p>}
     {visibleIds.map((id) => <div className="home-module" data-widget={id} key={id}>{homeWidgets[id]}</div>)}

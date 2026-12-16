@@ -3,6 +3,7 @@ import { Photo } from '../photo.jsx';
 import { wearablesEnabled } from '../features.js';
 import React, { useEffect, useState } from "react";
 import { ArrowLeft, Check, ClipboardPaste, Clock3, Download, Languages, LogOut, UserMinus } from "lucide-react";
+import { SampleDemo, demoStatus } from "../SampleDemo.jsx";
 import { VideoStage, preloadPosters } from "../auth/VideoStage.jsx";
 import { track } from "../analytics.js";
 import { successHaptic } from "../haptics.js";
@@ -161,7 +162,7 @@ export function AccountGate({ children }) {
   </small>;
   // The first screen: the same welcome as the preview, with a way in for existing accounts.
   if (mode === "welcome") return <AuthWelcome busy={busy} ready={Boolean(status)} error={error} unavailable={unavailable}
-    onStart={() => setMode("role")} onSignIn={() => setMode("login")} onRetry={checkConnection} legal={legal} saved={details}/>;
+    onStart={() => setMode("role")} onCode={() => setMode("client")} onSignIn={() => setMode("login")} onRetry={checkConnection} legal={legal} saved={details}/>;
   const copy = {
     role: [t('How will you use Avalen?'), t('Clients join their coach with a code. Coaches create a workspace for their clients.')],
     login: [t('Welcome back.'), t('Sign in to your coaching workspace.')],
@@ -276,8 +277,9 @@ function keepInView(event) {
 
 // The first screen of the connected app: the preview's welcome, unchanged in look and
 // words, with "Let's go" leading into sign-up and a direct way to sign in.
-function AuthWelcome({ busy, ready, error, unavailable, onStart, onSignIn, onRetry, legal, saved }) {
+function AuthWelcome({ busy, ready, error, unavailable, onStart, onCode, onSignIn, onRetry, legal, saved }) {
   useEffect(() => { preloadPosters(); }, []);
+  const [demo, setDemo] = useState(false);
   return <main className="editorial-welcome auth-welcome">
     <Photo className="editorial-welcome-photo" src="/design/campaign-welcome-v2.webp" alt={t('Athlete preparing for training')} eager/>
     <div className="editorial-welcome-shade"/>
@@ -289,11 +291,16 @@ function AuthWelcome({ busy, ready, error, unavailable, onStart, onSignIn, onRet
       <div className="welcome-time"><Clock3 size={19}/><span>{t('Make it yours in less than 1 minute')}</span></div>
       {error && <p role="alert" className="error">{error}</p>}
       <Button disabled={busy || !ready} onClick={onStart}>{t('Let’s go')}</Button>
+      <div className="welcome-paths">
+        <Button secondary type="button" onClick={() => setDemo(true)}>{demoStatus() === 'unseen' ? t('Try a workout') : t('Try the sample again')}</Button>
+        <button type="button" className="text-link" disabled={busy || !ready} onClick={onCode}>{t('I have a coach code')}</button>
+      </div>
       <p className="auth-welcome-signin">{t('Already have an account?')} <button type="button" disabled={busy || !ready} onClick={onSignIn}>{t('Sign in')}</button></p>
       {unavailable && <Button secondary disabled={busy} onClick={onRetry}>{busy ? t('Checking connection…') : t('Retry connection')}</Button>}
       <p className="auth-welcome-links"><a className="text-link muted" href="/?connected=0&preview=welcome">{t('Explore the demo first')}</a></p>
       {legal}
     </div>
+    {demo && <SampleDemo onClose={() => setDemo(false)} onConnect={() => { setDemo(false); onCode(); }}/>}
   </main>;
 }
 

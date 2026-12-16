@@ -153,6 +153,8 @@ function App() {
   }, []);
   const { data, update, storageError, recovery } = useWorkspace();
   const bottomNav = useRef(null);
+  // The header slot the assistant's button renders into (see AvalenAssistant).
+  const [assistantSlot, setAssistantSlot] = useState(null);
   const [route,visit] = useAppRoute(savedRole());
   const { screen, subtab, selectedClientId, clientTab } = route;
   const role = connection()?.user.role || route.role;
@@ -178,7 +180,9 @@ function App() {
     try { sessionStorage.setItem('avalen.editorial.splash', 'seen'); } catch {}
     setSplash(false);
   }
-  const [intakeOpen, setIntakeOpen] = useState(() => { try { return sessionStorage.getItem('avalen.intake.open') === '1'; } catch { return false; } });
+  // 'handoff' when the intake follows straight on from joining (it replaces the welcome in one
+  // step, without sliding over Home); 'sheet' when opened from Home.
+  const [intakeOpen, setIntakeOpen] = useState(() => { try { return sessionStorage.getItem('avalen.intake.open') === '1' ? 'handoff' : false; } catch { return false; } });
   function closeIntake() {
     try { sessionStorage.removeItem('avalen.intake.open'); } catch {}
     setIntakeOpen(false);
@@ -218,7 +222,8 @@ function App() {
     else visit({ ...route, exercise: null }, true);
   }
   const nav = role === 'coach' ? coachNav : clientNav.filter(([id]) => id !== 'chat' || !data.coachless);
-  useSectionReveal(`${role}:${screen}:${subtab}:${route.clientTab}`, (!splash || curtainUp) && data.onboarded && !welcomePreview && !sessionDetail && !exerciseDetail);
+  // Once per screen: switching a sub-tab swaps content in place (no fade from blank).
+  useSectionReveal(`${role}:${screen}:${route.clientTab}`, (!splash || curtainUp) && data.onboarded && !welcomePreview && !sessionDetail && !exerciseDetail);
   function navigate(page, tab = '') {
     if (role === 'client' && page === 'plan' && tab === 'Nutrition') { page = 'nutrition'; tab = ''; }
     // The client's coach conversation opens full screen, from every link that used to show the Messages tab.
@@ -265,7 +270,8 @@ function App() {
     }
     setWorkout(true);
   }
-  async function pauseWorkout() {
+  async function pauseWorkout({ unsaved } = {}) {
+    if (unsaved) { setWorkout(false); return true; }
     const result = await update((d) => {
       if (d.drafts[client.id]) d.drafts[client.id].pausedAt = Date.now();
     });
@@ -312,7 +318,7 @@ function App() {
     messageContext,
     setMessageContext,
     intakeDue: role === 'client' && !client.intake && (client.needsIntake || Boolean(connection())),
-    openIntake: () => setIntakeOpen(true),
+    openIntake: () => setIntakeOpen('sheet'),
   };
   const unread = data.messages.filter(
     (m) =>
@@ -335,7 +341,7 @@ function App() {
   useEffect(() => {
     const theme = data.settings.theme === 'light' ? 'light' : 'dark';
     document.documentElement.dataset.theme = theme;
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'light' ? '#f5f5f3' : '#000000');
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'light' ? '#f6f4ef' : '#0a0a0a');
     try { localStorage.setItem('avalen.appearance', theme); } catch {}
   }, [data.settings.theme]);
   if (recovery) return (
@@ -352,7 +358,7 @@ function App() {
       <MotionProvider value={`${role}:${role === 'coach' ? selectedClientId || 'workspace' : client.id}:${route.viewDate || dayKey()}`}>
       {splash && <Splash onLift={() => setCurtainUp(true)} onDone={dismissSplash} preview={new URLSearchParams(location.search).get('preview') === 'splash'}/>}
       {splash && !curtainUp ? null : !data.onboarded || welcomePreview ? (
-        <Welcome onDismiss={() => setWelcomePreview(false)} onJoined={() => setIntakeOpen(true)}/>
+        <Welcome onDismiss={() => setWelcomePreview(false)} onJoined={() => setIntakeOpen('handoff')}/>
       ) : (
         <div className={`app-shell role-${role} ${sessionDetail ? 'viewing-session' : ''} ${exerciseDetail ? 'viewing-exercise' : ''}`}>
           <div className="status-bar-scrim" aria-hidden="true"/>
@@ -403,7 +409,7 @@ function App() {
                 <span className="header-wordmark">AVALEN</span>
                 {connection()?<button className="text-link" onClick={()=>setAccountSettings(true)}>{t('Account')}</button>:<label className="role-select"><select aria-label={t('Workspace role')} value={role} onChange={e => changeRole(e.target.value)}><option value="client">{t('Client')}</option><option value="coach">{t('Coach')}</option></select></label>}
               </div>
-              <div className="header-actions">{role === 'client' && <><IconButton label={t('Search sessions')} disabled={navigatingBack} onClick={()=>setSearch(true)}><Search size={22}/></IconButton></>}{role === "client"
+              <div className="header-actions"><span className="assistant-slot" ref={setAssistantSlot}/>{role === 'client' && <><IconButton label={t('Search sessions')} disabled={navigatingBack} onClick={()=>setSearch(true)}><Search size={22}/></IconButton></>}{role === "client"
                 ? <IconButton label={t('More')} className={`icon-btn header-more ${['you', 'coach'].includes(screen) ? 'is-active' : ''}`} aria-current={['you', 'coach'].includes(screen) ? 'page' : undefined} onClick={() => { if (screen !== 'you') tickHaptic(); navigate('you'); }}><Settings size={21}/></IconButton>
                 : <IconButton label={t('Notifications')} onClick={() => setNotifications(true)}><Bell size={20}/>{(unread > 0 || freshMembers > 0) && <i className="notification-dot"/>}</IconButton>}</div>
             </header>
@@ -421,7 +427,7 @@ function App() {
               ) : screen === "plan" ? (
                 <Plan />
               ) : screen === "nutrition" ? (
-                <><Heading title={t('Nutrition.')} subtitle={t('Your coach’s plan. Your daily progress.')}/><Nutrition /></>
+                <><Heading title={t('Nutrition.')}/><Nutrition /></>
               ) : screen === "progress" ? (
                 <Progress />
               ) : screen === "coach" || screen === "chat" ? (
@@ -465,11 +471,11 @@ function App() {
                 </button>
               ))}
             </nav>
-            <AvalenAssistant/>
+            <AvalenAssistant slot={assistantSlot}/>
           </div>
         </div>
       )}
-      {intakeOpen && role === 'client' && <IntakeFlow onClose={closeIntake}/>}
+      {intakeOpen && role === 'client' && <IntakeFlow handoff={intakeOpen === 'handoff'} onClose={closeIntake}/>}
       {megaMilestone && role === 'client' && <MegaCelebration client={client} onClose={closeMegaMilestone}/>}
       {walkthroughOpen && <Walkthrough role={role} onDone={closeWalkthrough}/>}
       {role === 'client' && <CheckinDuePrompt enabled={!splash && data.onboarded && !welcomePreview && !intakeOpen && !workout && !share && !megaMilestone && !walkthroughOpen && (data.demo || navigator.webdriver || walkthroughSeen(role, data)) && !data.coachless && screen !== 'chat' && !(screen === 'coach' && subtab === 'Check-in')}/>}

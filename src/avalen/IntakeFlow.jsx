@@ -97,17 +97,19 @@ function AgeStepper({ value, onChange }) {
   </div>;
 }
 
-export function IntakeFlow({ onClose }) {
+export function IntakeFlow({ onClose, handoff = false }) {
   const { data, client } = useApp();
   const { save, saving, error } = useWorkspaceSave();
   const [step, setStep] = useState(0), [direction, setDirection] = useState(1), [sent, setSent] = useState(null);
   const [answers, setAnswers] = useState({ injuries: [], equipment: [], food: [], weightUnit: 'kg', heightUnit: 'cm' });
   const advancing = useRef(false);
+  // The first question arrives with the screen; only later steps slide in (one animation per change).
+  const moved = useRef(false);
   const coach = data.coach.name.split(" ")[0];
   const id = STEPS[step], last = step === STEPS.length - 1;
   const set = (patch) => setAnswers((current) => ({ ...current, ...patch }));
   useEffect(() => () => { advancing.current = false; }, []);
-  function go(next) { setDirection(next > step ? 1 : -1); setStep(Math.max(0, Math.min(STEPS.length - 1, next))); }
+  function go(next) { moved.current = true; setDirection(next > step ? 1 : -1); setStep(Math.max(0, Math.min(STEPS.length - 1, next))); }
   // Single choices flash their tick, then move on by themselves.
   function chooseAndAdvance(key, value) {
     if (advancing.current) return;
@@ -152,14 +154,14 @@ export function IntakeFlow({ onClose }) {
   );
   const unitWeight = answers.weightUnit, unitHeight = answers.heightUnit;
   return (
-    <section className="intake-flow" role="dialog" aria-modal="true" aria-label={t('Tell your coach about you')}>
+    <section className={`intake-flow ${handoff ? 'is-handoff' : ''}`} role="dialog" aria-modal="true" aria-label={t('Tell your coach about you')}>
       <header>
         <button type="button" className="intake-back" aria-label={t('Previous question')} disabled={step === 0} onClick={() => go(step - 1)}><ArrowLeft size={20} /></button>
         <span className="intake-count">{step + 1} {t('of')} {STEPS.length}</span>
         <button type="button" className="intake-skip" onClick={onClose}>{t('Skip for now')}</button>
       </header>
       <div className="intake-progress" aria-hidden="true"><i style={{ transform: `scaleX(${(step + 1) / STEPS.length})` }} /></div>
-      <div className="intake-step" key={step} style={{ "--from": `${direction * 28}px` }}>
+      <div className={`intake-step ${moved.current ? 'is-moving' : ''}`} key={step} style={{ "--from": `${direction * 28}px` }}>
         {id === 'goal' && <><h1>{t('What’s your main goal?')}</h1><Choices label={t('Main goal')} options={GOALS} value={answers.goal} onPick={(v) => chooseAndAdvance('goal', v)} /></>}
 
         {id === 'weight' && <><h1>{t('What do you weigh today?')}</h1>

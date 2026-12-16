@@ -7,8 +7,8 @@ import { nutritionPlanFor } from './plan-week.js';
 
 import { t } from './i18n.js';
 import { MealFoodsList } from './MealFoods.jsx';
-export function MacroRing({value, target, label, unit, color}) {
-  const shown = useAnimatedNumber(value, `macro:${label}`);
+export function MacroRing({value, target, label, unit, color, identity = `macro:${label}`}) {
+  const shown = useAnimatedNumber(value, identity);
   const ratio = target > 0 ? Math.min(1,Math.max(0,shown / target)) : 0;
   return <div className="home-macro" aria-label={t('{label}: {value} of {target} {unit}', { label, value, target, unit })} style={{'--ring-color':color}}><div className="home-macro-ring" aria-hidden="true"><svg viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="34" className="macro-track"/><circle cx="40" cy="40" r="34" strokeDasharray={`${ratio*213.63} 213.63`} transform="rotate(-90 40 40)"/></svg><span><b>{Math.round(shown).toLocaleString()}</b><small>{unit}</small></span></div><b>{label}</b><small>{t('of')} {target > 0 ? target.toLocaleString() : '—'} {unit}</small></div>;
 }
@@ -33,7 +33,7 @@ export function CoachNutritionHome({onPhoto, onAdd, onPlanMeal}) {
     <div className="nutrition-home-title"><div><h2>{t('Fuel your progress.')}</h2><p>{t('Your coach’s daily targets')}</p></div><span className="nutrition-target-badge">{target.mode === 'Structured' ? t('Meal plan') : t('Macro plan')}</span></div>
     <div className="home-macro-rings" aria-label={t('Daily nutrition progress')}>{[[kcal,target.kcal,'Calories','kcal','var(--macro-calories)'],[sum(foods,'p'),target.p,'Protein','g','var(--macro-protein)'],[sum(foods,'c'),target.c,'Carbs','g','var(--macro-carbs)'],[sum(foods,'f'),target.f,'Fat','g','var(--macro-fat)']].map(([value,target,label,unit,color])=><MacroRing key={label} {...{value,target,label,unit,color}}/>)}</div>
     {foods.some(f=>f.missingMacros?.length) && <p className="home-missing-macros">{t('Some logged meals still need macro values.')}</p>}
-    <div className="nutrition-home-remaining"><span><b><MotionNumber value={Math.abs(remaining)} identity="calories-remaining"/></b> kcal {remaining >= 0 ? 'remaining' : t('above target')}</span><span>{foods.length} {foods.length===1?'entry':'entries'} {t('today')}</span></div>
+    <div className="nutrition-home-remaining"><span><b><MotionNumber value={Math.abs(remaining)} identity="calories-remaining"/></b> {t('kcal')} {remaining >= 0 ? t('remaining') : t('above target')}</span><span>{foods.length} {foods.length===1?t('entry'):t('entries')} {t('today')}</span></div>
     <div className="nutrition-home-actions"><button onClick={onPhoto}><Camera size={18}/>{t('Photo meal')}</button><button onClick={onAdd}><Plus size={18}/>{t('Log food')}</button></div>
     <div className="home-planned-meal"><button className="coach-plan-link" aria-label={t('Open coach meal plan')} onClick={()=>navigate('nutrition', 'Coach plan')}><span className="coach-plan-symbol"><Utensils size={18}/></span><span><small className="plan-preview-label">{target.mode==='Structured'?t('YOUR COACH’S MEAL PLAN'):t('YOUR COACH’S MEAL IDEA')}</small><b>{nextMeal?.description || t('Your nutrition plan')}</b><small>{nextMeal ? t('{name} · {kcal} kcal', { name: nextMeal.name, kcal: nextMeal.kcal }) : t('Set by {name}', { name: data.coach.name })}</small></span><ChevronRight size={18}/></button>{nextMeal && onPlanMeal && <button className="home-log-planned" aria-label={t('Quick log planned {name}', { name: nextMeal.name })} onClick={() => onPlanMeal(nextMeal)}><Plus size={16}/>{t('Log this meal')}</button>}</div>
   </section>;
@@ -54,7 +54,7 @@ export function NutritionGlance({onPhoto, onAdd}) {
       <span className="eyebrow">{t('NUTRITION')}</span>
       {target ? <span className="glance-figure"><b><CountUp value={Math.abs(remaining)} identity={`glance-kcal:${client.id}`}/></b><small>{remaining >= 0 ? t('kcal left today') : t('kcal above target')}</small></span>
         : <><span className="glance-figure"><b><CountUp value={kcal} identity={`glance-kcal:${client.id}`}/></b><small>{t('kcal logged today')}</small></span><small className="glance-hint">{t('Your coach hasn’t set your nutrition targets yet. You can still log what you eat.')}</small></>}
-      {target && <span className="glance-macros" aria-hidden="true">{macros.map(([label,key,color])=><span key={key}><i style={{'--fill':Math.min(1,Math.max(0,sum(foods,key)/(target[key]||1))),'--macro':color}}/><small>{t(label)} {Math.round(sum(foods,key))}/{target[key]}g</small></span>)}</span>}
+      {target && <span className="glance-macros" aria-hidden="true">{macros.map(([label,key,color])=><span key={key}><i style={{'--fill':Number(target[key]) > 0 ? Math.min(1,Math.max(0,sum(foods,key)/Number(target[key]))) : 0,'--macro':color}}/><small><span>{t(label)}</span><bdi>{Math.round(sum(foods,key))}{Number(target[key]) > 0 ? `/${target[key]}` : ''} {t('g')}</bdi></small></span>)}</span>}
       {foods.some(f=>f.missingMacros?.length) && <small className="glance-note">{t('Some logged meals still need macro values.')}</small>}
       <ChevronRight size={18} className="glance-chevron" aria-hidden="true"/>
     </button>

@@ -18,7 +18,7 @@
 .home-training-section .essential-upcoming { display:grid; grid-template-columns:minmax(0,1fr); gap:0; }
 .editorial-home .essential-upcoming .editorial-session { display:grid; grid-template-columns:76px minmax(0,1fr); grid-template-rows:auto auto auto; column-gap:16px; padding:16px 0; margin:0; border-bottom:1px solid var(--line); text-align:start; }
 .essential-upcoming .session-vertical { display:none; }
-.essential-upcoming .editorial-session-photo { grid-column:1; grid-row:1 / 4; width:76px; height:88px; aspect-ratio:auto; margin:0; }
+.essential-upcoming .editorial-session-photo { grid-column:1; grid-row:1 / 4; width:76px; height:88px; aspect-ratio:auto; margin:0; border-radius:var(--radius-control); }
 .essential-upcoming .editorial-session-photo img { width:100%; height:100%; object-fit:cover; }
 .essential-upcoming .editorial-session-title { grid-column:2; grid-row:1; font-size:17px; margin:5px 0 0; line-height:1.3; }
 .essential-upcoming .editorial-session-meta { grid-column:2; grid-row:2; margin:5px 0 0; font-size:12px; }

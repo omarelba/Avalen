@@ -1,6 +1,6 @@
 // A client's progress tab and every screen reached from it: recovery, body
 // weight, strength history, consistency, photos, milestones and InBody results.
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, Check, CheckCircle2, ChevronRight, Dumbbell, FileText, MessageCircle, Plus, Share2 } from 'lucide-react';
 import { useApp } from '../context.js';
 import { consistencyState, latestMeasurement } from '../validation.js';
@@ -175,7 +175,7 @@ export function Progress({ clientOverride, startTab = "Overview" }) {
                     action={<span className="green">{t('{round} kg', { round: round(value) })}</span>}
                   />
                   <p className="muted">{t('Estimated one-rep max · Epley formula')}</p>
-                  <LineChart records={records} />
+                  <LineChart records={records} label={name} />
                   <div className="strength-actions">
                     <button className="text-link" onClick={() => openExercise(name)}>
                       {t('Exercise details')} <ChevronRight size={14} />
@@ -305,6 +305,12 @@ export function Consistency({ client }) {
   const [mode, setMode] = useState("Training + nutrition");
   const days = Array.from({ length: 84 }, (_, i) => offsetDay(i - 83));
   const [selected, setSelected] = useState(null);
+  // On narrow phones the 12 weeks scroll sideways (each day stays 24px to tap); start at today.
+  const heatmap = useRef(null);
+  useEffect(() => {
+    const grid = heatmap.current;
+    if (grid) grid.scrollLeft = getComputedStyle(grid).direction === 'rtl' ? -grid.scrollWidth : grid.scrollWidth;
+  }, []);
   function state(date) {
     const workout = data.sessions.some(
       (s) => s.clientId === client.id && s.date === date,
@@ -334,7 +340,7 @@ export function Consistency({ client }) {
           )}
         </select>
       </Field>
-      <div className="heatmap">
+      <div className="heatmap" ref={heatmap}>
         {days.map((date) => (
           <button
             key={date}

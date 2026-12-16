@@ -281,3 +281,5 @@
   .page-inbox .inbox-client-list > .inbox-row > button[aria-current="true"] { background: var(--surface-soft); }
   .inbox-list-column .inbox-client-list { max-height: 650px; overflow: auto; }
 }
+/* "Your coach · Tap for contact info" is cut off on 320–390px phones; let it take a second line. */
+.chat-title small { white-space: normal; line-height: 1.3; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }

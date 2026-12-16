@@ -157,10 +157,13 @@ export function RecoveryMap({ clientId, compact = false, coach = false, day = nu
         <b>{t(focus.label)}</b>
         {focus.lastAt ? <p>{focus.sets} {focus.sets === 1 ? "set" : "sets"} {t('in')} {focus.session}. {focus.exercises.join(", ")}.</p> : <p>{coach ? t('No logged sets in the last two weeks.') : t('No logged sets in the last two weeks. A good one to bring up with your coach.')}</p>}
       </div>}
-      <Segments label={t('Preview recovery')} items={AHEAD} value={ahead} onChange={setAhead} />
+      <Segments label={t('Preview recovery')} items={AHEAD.map(([hours, text]) => [hours, t(text)])} value={ahead} onChange={setAhead} />
       <Legend />
       {!map.logged && <p className="recovery-empty">{coach ? t('Muscles light up as this client logs workouts.') : t('Log a workout and your muscles light up here.')}</p>}
       <p className="recovery-note">{t('Estimated from logged sets, not measured. How you feel comes first.')}</p>
     </section>
   );
 }
+
+// Pure pieces of the map, for the sample in SampleDemo.jsx (no live model).
+export { Body as RecoveryBody, Segments as RecoverySegments, Legend as RecoveryLegend };

@@ -180,7 +180,9 @@ function App() {
     try { sessionStorage.setItem('avalen.editorial.splash', 'seen'); } catch {}
     setSplash(false);
   }
-  const [intakeOpen, setIntakeOpen] = useState(() => { try { return sessionStorage.getItem('avalen.intake.open') === '1'; } catch { return false; } });
+  // 'handoff' when the intake follows straight on from joining (it replaces the welcome in one
+  // step, without sliding over Home); 'sheet' when opened from Home.
+  const [intakeOpen, setIntakeOpen] = useState(() => { try { return sessionStorage.getItem('avalen.intake.open') === '1' ? 'handoff' : false; } catch { return false; } });
   function closeIntake() {
     try { sessionStorage.removeItem('avalen.intake.open'); } catch {}
     setIntakeOpen(false);
@@ -314,7 +316,7 @@ function App() {
     messageContext,
     setMessageContext,
     intakeDue: role === 'client' && !client.intake && (client.needsIntake || Boolean(connection())),
-    openIntake: () => setIntakeOpen(true),
+    openIntake: () => setIntakeOpen('sheet'),
   };
   const unread = data.messages.filter(
     (m) =>
@@ -354,7 +356,7 @@ function App() {
       <MotionProvider value={`${role}:${role === 'coach' ? selectedClientId || 'workspace' : client.id}:${route.viewDate || dayKey()}`}>
       {splash && <Splash onLift={() => setCurtainUp(true)} onDone={dismissSplash} preview={new URLSearchParams(location.search).get('preview') === 'splash'}/>}
       {splash && !curtainUp ? null : !data.onboarded || welcomePreview ? (
-        <Welcome onDismiss={() => setWelcomePreview(false)} onJoined={() => setIntakeOpen(true)}/>
+        <Welcome onDismiss={() => setWelcomePreview(false)} onJoined={() => setIntakeOpen('handoff')}/>
       ) : (
         <div className={`app-shell role-${role} ${sessionDetail ? 'viewing-session' : ''} ${exerciseDetail ? 'viewing-exercise' : ''}`}>
           <div className="status-bar-scrim" aria-hidden="true"/>
@@ -471,7 +473,7 @@ function App() {
           </div>
         </div>
       )}
-      {intakeOpen && role === 'client' && <IntakeFlow onClose={closeIntake}/>}
+      {intakeOpen && role === 'client' && <IntakeFlow handoff={intakeOpen === 'handoff'} onClose={closeIntake}/>}
       {megaMilestone && role === 'client' && <MegaCelebration client={client} onClose={closeMegaMilestone}/>}
       {walkthroughOpen && <Walkthrough role={role} onDone={closeWalkthrough}/>}
       {role === 'client' && <CheckinDuePrompt enabled={!splash && data.onboarded && !welcomePreview && !intakeOpen && !workout && !share && !megaMilestone && !walkthroughOpen && (data.demo || navigator.webdriver || walkthroughSeen(role, data)) && !data.coachless && screen !== 'chat' && !(screen === 'coach' && subtab === 'Check-in')}/>}

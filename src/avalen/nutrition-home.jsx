@@ -7,8 +7,8 @@ import { nutritionPlanFor } from './plan-week.js';
 
 import { t } from './i18n.js';
 import { MealFoodsList } from './MealFoods.jsx';
-export function MacroRing({value, target, label, unit, color}) {
-  const shown = useAnimatedNumber(value, `macro:${label}`);
+export function MacroRing({value, target, label, unit, color, identity = `macro:${label}`}) {
+  const shown = useAnimatedNumber(value, identity);
   const ratio = target > 0 ? Math.min(1,Math.max(0,shown / target)) : 0;
   return <div className="home-macro" aria-label={t('{label}: {value} of {target} {unit}', { label, value, target, unit })} style={{'--ring-color':color}}><div className="home-macro-ring" aria-hidden="true"><svg viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="34" className="macro-track"/><circle cx="40" cy="40" r="34" strokeDasharray={`${ratio*213.63} 213.63`} transform="rotate(-90 40 40)"/></svg><span><b>{Math.round(shown).toLocaleString()}</b><small>{unit}</small></span></div><b>{label}</b><small>{t('of')} {target > 0 ? target.toLocaleString() : '—'} {unit}</small></div>;
 }

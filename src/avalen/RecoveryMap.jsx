@@ -164,3 +164,6 @@ export function RecoveryMap({ clientId, compact = false, coach = false, day = nu
     </section>
   );
 }
+
+// Pure pieces of the map, for the sample in SampleDemo.jsx (no live model).
+export { Body as RecoveryBody, Segments as RecoverySegments, Legend as RecoveryLegend };

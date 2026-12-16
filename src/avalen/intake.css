@@ -61,6 +61,9 @@
 .intake-answers dt { color: var(--muted); font-size: 12px; }
 .intake-answers dd { margin: 0; font-size: 13px; line-height: 1.5; }
 
+/* Straight after joining, the intake replaces the welcome in one step: no slide over Home. */
+.intake-flow.is-handoff { animation: none; }
+.intake-step:not(.is-moving) { animation: none; }
 @keyframes intake-in { from { transform: translateY(100%); } to { transform: none; } }
 @keyframes intake-step { from { opacity: 0; transform: translateX(var(--from)); } to { opacity: 1; transform: none; } }
 @keyframes intake-option { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }

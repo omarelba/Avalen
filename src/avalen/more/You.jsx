@@ -1,7 +1,8 @@
 // A client's More: their profile, coaching updates, connected devices, privacy,
 // data export, settings, and (in the local preview) switching who you're viewing as.
 import React, { useState } from 'react';
-import { ArrowRight, ChevronRight, Compass, Download, MessageCircle, Shield } from 'lucide-react';
+import { ArrowRight, ChevronRight, Compass, Download, Dumbbell, MessageCircle, Shield } from 'lucide-react';
+import { SampleDemo } from '../SampleDemo.jsx';
 import { replayWalkthrough } from '../Walkthrough.jsx';
 import { AppContext } from '../context.js';
 import { useWorkspaceSave } from '../workspace-save.js';
@@ -22,6 +23,7 @@ import { LeaveCoachSection, SignOutSection } from '../ecosystem/accounts.jsx';
 export function You() {
   const { data, client, update, navigate } = React.useContext(AppContext);
   const {save, saving, error:saveError} = useWorkspaceSave();
+  const [sample, setSample] = useState(false);
   const [edit, setEdit] = useState(false),
     [reset, setReset] = useState(false),
     [privacy, setPrivacy] = useState(false),
@@ -54,6 +56,7 @@ export function You() {
       {wearablesEnabled() && <MotionDetails className="settings-disclosure" open={openDevicesOnReturn() || undefined}><summary>{wearableSync() ? t('Connected devices') : t('Sleep & recovery')}<small>{wearableSync() ? t('Sleep, recovery and activity from your wearable') : t('Readings you enter for your coach')}</small><ChevronRight size={18}/></summary><ConnectedDevices /></MotionDetails>}
       <div className="card list">
         <ListRow icon={Compass} title={t('Replay walkthrough')} detail={t('A 30-second tour of where everything is')} onClick={replayWalkthrough} />
+        <ListRow icon={Dumbbell} title={t('Try the sample workout')} detail={t('Log a set, add a meal, see recovery. Sample data only.')} onClick={() => setSample(true)} />
         <button className="simple-row" onClick={() => setPrivacy(true)}>
           <Shield size={19} />
           <span>
@@ -193,6 +196,7 @@ export function You() {
           </Button>
         </Modal>
       )}
+      {sample && <SampleDemo connectLabel={t('Back to Home')} onClose={() => setSample(false)} onConnect={() => { setSample(false); navigate('today'); }}/>}
       {privacy && (
         <Modal
           title={connection() ? t('Your private coaching data') : t('Your data in this preview')}

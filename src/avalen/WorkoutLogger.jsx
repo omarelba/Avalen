@@ -17,6 +17,8 @@ import { useEditDraft } from './edit-draft.jsx';
 import { t } from './i18n.js';
 import { haptic, setLoggedHaptic, successHaptic as exerciseCompleteHaptic, tickHaptic, warningHaptic, workoutFinishedHaptic } from './haptics.js';
 import { useHoldRepeat } from './hold-repeat.js';
+import { DECIMAL_INPUT, typedDecimal } from './decimal.js';
+import { unsavedAction, retryUnsent, discardUnsent, refreshConnection } from './ecosystem/connection.js';
 // A weight or reps stepper button: tap for one step, hold to repeat.
 function HoldButton({ label, disabled, onStep, children }) {
   const hold = useHoldRepeat(onStep, disabled);
@@ -67,7 +69,7 @@ function SetEditor({initial, onChange, onSubmit, number, total, previous, editin
     <div className="set-editor-heading"><b>{editing ? t('Edit set {number}', { number }) : t('Set {number} of {total}', { number, total })}</b>{!editing && pips.length > 1 && <span className="set-pips" aria-hidden="true">{pips.map((state, index) => <i key={index} className={`is-${state}`}/>)}</span>}<span>{previous ? t('Last time: {round} kg × {reps}{value}', { round: round(previous.weight), reps: previous.reps, value: duration ? ' sec' : '' }) : t('Use your coach’s target')}</span></div>
     <div className="set-controls">
       {[['weight', 'Weight (kg)', 'Weight', 'kg', validWeight, 2.5, 0, 1000], ['reps', duration ? 'Duration (seconds)' : 'Reps', duration ? 'Duration' : 'Reps', duration ? 'sec' : 'reps', validReps, duration ? 5 : 1, 1, duration ? 3600 : 500]].map(([key, label, text, unit, isValid, amount, min, max]) => <div className="set-control" key={key}>
-        <label><span>{text}{unit !== 'reps' && <small>{unit}</small>}</span><input ref={node => { inputs.current[key] = node; }} aria-label={label} type="number" inputMode={key === 'weight' ? 'decimal' : 'numeric'} enterKeyHint={key === 'weight' ? 'next' : 'done'} disabled={busy} min={min} max={max} step={key === 'weight' ? 'any' : 1} value={values[key]} aria-invalid={!isValid} aria-describedby={!valid ? 'set-input-error' : undefined} onFocus={e => e.target.select()} onKeyDown={event => {if(event.key === 'Enter' && key === 'weight'){event.preventDefault();event.currentTarget.form.querySelectorAll('.set-control input')[1]?.focus();}}} onChange={e => change(key, e.target.value)}/></label>
+        <label><span>{text}{unit !== 'reps' && <small>{unit}</small>}</span><input ref={node => { inputs.current[key] = node; }} aria-label={label} {...DECIMAL_INPUT} role="spinbutton" aria-valuemin={min} aria-valuemax={max} aria-valuenow={Number.isFinite(Number(values[key])) && values[key] !== '' ? Number(values[key]) : undefined} inputMode={key === 'weight' ? 'decimal' : 'numeric'} pattern={key === 'weight' ? DECIMAL_INPUT.pattern : '[0-9]*'} enterKeyHint={key === 'weight' ? 'next' : 'done'} disabled={busy} value={values[key]} aria-invalid={!isValid} aria-describedby={!valid ? 'set-input-error' : undefined} onFocus={e => e.target.select()} onKeyDown={event => {if(event.key === 'ArrowUp' || event.key === 'ArrowDown'){event.preventDefault();step(key, event.key === 'ArrowUp' ? 1 : -1, amount, min, max);return;}if(event.key === 'Enter' && key === 'weight'){event.preventDefault();event.currentTarget.form.querySelectorAll('.set-control input')[1]?.focus();}}} onChange={e => change(key, typedDecimal(e.target.value))}/></label>
         <div className="set-adjust"><HoldButton label={t('Decrease {label}', { label })} disabled={busy || Number(values[key]) <= min} onStep={() => step(key, -1, amount, min, max)}><Minus size={18}/></HoldButton><span>{amount} {unit === 'reps' && amount === 1 ? 'rep' : unit}</span><HoldButton label={t('Increase {label}', { label })} disabled={busy || Number(values[key]) >= max} onStep={() => step(key, 1, amount, min, max)}><Plus size={18}/></HoldButton></div>
       </div>)}
     </div>
@@ -98,6 +100,10 @@ export function Workout({onClose, onFinish}) {
   const [saved, setSaved] = useState(null), [savingSet, setSavingSet] = useState(false);
   const exerciseHeading = useRef(null), exerciseBody = useRef(null), exerciseRail = useRef(null), priorIndex = useRef(draft?.index);
   const lastSaved = useRef(null), operationLock = useRef(false), finishLock = useRef(false), pendingInputs = useRef({});
+  const [recovering, setRecovering] = useState(false), errorBox = useRef(null);
+  const unsaved = unsavedAction();
+  // An error can sit below the fold behind the sticky exercise dock; bring it into view.
+  useEffect(() => {if (error || unsaved) errorBox.current?.scrollIntoView({block: 'nearest', behavior: motionReduced() ? 'instant' : 'smooth'});}, [error, Boolean(unsaved)]);
   useEffect(() => {
     if (!draft || draft.index === priorIndex.current) return;
     const direction = draft.index > priorIndex.current ? 1 : -1; priorIndex.current = draft.index;
@@ -157,7 +163,25 @@ export function Workout({onClose, onFinish}) {
     pendingInputs.current[ex.id] = values;
     setInputWarning(!writeWorkoutInput(draft.id, ex.id, next, values));
   }
+  // A change the server never confirmed blocks every later change, so the logger offers
+  // the same recovery as the page notice it covers.
+  async function retryUnsaved() {
+    if (recovering) return;
+    setRecovering(true);
+    try {await retryUnsent(); setError(''); setAnnouncement(t('Action saved.'));}
+    catch (e) {setError(e.message);}
+    finally {setRecovering(false);}
+  }
+  async function discardUnsaved() {
+    if (recovering) return;
+    setRecovering(true); discardUnsent(); setError('');
+    try {await refreshConnection();} catch (e) {setError(e.message);}
+    finally {setRecovering(false);}
+  }
   async function pause() {
+    // With an unconfirmed action nothing else can be saved; close without saving so the
+    // recovery notice behind the logger can be reached. Logged sets stay on the server.
+    if (unsavedAction()) return (await onClose({unsaved: true})) !== false;
     const inputs = {...pendingInputs.current};
     const result = await patch(s => {s.inputs = {...s.inputs, ...inputs};});
     if (result?.error) {setError(result.error); return false;}
@@ -234,7 +258,8 @@ export function Workout({onClose, onFinish}) {
       {complete && !editing && <div className="logger-complete"><svg className="logger-complete-mark" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28" pathLength="1"/><path pathLength="1" d="M21 33.5l7.5 7.5L44 25"/></svg><span>{t('Exercise complete')}</span><p>{logged.filter(s => !s.skipped).length} {t('of')} {ex.sets} {t('sets logged')}{logged.some(s => s.skipped) ? t(' · {length} skipped', { length: logged.filter(s => s.skipped).length }) : ''}.</p>{nextExercise && <div className="logger-up-next"><small>{t('UP NEXT')}</small><b>{t(nextExercise.name)}</b><span>{nextExercise.sets} × {nextExercise.reps} {nextExercise.kind === 'Duration' ? 'sec' : 'reps'}</span></div>}<Button onClick={() => nextExercise ? chooseExercise(draft.exercises.indexOf(nextExercise)) : setConfirm(true)}>{nextExercise ? t('Next exercise') : t('Review & finish')}<ArrowRight size={18}/></Button></div>}
       <div className="logger-feedback" role="status">{savingSet ? t('Saving set…') : saved ? <><Check size={14}/>{(row => row ? t('Set {n} saved · {weight} kg × {reps}', { n: row.set, weight: row.weight, reps: row.reps }) : t('Set {n} saved', { n: saved.number }))(logged.find(x => x.id === saved.id && !x.skipped))}{saved.record ? <span className="logger-best">{t('New best · {weight} kg', { weight: saved.record })}</span> : null}</> : null}</div>
       <span className="sr-only" role="status">{announcement}</span>
-      {error && <p className="error" role="alert">{error}</p>}
+      {unsaved ? <div ref={errorBox} className="logger-recovery" role="alert"><p>{t('Your last change wasn’t saved. Retry when your connection returns.')}</p><div className="button-row"><Button small disabled={recovering} onClick={retryUnsaved}>{recovering ? t('Retrying…') : t('Retry unsaved action')}</Button><button type="button" className="text-link muted" disabled={recovering} onClick={discardUnsaved}>{t('Discard local retry')}</button></div></div>
+        : error && <p ref={errorBox} className="error" role="alert">{error}</p>}
       {inputWarning && <p className="error" role="alert">{t('These unlogged values couldn’t be saved on this device. Keep this screen open and log the set before leaving.')}</p>}
     </div>
     <div className="logger-set-list" aria-label={t('Set history')}>

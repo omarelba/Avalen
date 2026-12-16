@@ -492,3 +492,16 @@ input, textarea, [contenteditable]:not([contenteditable="false"]),
   :root:has(nav.bottom-nav) { scroll-padding-block-end: calc(96px + env(safe-area-inset-bottom, 0px)); }
   :root[data-keyboard="open"]:has(nav.bottom-nav) { scroll-padding-block-end: 16px; }
 }
+/* Habit steppers keep 40px buttons; on 320–360px phones two cards side by side leave no room
+   for a four-digit value, so the cards stack. */
+@media (max-width: 360px) { .habit-grid { grid-template-columns: minmax(0, 1fr); } }
+/* Short tab labels ("All", "New", "قوة") were 15–31px wide: keep every tab at least 44px to tap. */
+.tabs button { min-width: 44px; justify-content: center; text-align: center; }
+/* Consistency days were 17–23px on phones; keep each at least 24px and let the weeks scroll. */
+.heatmap { grid-auto-columns: minmax(24px, 1fr); overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
+.heatmap::-webkit-scrollbar { display: none; }
+/* Unconfirmed-change recovery inside the workout logger (the page notice sits behind it). */
+.logger-recovery { margin: 10px 0 0; padding: 12px 14px; border: 1px solid color-mix(in srgb, var(--red, #e5484d) 45%, transparent); border-radius: 12px; scroll-margin-block: 80px 120px; }
+.logger-recovery p { margin: 0 0 10px; font-size: 13px; color: var(--text); }
+.logger-recovery .button-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.workout-modal .logger-working-area .error { scroll-margin-block: 80px 120px; }

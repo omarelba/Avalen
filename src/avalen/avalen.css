@@ -2639,7 +2639,7 @@ button:active:not(:disabled) {
     display: none;
   }
   .habit-card .stepper button {
-    width: 29px;
+    width: 40px;
   }
   .habit-card .stepper input {
     font-size: 15px;

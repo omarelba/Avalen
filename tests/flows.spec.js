@@ -279,7 +279,7 @@ test("photos, documents, verified InBody, future locking and keyboard chart", as
   await nav(page, "Progress").click();
   await page.getByRole("tab", { name: "Body", exact: true }).click();
   await expect(
-    page.getByRole("slider", { name: /bodyFat history/ }),
+    page.getByRole("slider", { name: /Body fat history/ }),
   ).toBeVisible();
   await nav(page, "Train").click();
   const name = await page.evaluate(() => {

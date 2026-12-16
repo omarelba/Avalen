@@ -270,7 +270,8 @@ function App() {
     }
     setWorkout(true);
   }
-  async function pauseWorkout() {
+  async function pauseWorkout({ unsaved } = {}) {
+    if (unsaved) { setWorkout(false); return true; }
     const result = await update((d) => {
       if (d.drafts[client.id]) d.drafts[client.id].pausedAt = Date.now();
     });

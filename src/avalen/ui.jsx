@@ -663,12 +663,14 @@ export function Media({ fileId, alt = "", className = "", type }) {
     <img className={className} src={url} alt={alt} loading="lazy" decoding="async" onError={() => setFailed(url)} />
   );
 }
+// Readable names for the measured fields, so a chart is never announced as "bodyFat history".
+const CHART_LABELS = { weight: "Weight", bodyFat: "Body fat", muscle: "Muscle mass" };
 export function LineChart({
   records,
   field = "weight",
   unit = "kg",
   color = "green",
-  label = field,
+  label = CHART_LABELS[field] || field,
   timeScale = false,
   domain,
 }) {

@@ -110,3 +110,7 @@
 }
 [data-motion="reduced"] .pay-bars i, [data-motion="reduced"] .pay-spinner { animation: none !important; }
 [data-motion="reduced"] .pay-confirm circle, [data-motion="reduced"] .pay-confirm path { animation: none !important; stroke-dashoffset: 0 !important; }
+/* Arabic month names have no short form ("أغسطس", "سبتمبر"); let them use the gap between bars
+   instead of being cut to "أغس…". */
+:root[lang='ar'] .pay-bars small { overflow: visible; text-overflow: clip; margin-inline: -4px; font-size: 11px; letter-spacing: 0; }
+@media (max-width: 360px) { :root[lang='ar'] .pay-bars small { margin-inline: -2px; font-size: 9.5px; } }

@@ -669,4 +669,10 @@ export default {
   "Set {n} skipped.": "تم تخطي المجموعة {n}.",
   "Set {n} updated.": "حُدّثت المجموعة {n}.",
   "Set {n} removed. Log it again when ready.": "أُزيلت المجموعة {n}. سجّلها مجددًا عندما تكون جاهزًا.",
+  "Tomorrow": "غدًا",
+  "In 2 days": "بعد يومين",
+  "Action saved.": "تم حفظ الإجراء.",
+  "Retrying…": "جارٍ إعادة المحاولة…",
+  "Your last change wasn’t saved. Retry when your connection returns.": "لم يُحفظ آخر تغيير. أعد المحاولة عند عودة الاتصال.",
+  "Muscle mass": "الكتلة العضلية",
 };

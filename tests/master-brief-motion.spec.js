@@ -51,7 +51,7 @@ test('Start → Resume keeps the session card the same size', async ({ page }) =
   await expect(hero).toHaveClass(/is-resuming/);
   const after = await hero.boundingBox();
   expect(Math.abs(after.height - before.height)).toBeLessThan(24);
-  await expect(hero).toContainText('1 sets logged');
+  await expect(hero).toContainText('1 set logged');
   await resume.click();
   await expect(page.getByRole('button', { name: 'Log set 2', exact: true })).toBeVisible();
 });

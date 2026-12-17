@@ -50,7 +50,11 @@ export function useLanguageForTests(lang) { current = LANGUAGES[lang] ? lang : '
 // and units such as "91%" keep their order, and an Arabic name stays right-to-left.
 // Built-in names passed into a sentence (an exercise, a meal slot, a workout) are
 // translated too; anything else, such as a coach's own text, is shown as written.
-const known = (value) => (typeof value === 'string' && current !== 'en' && typeof DICTIONARIES[current][value] === 'string' ? DICTIONARIES[current][value] : value);
+// A person's name (or other user text) passed into a sentence must never be translated, even
+// when it happens to match a built-in word such as "Coach" or "Client": wrap it in asWritten().
+const WRITTEN = Symbol('as written');
+export const asWritten = (value) => ({ [WRITTEN]: value == null ? '' : String(value) });
+const known = (value) => (value && typeof value === 'object' && WRITTEN in value ? value[WRITTEN] : typeof value === 'string' && current !== 'en' && typeof DICTIONARIES[current][value] === 'string' ? DICTIONARIES[current][value] : value);
 const fill = (text, vars, rtl) => String(text).replace(/\{(\w+)\}/g, (match, name) => (vars[name] === undefined ? match : rtl ? `\u2068${known(vars[name])}\u2069` : known(vars[name])));
 const plurals = {};
 function pick(entry, count, lang) {

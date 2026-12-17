@@ -11,7 +11,7 @@ import { lightHaptic, successHaptic, tickHaptic } from "./haptics.js";
 import { useHoldRepeat } from "./hold-repeat.js";
 import "./intake.css";
 
-import { t } from './i18n.js';
+import { asWritten, t } from './i18n.js';
 
 // Eight short steps, one question per screen. The health question is a safety prompt for
 // the coach, not a medical screen: a yes is flagged for review and never blocks the client.
@@ -105,7 +105,7 @@ export function IntakeFlow({ onClose, handoff = false }) {
   const advancing = useRef(false);
   // The first question arrives with the screen; only later steps slide in (one animation per change).
   const moved = useRef(false);
-  const coach = data.coach.name.split(" ")[0];
+  const coach = asWritten(data.coach.name.split(" ")[0]);
   const id = STEPS[step], last = step === STEPS.length - 1;
   const set = (patch) => setAnswers((current) => ({ ...current, ...patch }));
   useEffect(() => () => { advancing.current = false; }, []);

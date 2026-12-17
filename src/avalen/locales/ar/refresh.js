@@ -675,4 +675,10 @@ export default {
   "Retrying…": "جارٍ إعادة المحاولة…",
   "Your last change wasn’t saved. Retry when your connection returns.": "لم يُحفظ آخر تغيير. أعد المحاولة عند عودة الاتصال.",
   "Muscle mass": "الكتلة العضلية",
+  "Next set": "المجموعة التالية",
+  "All working sets done": "اكتملت كل المجموعات الأساسية",
+  "Set {n} of {total} is next": "التالي: المجموعة {n} من {total}",
+  "Rest complete. {next}": "انتهت الراحة. {next}",
+  "log when ready": "سجّل عندما تكون جاهزًا",
+  "1 set logged · saved": "مجموعة واحدة مسجّلة · محفوظة",
 };

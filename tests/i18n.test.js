@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { detectLanguage, formatDate, formatNumber, matchesSearch, t, useLanguageForTests } from "../src/avalen/i18n.js";
+import { asWritten, detectLanguage, formatDate, formatNumber, matchesSearch, t, useLanguageForTests } from "../src/avalen/i18n.js";
 import aliases from "../src/avalen/locales/ar/search-aliases.js";
 import { LIBRARY } from "../src/avalen/seed.js";
 import ar from "../src/avalen/locales/ar.js";
@@ -88,4 +88,19 @@ test("every search alias belongs to a built-in exercise with an Arabic name", ()
     assert.ok(names.has(name), `${name} is not a built-in exercise`);
     assert.equal(typeof ar[name], "string", `${name} has no Arabic name`);
   }
+});
+
+test("a person's name is never translated, even when it matches a built-in word", () => {
+  useLanguageForTests("ar");
+  try {
+    assert.match(t("Good afternoon, {name}.", { name: "Coach" }), /مدرّب/, "plain values that are built-in words are translated");
+    const greeting = t("Good afternoon, {name}.", { name: asWritten("Coach") });
+    assert.match(greeting, /Coach/);
+    assert.doesNotMatch(greeting, /مدرّب/);
+    assert.equal(t("1 set logged · saved"), "مجموعة واحدة مسجّلة · محفوظة");
+    assert.match(t("Set {n} of {total} is next", { n: 2, total: 3 }), /المجموعة/);
+  } finally {
+    useLanguageForTests("en");
+  }
+  assert.equal(t("Hi {name}. ", { name: asWritten("Client") }), "Hi Client. ");
 });

@@ -135,3 +135,21 @@ test('the built app does not allow connections to localhost', async () => {
     await service.close();
   }
 });
+
+test('the rest timer is translated in Arabic and one logged set reads as singular', async ({ page }) => {
+  await demo(page);
+  await page.getByRole('button', { name: /Start Workout/ }).first().click();
+  await page.getByRole('button', { name: 'Log set 1', exact: true }).click();
+  await expect(page.locator('.logger-rest')).toContainText('Set 2 of 3 is next');
+  await page.getByRole('button', { name: 'Close dialog' }).first().click();
+  await expect(page.locator('.home-today-content')).toContainText('1 set logged · saved');
+  await page.evaluate(() => localStorage.setItem('avalen.language', 'ar'));
+  await page.reload();
+  await page.getByRole('button', { name: /استئناف التمرين/ }).first().click();
+  const rest = page.locator('.logger-rest');
+  await expect(rest).toBeVisible();
+  // Numbers sit inside invisible direction marks in Arabic sentences; compare without them.
+  const text = (await rest.textContent()).replace(/[\u2066-\u2069]/g, '');
+  expect(text).toContain('المجموعة 2 من 3');
+  expect(text).not.toMatch(/is next|Next set|log when ready/);
+});

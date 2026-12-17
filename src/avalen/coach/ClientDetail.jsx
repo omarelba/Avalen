@@ -11,7 +11,7 @@ import { wearablesEnabled } from '../features.js';
 import { dayKey, decision, metrics, scheduleDay } from '../store.js';
 import { programWeek, scheduleFromWeek } from '../plan-week.js';
 import { Button, Heading, Modal, Stat, Tabs } from '../ui.jsx';
-import { t } from '../i18n.js';
+import { asWritten, t } from '../i18n.js';
 import { Progress } from '../client.jsx';
 import { Intelligence } from '../ecosystem/intelligence.jsx';
 import { FormLab } from '../formlab-entry.jsx';
@@ -98,7 +98,7 @@ export function ClientDetail({ client, tab, setTab }) {
       {/* On phones the goal shows on Overview only, to keep the header compact (DR-02). */}
       <Heading className={tab === "Overview" ? "client-heading is-overview" : "client-heading"} title={client.name} subtitle={client.goal} />
       <div className="coach-client-actions"><Button secondary small onClick={() => ask('', '', client.id)}><MessageCircle size={16}/>{t('Message')} {client.name.split(' ')[0]}</Button><span>{client.paused ? t('Coaching paused') : flags.length ? t('{count} items to review', { count: flags.length }) : t('All caught up')}</span></div>
-      {pausing && <Modal title={client.paused ? t('Resume coaching for {value}?', { value: client.name.split(' ')[0] }) : t('Pause coaching for {value}?', { value: client.name.split(' ')[0] })} onClose={() => setPausing(false)} canClose={!saving}>
+      {pausing && <Modal title={client.paused ? t('Resume coaching for {value}?', { value: asWritten(client.name.split(' ')[0]) }) : t('Pause coaching for {value}?', { value: asWritten(client.name.split(' ')[0]) })} onClose={() => setPausing(false)} canClose={!saving}>
         <p>{client.paused ? t('Reminders, review items and coaching insights start again from today.') : t('Check-in reminders, review items and coaching insights stop until you resume. Their records, program and access stay as they are.')}</p>
         <p className="muted">{t('Membership and billing are managed separately and do not change.')}</p>
         {saveError && <p className="error" role="alert">{saveError}</p>}

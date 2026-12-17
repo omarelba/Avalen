@@ -10,7 +10,7 @@ import {
   shiftPeriod, voidPayment,
 } from './payments-model.js';
 
-import { t } from './i18n.js';
+import { asWritten, t } from './i18n.js';
 import { onlinePayments } from './features.js';
 const initials = (name) => name.split(/\s+/).map((part) => part[0]).join('').slice(0, 2).toUpperCase();
 const STATE_TEXT = { paid: 'Paid', due: 'Due', overdue: 'Overdue', none: 'No request yet' };
@@ -177,7 +177,7 @@ function PaymentForm({ client, period, account, payment, mode, onClose, onBack }
     if (!issue) issue = (await update((d) => { d.payments ||= []; change(d); }))?.error || null;
     setBusy(false);
     if (issue) { setError(issue); return; }
-    notify?.(mode === 'request' ? t('Request sent to {value}', { value: client.name.split(' ')[0] }) : t('Payment recorded'));
+    notify?.(mode === 'request' ? t('Request sent to {value}', { value: asWritten(client.name.split(' ')[0]) }) : t('Payment recorded'));
     onClose();
   }
   const paymobReady = account?.connected && account.publicAddress && account.currency === values.currency;

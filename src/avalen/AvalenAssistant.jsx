@@ -5,7 +5,7 @@ import { useApp } from './context.js';
 import { motionReduced } from './motion.jsx';
 import { PROMPTS, answer, intentFor } from './assistant-answers.js';
 
-import { t } from './i18n.js';
+import { asWritten, t } from './i18n.js';
 function Mark({ className = '' }) {
   return <svg className={`assistant-mark ${className}`} viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="45"/><path d="M29.5 72 50 33 70.5 72"/></svg>;
 }
@@ -60,7 +60,7 @@ export function AvalenAssistant({ slot = null }) {
           <button type="button" className="assistant-close" aria-label={t('Close assistant')} onClick={shut}><X size={20}/></button>
         </header>
         <div className="assistant-thread" ref={list} aria-live="polite">
-          <div className="assistant-msg from-avalen"><p>{name ? t('Hi {name}. ', { name }) : ''}{role === 'coach' ? t('Ask about your clients: who needs you, check-ins, missed sessions and payments.') : t('Ask about your training, food and progress. I answer from what you’ve logged.')}</p></div>
+          <div className="assistant-msg from-avalen"><p>{name ? t('Hi {name}. ', { name: asWritten(name) }) : ''}{role === 'coach' ? t('Ask about your clients: who needs you, check-ins, missed sessions and payments.') : t('Ask about your training, food and progress. I answer from what you’ve logged.')}</p></div>
           {messages.map(m => <div key={m.id} className={`assistant-msg from-${m.from}`}>
             <p>{m.text}</p>
             {m.points?.length > 0 && <ul>{m.points.map(([label, value, clientId], index) => <li key={index}>{clientId ? <button type="button" onClick={() => openClient(clientId)}><span>{label}</span><small>{value}</small><ArrowRight size={14}/></button> : <><span>{label}</span>{value && <small>{value}</small>}</>}</li>)}</ul>}

@@ -19,7 +19,7 @@ import { WeekRhythm } from './WeekRhythm.jsx';
 import {ClientWearableHome} from './wearables.jsx';
 import {CLIENT_WIDGETS, availableWidgets, resolveLayout} from './home-layout.js';
 import {wearablesEnabled} from './features.js';
-import {formatDate, matchesSearch, t} from './i18n.js';
+import { asWritten, formatDate, matchesSearch, t} from './i18n.js';
 import {groupLabel} from './exercise-catalogue.js';
 import {CustomiseHome, EditHomeButton} from './HomeEditor.jsx';
 import {MilestonesCard} from './Milestones.jsx';
@@ -146,7 +146,7 @@ export function EditorialHome() {
     </section>}
     {(!draft || heroDraft) && (planReady || completedToday) && <section className={`home-today-session ${completedToday ? 'is-complete' : heroDraft ? 'is-planned is-resuming' : day ? 'is-planned' : 'is-recovery'}`} aria-label={t('Today’s plan')}>
       <Photo data-session-hero="" style={{viewTransitionName: connectedHero === `${day?.id}:${today}` ? 'session-hero' : undefined}} src={todayCover || sessionPhoto(day)} fallback={sessionPhoto(day)} alt="" eager/>
-      <div className="home-today-content"><span className="eyebrow">{completedToday ? t('TODAY · COMPLETE') : heroDraft ? t('SESSION IN PROGRESS') : day ? t('TODAY’S SESSION') : t('TODAY · RECOVERY')}</span><h2>{day?.name || t('Room to recover.')}</h2><p>{heroDraft ? t('{finished} sets logged · saved', { finished: heroSets }) : day ? `${t('{count} min', {count: day.minutes})} · ${t('{count} exercises', {count: day.exercises.length})} · ${t(sessionCategory(day))}` : t('Your next session is coming. Keep your recovery habits in reach.')}</p>
+      <div className="home-today-content"><span className="eyebrow">{completedToday ? t('TODAY · COMPLETE') : heroDraft ? t('SESSION IN PROGRESS') : day ? t('TODAY’S SESSION') : t('TODAY · RECOVERY')}</span><h2>{day?.name || t('Room to recover.')}</h2><p>{heroDraft ? (heroSets === 1 ? t('1 set logged · saved') : t('{finished} sets logged · saved', { finished: heroSets })) : day ? `${t('{count} min', {count: day.minutes})} · ${t('{count} exercises', {count: day.exercises.length})} · ${t(sessionCategory(day))}` : t('Your next session is coming. Keep your recovery habits in reach.')}</p>
       <div>{day ? <>{heroDraft ? <Button onClick={resumeWorkout} aria-label={t('Resume workout: {title}', { title: t(heroDraft.title) })}>{t('Resume workout')}<ArrowRight size={18}/></Button> : <Button onClick={() => completedToday ? openShare(completedToday) : openWorkout(day,today)}>{completedToday ? t('View workout result') : t('Start Workout')}<ArrowRight size={18}/></Button>}<button className="hero-detail" aria-label={t('View {name}', {name: day.name})} onClick={event => { document.querySelectorAll('[data-session-hero]').forEach(el => { el.style.viewTransitionName = 'none'; }); const image = event.currentTarget.closest('section').querySelector('img'); image.style.viewTransitionName = 'session-hero'; image.dataset.sessionSource = day.id; connectedHero = `${day.id}:${today}`; viewSession(day,today); }}>{t('Session details')}</button></> : <><Button onClick={() => navigate('plan','Habits')}>{t('Recovery habits')} <ArrowRight size={18}/></Button>{!completedToday && sessions[0] && <button className="hero-detail" onClick={() => openTrainingDate(sessions[0].date)}>{t('Train today instead')}</button>}</>}</div></div>
     </section>}
     </>,
@@ -167,9 +167,9 @@ export function EditorialHome() {
     coach: <section className="editorial-coach-note"><span className="eyebrow">{t('IN YOUR CORNER')}</span><div><Avatar photo={data.coach.photo} name={data.coach.name}/><span><b>{t(data.coach.name)}</b><small>{t('Your coach')}</small></span><MessageCircle size={20}/></div><p>{coachMessage?.text || t('A plan built around you. Talk to your coach about your next session, your progress, or how you’re feeling.')}</p><button className="text-link" onClick={() => navigate('coach','Messages')}>{t('Open conversation')} <ArrowRight size={16}/></button></section>,
   };
   return <div className="editorial-home" ref={homeRef}>
-    <div className="home-greeting"><div className="home-greeting-top"><p>{formatDate(new Date(), {weekday:'long',day:'numeric',month:'long'}).toUpperCase()}{streak >= 2 && <span className="streak-pill" aria-label={t('{count} weeks in a row with a workout', {count: streak})}><b>{streak}</b>{t('WEEK STREAK')}</span>}</p><EditHomeButton onClick={() => setEditingHome(true)}/></div><h1>{t('Make it count,')}<br/><span>{client.name.split(' ')[0]}.</span></h1></div>
+    <div className="home-greeting"><div className="home-greeting-top"><p>{formatDate(new Date(), {weekday:'long',day:'numeric',month:'long'}).toUpperCase()}{streak >= 2 && <span className="streak-pill" aria-label={t('{count} weeks in a row with a workout', {count: streak})}><b>{streak}</b>{t('WEEK STREAK')}</span>}</p><EditHomeButton onClick={() => setEditingHome(true)}/></div><h1>{t('Make it count,')}<br/><span data-no-translate>{client.name.split(' ')[0]}.</span></h1></div>
     <PaymentDueNotice/>
-    {intakeDue && <button className="intake-prompt" onClick={openIntake}><span><b>{t('Tell {name} about you', {name: data.coach.name.split(' ')[0]})}</b><small>{t('8 quick questions, about a minute')}</small></span><ArrowRight size={18}/></button>}
+    {intakeDue && <button className="intake-prompt" onClick={openIntake}><span><b>{t('Tell {name} about you', {name: asWritten(data.coach.name.split(' ')[0])})}</b><small>{t('8 quick questions, about a minute')}</small></span><ArrowRight size={18}/></button>}
     {draft && !heroDraft && <div className="editorial-resume home-priority"><ResumeWorkout compact/></div>}
     <CheckinDueCard/>
     {layoutError && <p className="error" role="alert">{layoutError}</p>}

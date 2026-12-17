@@ -9,7 +9,7 @@ import { Button, Empty, Field, LineChart, Media, Modal, Notice, SectionHead, Tab
 import { useEditDraft, EditSaveBar } from './edit-draft.jsx';
 import { answerFor, hasAnswer, checkinPlanFor, checkinSchedule, checkinPlanError, checkinError, schemaFor, saveCheckin, checkinTrend, trendFields } from './checkin-model.js';
 
-import { t, formatDate } from './i18n.js';
+import { asWritten, t, formatDate } from './i18n.js';
 import { lightHaptic, successHaptic, tickHaptic } from './haptics.js';
 import { WheelPicker } from './WheelPicker.jsx';
 import { RulerPicker } from './RulerPicker.jsx';
@@ -31,7 +31,7 @@ export function CheckinSettings({ client, onClose }) {
     if(result?.error){setError(result.error);return;}
     editor.clear(saved); notify?.(t('Check-in plan saved')); onClose();
   }
-  return <Modal title={t('{value}’s check-in settings', { value: client.name.split(' ')[0] })} onClose={onClose} wide className="checkin-settings">
+  return <Modal title={t('{value}’s check-in settings', { value: asWritten(client.name.split(' ')[0]) })} onClose={onClose} wide className="checkin-settings">
     <form onSubmit={submit}>
       <p className="muted">{t('Choose what this client reports and how often. Past check-ins keep their original questions and answers.')}</p>
       <div className="checkin-cadence" role="radiogroup" aria-label={t('Check-in cadence')}>{[['weekly','Weekly'],['biweekly','Every 2 weeks'],['monthly','Monthly'],['custom','Custom']].map(([id,label])=><button type="button" role="radio" key={id} aria-checked={cadence===id} onClick={()=>editor.setValue(p=>id==='monthly'?{...p,scheduleMode:'rolling',intervalDays:30}:id==='custom'?{...p,scheduleMode:'rolling'}:{...p,scheduleMode:'weekly',intervalDays:id==='weekly'?7:14,preferredWeekday:p.preferredWeekday ?? 5})}>{t(label)}</button>)}</div>
@@ -257,7 +257,7 @@ export function Checkins({ clientId, coach=false }) {
     <SectionHead title={coach?t('Check-in review'):t('Your check-ins')} action={coach?<Button secondary small onClick={()=>setSettings(true)}><Settings size={16}/>{t('Check-in settings')}</Button>:null}/>
     {!coach && <section className={`checkin-next ${schedule.due && !today ? 'is-due' : ''} ${schedule.overdue && !today ? 'is-overdue' : ''}`} aria-label={t('Next check-in')}>
       <span className="eyebrow">{today ? t('SUBMITTED TODAY') : schedule.overdue ? t('OVERDUE') : schedule.due ? t('DUE TODAY') : t('NEXT CHECK-IN')}</span>
-      <h3>{today ? t('Thanks, it’s with {coach}.', { coach: data.coach.name.split(' ')[0] }) : formatDate(new Date(`${schedule.dueDate}T12:00:00`), { weekday: 'long', day: 'numeric', month: 'long' })}</h3>
+      <h3>{today ? t('Thanks, it’s with {coach}.', { coach: asWritten(data.coach.name.split(' ')[0]) }) : formatDate(new Date(`${schedule.dueDate}T12:00:00`), { weekday: 'long', day: 'numeric', month: 'long' })}</h3>
       <p className="muted">{today ? t('Next one {date}. You can still correct today’s.', { date: shortDate(schedule.dueDate) }) : schedule.overdue ? t('{count} days overdue · about a minute', { count: Math.abs(schedule.daysUntil) }) : schedule.due ? t('About a minute: weigh-in, how the week felt, optional photos.') : schedule.daysUntil === 1 ? t('Tomorrow · about a minute when it’s time') : t('In {count} days · about a minute when it’s time', { count: schedule.daysUntil })}</p>
       <small className="checkin-next-cadence">{t('Every {interval} days · set by your coach', { interval: schedule.intervalDays })}</small>
       <div className="checkin-next-actions"><Button onClick={start}>{today?t('Edit today’s check-in'):t('Start check-in')}<ArrowRight size={16}/></Button><LivingPdfButton client={client}/></div>
@@ -272,7 +272,7 @@ export function Checkins({ clientId, coach=false }) {
     {settings && <CheckinSettings key={client.id} client={client} onClose={()=>setSettings(false)}/>}
     {form && <CheckinForm row={form} client={client} onClose={()=>setForm(null)} onSent={()=>setSent(true)}/>}
     {sent && <CheckinSent onDone={()=>setSent(false)}/>}
-    {selected && <Modal title={t('{value}’s check-in · {shortDate}', { value: client.name.split(' ')[0], shortDate: shortDate(selected.date) })} onClose={()=>setSelectedId(null)}>
+    {selected && <Modal title={t('{value}’s check-in · {shortDate}', { value: asWritten(client.name.split(' ')[0]), shortDate: shortDate(selected.date) })} onClose={()=>setSelectedId(null)}>
       <AudioPlayer file={selected.audio}/>{selected.updateText&&<Notice><b>{t('Client update')}</b><p>{selected.updateText}</p></Notice>}{selected.transcript&&<Notice><b>{t('Transcript · reviewed by client')}</b><p>{selected.transcript}</p></Notice>}<CheckinBrief summary={selected.summary || checkinSummary(data,selected)}/>
       <div className="checkin-review-answers">{schemaFor(selected).map(f=>{
         const value=answerFor(selected,f);if(!hasAnswer(value))return null;

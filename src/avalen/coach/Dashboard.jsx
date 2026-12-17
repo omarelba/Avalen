@@ -17,7 +17,7 @@ import { COACH_WIDGETS, availableWidgets, resolveLayout } from '../home-layout.j
 import { wearablesEnabled } from '../features.js';
 import { CustomiseHome, EditHomeButton } from '../HomeEditor.jsx';
 import { Avatar, Button, Empty, Heading, SectionHead, Tabs, mountain } from '../ui.jsx';
-import { t } from '../i18n.js';
+import { asWritten, t } from '../i18n.js';
 
 // `quiet`: the to-do list above already has the one Start review button, so the queue's own
 // actions stay secondary instead of competing with it.
@@ -97,7 +97,7 @@ export function Dashboard() {
   const first = data.coach.name.split(' ')[0];
   return <>
     <div className="home-top-actions"><EditHomeButton onClick={() => setEditingHome(true)}/></div>
-    <Heading className="coach-home-heading" title={(new Date().getHours() < 12 ? t('Good morning, {name}.', { name: first }) : t('Good afternoon, {name}.', { name: first }))} subtitle={parts.length ? parts.join(' · ') : t('You’re all caught up.')}/>
+    <Heading className="coach-home-heading" title={(new Date().getHours() < 12 ? t('Good morning, {name}.', { name: asWritten(first) }) : t('Good afternoon, {name}.', { name: asWritten(first) }))} subtitle={parts.length ? parts.join(' · ') : t('You’re all caught up.')}/>
     <NewMembers/>
     {layout.map((w) => <React.Fragment key={w.id}>{homeWidgets[w.id]}</React.Fragment>)}
     {editingHome && <CustomiseHome widgets={availableWidgets(COACH_WIDGETS, 'coach', wearablesEnabled())} saved={data.coach.homeLayout} role="coach" onClose={() => setEditingHome(false)} write={(d, layout) => { if (layout) d.coach.homeLayout = layout; else delete d.coach.homeLayout; }}/>}

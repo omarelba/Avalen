@@ -6,7 +6,7 @@ import { t } from './i18n.js';
 import { lightHaptic } from './haptics.js';
 // Rest between sets. When it runs out, the ring closes, a check draws itself
 // and one clear button takes you on to the next set.
-export function RestTimer({ draft, onAction, onNext, nextLabel, nextAction = "Next set" }) {
+export function RestTimer({ draft, onAction, onNext, nextLabel, nextAction = t('Next set') }) {
   const [, setNow] = useState(Date.now);
   const previous = useRef(null);
   const { remaining, progress, phase } = restState(draft, Date.now());
@@ -24,7 +24,7 @@ export function RestTimer({ draft, onAction, onNext, nextLabel, nextAction = "Ne
   }, [phase, draft.restUntil]);
   useEffect(() => {
     if (previous.current === "running" && phase === "complete") {
-      announce(`Rest complete. ${nextLabel || "Ready for your next set."}`);
+      announce(t('Rest complete. {next}', { next: nextLabel || t('Ready for your next set') }));
       navigator.vibrate?.([40, 70, 40]);
       lightHaptic();
       setJustDone(true);
@@ -57,7 +57,7 @@ export function RestTimer({ draft, onAction, onNext, nextLabel, nextAction = "Ne
           {done ? t('Rest done') : `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`}
         </b>
         <span>
-          {phase === "paused" ? t('Paused · take your time') : done ? nextLabel || t('Ready for your next set') : t('Rest · {value}', { value: nextLabel || "log when ready" })}
+          {phase === "paused" ? t('Paused · take your time') : done ? nextLabel || t('Ready for your next set') : t('Rest · {value}', { value: nextLabel || t('log when ready') })}
         </span>
       </div>
       <div className="rest-controls">

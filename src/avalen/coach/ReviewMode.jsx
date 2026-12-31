@@ -2,7 +2,7 @@
 // act on it right here (reply, mark a check-in reviewed, mark done), then move to the next
 // until everything is caught up. The list is fixed when review mode opens, so items don't
 // jump around while the coach works; anything already resolved elsewhere shows as done.
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, Check, X } from 'lucide-react';
 import { useApp } from '../context.js';
 import { useWorkspaceSave } from '../workspace-save.js';
@@ -33,7 +33,7 @@ export function ReviewMode({ onClose }) {
   const wearables = useWearableSummary();
   const { save, saving, error } = useWorkspaceSave();
   // Fixed when opened.
-  const [queue] = useState(() => todayTasks(data, wearables).map((task) => task.id));
+  const [queue, setQueue] = useState(() => todayTasks(data, wearables).map((task) => task.id));
   const [index, setIndex] = useState(0);
   const [reply, setReply] = useState('');
   const [busy, setBusy] = useState(false), [actionError, setActionError] = useState('');
@@ -44,16 +44,52 @@ export function ReviewMode({ onClose }) {
   const task = live.get(id);
   const left = queue.length - index;
 
-  function next() { setReply(''); setActionError(''); setIndex((i) => i + 1); if (index + 1 >= queue.length) celebrateHaptic(); }
-  async function completed(ok) {
-    if (!ok) return;
-    successHaptic(); setDoneFlash(true);
-    setTimeout(() => { setDoneFlash(false); next(); }, 420);
+  const [reviewed, setReviewed] = useState(0);
+  const [skipped, setSkipped] = useState(0);
+  const lock = useRef(false);
+  const celebrated = useRef(false);
+  const caughtUp = finished && live.size === 0;
+  useEffect(() => {
+    if (caughtUp && reviewed > 0 && !celebrated.current) {
+      celebrated.current = true;
+      celebrateHaptic();
+    }
+  }, [caughtUp, reviewed]);
+  function next() {
+    setReply(''); setActionError(''); setIndex(i => i + 1);
   }
+  function restart() {
+    setQueue([...live.keys()]);
+    setIndex(0); setReviewed(0); setSkipped(0);
+    celebrated.current = false;
+  }
+  useEffect(() => {
+    if (!doneFlash) return;
+    const timer = setTimeout(() => {
+      setDoneFlash(false);
+      next();
+      lock.current = false;
+    }, 420);
+    return () => clearTimeout(timer);
+  }, [doneFlash]);
   async function guard(work) {
-    if (busy || saving) return;
+    if (lock.current || saving) return;
+    lock.current = true;
     setBusy(true); setActionError('');
-    try { await completed(await work()); } catch (issue) { setActionError(issue.message || t('This change could not be saved. Please try again.')); } finally { setBusy(false); }
+    let accepted = false;
+    try {
+      accepted = await work();
+      if (accepted) {
+        setReviewed(n => n + 1);
+        setDoneFlash(true);
+        successHaptic();
+      }
+    } catch (issue) {
+      setActionError(issue.message || t('This change could not be saved. Please try again.'));
+    } finally {
+      if (!accepted) lock.current = false;
+      setBusy(false);
+    }
   }
   const pendingCheckin = task && data.checkins.filter((row) => row.clientId === task.client.id && !row.reviewed).sort((a, b) => a.date.localeCompare(b.date))[0];
   const unread = task ? data.messages.filter((row) => row.clientId === task.client.id && row.from === 'client' && !row.read) : [];
@@ -64,15 +100,16 @@ export function ReviewMode({ onClose }) {
   return <Modal title={finished ? t('Review') : t('Review · {count} left', { count: left })} onClose={onClose} canClose={!busy && !saving} wide className="review-mode">
     {!finished && <div className="review-progress" aria-hidden="true">{queue.map((q, i) => <i key={q} className={i < index ? 'is-done' : i === index ? 'is-current' : ''}/>)}</div>}
     {finished ? <div className="review-caught-up" role="status">
-      <span className="review-check is-big" aria-hidden="true"><Check size={34}/></span>
-      <h2>{t('You’re all caught up.')}</h2>
-      <p className="muted">{queue.length ? t('{count} items reviewed. Nice work.', { count: queue.length }) : t('Nothing needs you right now.')}</p>
-      <Button onClick={onClose}>{t('Back to Home')}</Button>
-    </div> : <div className={`review-step ${doneFlash ? 'is-done' : ''}`} key={id}>
+      {caughtUp && <span className="review-check is-big" aria-hidden="true"><Check size={34}/></span>}
+      <h2>{caughtUp ? t('You’re all caught up.') : t('End of this review')}</h2>
+      <p className="muted">{t('Reviewed {done} · Skipped {skipped} · Open now {open}', {done: reviewed, skipped, open: live.size})}</p>
+      {!caughtUp && <Button onClick={restart}>{t('Review remaining tasks')}</Button>}
+      <Button secondary={!caughtUp} onClick={onClose}>{t('Back to Home')}</Button>
+    </div> : <div className={`review-step ${doneFlash ? 'is-done' : ''}`} key={id} inert={doneFlash || undefined}>
       {doneFlash && <span className="review-check" aria-hidden="true"><Check size={26}/></span>}
       {!task ? <>
         <p className="review-resolved">{t('Already done.')}</p>
-        <Button onClick={next}>{t('Next')}<ArrowRight size={16}/></Button>
+        <Button disabled={busy || doneFlash} onClick={next}>{t('Next')}<ArrowRight size={16}/></Button>
       </> : <>
         <header className="review-person"><Avatar name={task.client.name} photo={task.client.photo}/><span><b>{t(task.client.name)}</b><small>{t(task.client.program?.name || '')}</small></span></header>
         <h2 className={`review-title ${task.flag.tone || ''}`}>{t(task.flag.title)}</h2>
@@ -95,8 +132,8 @@ export function ReviewMode({ onClose }) {
         </div>}
         {(actionError || error) && <p className="error" role="alert">{actionError || error}</p>}
         <div className="review-skip">
-          {['review', 'message'].includes(task.flag.key) && <button type="button" className="text-link" onClick={open}>{t('Open full view')}</button>}
-          <button type="button" className="text-link muted" disabled={busy} onClick={next}>{t('Skip')}<X size={14}/></button>
+          {['review', 'message'].includes(task.flag.key) && <button type="button" className="text-link" disabled={busy || saving} onClick={open}>{t('Open full view')}</button>}
+          <button type="button" className="text-link muted" disabled={busy || saving || doneFlash} onClick={() => { if (!lock.current) { setSkipped(n => n + 1); next(); } }}>{t('Skip')}<X size={14}/></button>
         </div>
       </>}
     </div>}

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useId } from 'react';
 import { useAnimatedNumber, MotionNumber, CountUp } from './motion.jsx';
 import { ArrowRight, Camera, ChevronRight, Plus, Utensils } from 'lucide-react';
 import { useApp } from './context.js';
@@ -49,8 +49,15 @@ export function NutritionGlance({onPhoto, onAdd}) {
   const macros=[['Protein','p','var(--macro-protein)'],['Carbs','c','var(--macro-carbs)'],['Fat','f','var(--macro-fat)']];
   const remaining=target ? target.kcal-kcal : null;
   const hasMeals=Boolean(target?.meals?.length);
+  const summaryId = useId();
   return <section className="home-nutrition-glance" aria-label={t('Today’s nutrition')}>
-    <button type="button" className="glance-open" onClick={()=>navigate('nutrition')} aria-label={t('Open your food diary')}>
+    <span id={summaryId} className="sr-only">
+      {target ? [Math.abs(remaining), remaining >= 0 ? t('kcal left today') : t('kcal above target'),
+        ...macros.map(([label,key]) => [t(label), Math.round(sum(foods,key)), t('g'), Number(target[key]) > 0 ? t('of') + ' ' + target[key] + ' ' + t('g') : ''].join(' '))].join(' · ')
+        : kcal + ' ' + t('kcal logged today')}
+      {foods.some(f => f.missingMacros?.length) && t('Some logged meals still need macro values.')}
+    </span>
+    <button type="button" className="glance-open" aria-describedby={summaryId} onClick={()=>navigate('nutrition')} aria-label={t('Open your food diary')}>
       <span className="eyebrow">{t('NUTRITION')}</span>
       {target ? <span className="glance-figure"><b><CountUp value={Math.abs(remaining)} identity={`glance-kcal:${client.id}`}/></b><small>{remaining >= 0 ? t('kcal left today') : t('kcal above target')}</small></span>
         : <><span className="glance-figure"><b><CountUp value={kcal} identity={`glance-kcal:${client.id}`}/></b><small>{t('kcal logged today')}</small></span><small className="glance-hint">{t('Your coach hasn’t set your nutrition targets yet. You can still log what you eat.')}</small></>}
@@ -66,9 +73,9 @@ export function NutritionGlance({onPhoto, onAdd}) {
   </section>;
 }
 
-export function CoachMealPlan({onLog}) {
+export function CoachMealPlan({onLog, date = dayKey()}) {
   const {data,client}=useApp();
-  const plan=nutritionPlanFor(client, dayKey());
+  const plan=nutritionPlanFor(client, date);
   if (!plan) return null;
   const meals=plan.meals || [];
   return <section className="coach-meal-plan" aria-label={t('Coach nutrition plan')}><div className="home-section-label"><span>{t('FROM YOUR COACH')}</span><span>{plan.mode==='Structured'?t('Prescribed meals'):t('Suggested meals')}</span></div><h2>{t('Your plan, on a plate.')}</h2><p>{plan.mode==='Structured' ? t('Follow the meals set by your coach. Adjust the logged portion to what you ate.') : t('Your daily macro targets come first. These meal ideas are from your coach.')}</p>{meals.length ? meals.map((m,i)=><div className="planned-meal" key={`${m.name}-${i}`}><span className="planned-meal-number">{String(i+1).padStart(2,'0')}</span><div><span>{t(m.name)}</span><h3>{m.description || m.name}</h3><MealFoodsList items={m.items}/><p>{Number(m.kcal || 0).toLocaleString()} kcal{m.p != null && t(' · {p}g protein', { p: m.p })}</p></div><button aria-label={t('Log planned {name}', { name: m.name })} onClick={()=>onLog(m)}><Plus size={20}/></button></div>) : <div className="meal-plan-empty"><Utensils size={23}/><p>{t('Your coach has set your daily targets. Meal suggestions will appear here when added.')}</p></div>}<div className="coach-plan-attribution"><span className="plan-coach-initials">{data.coach.name.split(' ').map(n=>n[0]).slice(0,2).join('')}</span><span>{t(data.coach.name)}<small>{t('Your coach · personalized nutrition')}</small></span></div></section>;

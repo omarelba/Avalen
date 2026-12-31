@@ -505,3 +505,173 @@ input, textarea, [contenteditable]:not([contenteditable="false"]),
 .logger-recovery p { margin: 0 0 10px; font-size: 13px; color: var(--text); }
 .logger-recovery .button-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
 .workout-modal .logger-working-area .error { scroll-margin-block: 80px 120px; }
+
+/* Client Home: shared controls, two photo treatments. Scope to the screen so
+   print, share artwork and the coach's editor keep their own typography. */
+.editorial-home[data-card-style] .home-greeting { padding: 0 0 18px; }
+.editorial-home[data-card-style] .home-greeting > .home-greeting-top {
+  margin: 0 0 3px; gap: 6px; min-height: 44px;
+}
+.editorial-home .home-greeting-top p {
+  font-size: .75rem; font-weight: 600; line-height: 1.4; gap: 4px 12px;
+  letter-spacing: .045em; align-items: center;
+}
+.editorial-home .home-greeting .streak-pill {
+  align-items: center; gap: 4px; color: var(--accent-name); border: 0; padding: 0;
+  font-size: .6875rem; font-weight: 700; letter-spacing: .035em;
+}
+.editorial-home .home-greeting .home-edit-top {
+  min-width: 44px; min-height: 44px; justify-content: center;
+}
+.editorial-home .home-greeting .home-edit-top svg { width: 19px; height: 19px; }
+.editorial-home .home-greeting h1 { font-size: clamp(1.57rem, 7.25vw, 2.125rem); line-height: 1.2; overflow-wrap: anywhere; }
+.editorial-home .home-greeting h1 span { color: var(--accent-name); }
+.editorial-home .home-today-session {
+  isolation: isolate; border-radius: var(--radius-hero); margin: 0 0 14px;
+  min-height: clamp(244px, calc(100svh - 580px), 360px); background: #141414;
+}
+.editorial-home .home-today-session > img { object-position: 55% 17%; }
+.editorial-home .home-today-session::after {
+  background: linear-gradient(0deg, rgb(0 0 0 / 94%), rgb(0 0 0 / 64%) 44%, transparent 90%);
+  pointer-events: none;
+}
+.editorial-home .home-today-content {
+  padding: clamp(16px, 5vw, 24px); color: #fff; min-width: 0; text-align: start;
+}
+.editorial-home .home-today-content .eyebrow {
+  display: flex; align-items: center; gap: 7px; color: #fff; font: 700 .71875rem/1.5 var(--font-sans);
+  letter-spacing: .105em;
+}
+.editorial-home .is-complete .home-today-content .eyebrow { color: #a6efd4; }
+.editorial-home .home-today-content h2 {
+  color: inherit; font-size: clamp(1.875rem, 8.8vw, 2.625rem); font-weight: 700;
+  letter-spacing: -.043em; line-height: 1.12; max-width: 100%; margin: 5px 0 0;
+  text-wrap: balance; overflow-wrap: anywhere;
+}
+.editorial-home .home-today-content p {
+  margin: 7px 0 0; font-size: .84375rem; line-height: 1.48; color: #f2f2ef; font-variant-numeric: tabular-nums;
+}
+.editorial-home .home-today-content > div { margin-top: 18px; flex-wrap: wrap; gap: 4px 16px; }
+.editorial-home .home-today-content .primary {
+  flex: 1 1 144px; min-height: 52px; padding: 12px 14px; border-radius: 13px;
+  font-size: .96875rem; line-height: 1.3; font-weight: 700; gap: 10px;
+  color: #111210; background: #fffefa; border: 0; white-space: normal;
+}
+.editorial-home .home-today-content .primary svg { flex: none; }
+.editorial-home .home-today-content .hero-detail {
+  min-height: 44px; font-size: .8125rem; font-weight: 600; text-decoration: none; color: inherit;
+}
+.editorial-home .home-today-content .hero-detail:active { text-decoration: underline; }
+.editorial-home .home-today-content button:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+.editorial-home .home-today-content .primary:focus-visible { outline-color:#fff; }
+
+/* Compact: a portrait alongside the title and a full-width action row. */
+.editorial-home[data-card-style="compact"] .home-today-session {
+  background: var(--card); color: var(--text); min-height: 0; align-items: flex-start;
+  border: 1px solid var(--line); --portrait: clamp(74px,22vw,104px);
+}
+.editorial-home[data-card-style="compact"] .home-today-session::after { display: none; }
+.editorial-home[data-card-style="compact"] .home-today-session > img {
+  inset: auto; inset-block-start: 16px; inset-inline-end: 16px; width: var(--portrait);
+  height: 96px; border-radius: 12px; object-position: 68% 20%;
+}
+.editorial-home[data-card-style="compact"] .home-today-content {
+  padding: 16px; color: var(--text); min-height: 128px;
+}
+.editorial-home[data-card-style="compact"] .home-today-content > :is(.eyebrow,h2,p) {
+  margin-inline-end: calc(var(--portrait) + 12px);
+}
+.editorial-home[data-card-style="compact"] .home-today-content h2 { font-size: 1.5rem; }
+.editorial-home[data-card-style="compact"] .home-today-content .eyebrow { color: var(--accent-name); }
+.editorial-home[data-card-style="compact"] .home-today-content p { color: var(--muted); font-size: .8125rem; }
+.editorial-home[data-card-style="compact"] .home-today-content > div { margin-top: 16px; }
+.editorial-home[data-card-style="compact"] .home-today-content .primary { background: var(--text); color: var(--bg); }
+.editorial-home[data-card-style="compact"] .primary:focus-visible { outline-color: var(--text); }
+
+.editorial-home .home-essentials { margin: 0 0 14px; border: none; gap: 0; }
+.editorial-home .home-essentials > button { min-height: 60px; padding-block: 7px; gap: 9px; }
+.editorial-home .home-essentials > button > svg:last-child { display:none; }
+.editorial-home .home-essentials > button > svg:first-child { color: var(--accent-name); }
+.editorial-home .home-essentials b { font-size: .875rem; }
+.editorial-home .home-essentials small { margin-top: 2px; font-size: .75rem; font-variant-numeric: tabular-nums; }
+.editorial-home .home-essentials .due-pill { padding: 0; border: 0; background: none; color: var(--accent-name); }
+.editorial-home .home-essentials .is-soon { color: var(--muted); }
+.editorial-home .home-nutrition-glance { margin-bottom: 14px; border-radius: 18px; }
+.editorial-home .glance-open {
+  padding: 16px; gap: 12px; grid-template-columns: minmax(0,1fr) auto;
+}
+.editorial-home .glance-open .eyebrow { font-size: .75rem; letter-spacing: .09em; align-self:center; }
+.editorial-home .glance-open .glance-chevron { position:static; grid-area: 1 / 2; align-self:center; }
+.editorial-home .glance-open > :is(.glance-figure,.glance-macros,.glance-note,.glance-hint) { grid-column: 1 / -1; }
+.editorial-home .glance-figure { flex-wrap:wrap; }
+.editorial-home .glance-figure b { font-family: var(--font-numeric); font-size: 2rem; }
+.editorial-home .glance-macros { grid-template-columns: repeat(auto-fit,minmax(min(100%,4.8rem),1fr)); }
+.editorial-home .glance-macros small { font-size: .75rem; line-height: 1.4; gap: 1px; }
+.editorial-home .glance-macros small bdi { font-weight: 650; font-size: .8125rem; }
+.editorial-home .glance-macros i { height: 5px; border-radius: 4px; }
+.editorial-home .glance-actions { flex-wrap:wrap; gap: 6px; padding: 0 14px 14px; }
+.editorial-home .glance-actions :is(.glance-log,.glance-plan,.glance-icon) {
+  min-height: 44px; min-width: 44px; font-size: .8125rem; font-weight: 650;
+  border-radius: 12px; padding-inline: 10px; gap: 5px;
+}
+.editorial-home .glance-actions .glance-log { color: var(--text); background: var(--surface-raised); border: 1px solid var(--line); }
+.editorial-home .glance-actions .glance-plan { border: 0; background: none; padding-inline: 6px; color: var(--text); }
+.editorial-home .glance-actions .glance-icon { color: var(--text); }
+.editorial-home .glance-actions button:active { transform: scale(var(--press-scale, .985)); }
+.editorial-home .home-training-heading { margin-top: 20px; }
+.editorial-home .home-training-heading h2 { margin-top: 2px; }
+.editorial-home .home-training-heading .eyebrow { display: none; }
+.editorial-home .home-training-summary { font-variant-numeric: tabular-nums; }
+.editorial-home .checkin-due-card { padding:14px 16px; margin-bottom:14px; }
+.editorial-home .checkin-due-card .primary { background: transparent; border: 1px solid var(--line); color: var(--text); }
+.editorial-home .checkin-due-card + .home-module[data-widget="essentials"] .home-essentials { grid-template-columns:1fr; }
+.editorial-home .checkin-due-card + .home-module[data-widget="essentials"] .home-essentials > button:first-child { display:none; }
+.editorial-home .checkin-due-card + .home-module[data-widget="essentials"] .home-essentials > button + button { padding-inline:0; border:0; }
+.home-editor .home-density { min-width: 0; border: 0; padding:0; margin: 0 0 16px; }
+.home-density legend { font-weight: 650; font-size: .875rem; margin-bottom: 10px; }
+.home-density > div { display:grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap:8px; }
+.home-density button { display:flex; align-items:center; justify-content:center; flex-wrap:wrap; min-height:50px;
+  padding:8px; gap:6px; border:1px solid var(--line); border-radius:12px; font-size:.875rem; font-weight:600; color:var(--muted); }
+.home-density button[aria-pressed="true"] { background:var(--surface-raised); color:var(--text); border-color:var(--accent-name); }
+.card-swatch { width:20px; height:17px; display:grid; gap:2px; }
+.card-swatch i { background:currentColor; border-radius:2px; }
+.card-swatch.editorial { grid-template-rows: 1fr 3px; }
+.card-swatch.compact { grid-template-columns: 1fr 7px; }
+.card-swatch.compact i:first-child { opacity:.48; }
+@media (max-width:760px) {
+  .editorial-home .home-edit-button.home-edit-top span { display:none; }
+}
+@media (max-width:360px) {
+  .editorial-home .home-today-content > div { gap:4px 9px; }
+  .editorial-home .home-today-content .primary { flex-basis:132px; padding-inline:8px; font-size:.875rem; }
+  .editorial-home .glance-macros small bdi { font-size:.75rem; }
+  .editorial-home .glance-actions .glance-plan svg { display:none; }
+  .editorial-home .glance-actions { padding-inline:10px; }
+}
+@media (max-height:700px) and (max-width:760px) {
+  .editorial-home .home-today-session { min-height: 222px; }
+  .editorial-home[data-card-style] .home-greeting { padding-bottom:12px; }
+}
+:root[dir="rtl"] .editorial-home :is(.home-greeting-top p, .eyebrow, h1, h2, .streak-pill) {
+  letter-spacing:0; line-height:1.45;
+}
+@media (prefers-reduced-motion:reduce) {
+  .editorial-home .glance-actions button:active { transform: none; }
+}
+:root[data-motion="reduced"] .editorial-home .glance-actions button:active { transform: none; }
+
+/* Keep the seven date shortcuts and the locker available in one tap.
+   The full award artwork and next goal live inside the locker. */
+.editorial-home[data-card-style] .week-rhythm { margin-block: 10px 18px; }
+.editorial-home[data-card-style] .week-rhythm > button { min-height: 64px; padding-block: 7px; gap: 5px; border-radius: 11px; }
+.editorial-home[data-card-style] .milestones-card {
+  min-height: 60px; padding: 12px 2px; margin-bottom: 16px; gap: 10px;
+  background: transparent; border: none; border-block: 1px solid var(--line); border-radius: 0;
+}
+.editorial-home[data-card-style] .milestones-card-trophy { width: 32px; height: 32px; background: none; }
+.editorial-home[data-card-style] .milestones-card-trophy svg { width: 28px; height: 28px; }
+.editorial-home[data-card-style] .milestones-card-body {
+  display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px;
+}
+.editorial-home[data-card-style] .milestones-card-body b { font-size: .875rem; font-weight: 600; }
+.editorial-home[data-card-style] .milestones-card-body :is(small,.milestone-bar) { display: none; }

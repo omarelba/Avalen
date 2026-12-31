@@ -13,8 +13,8 @@ test('home has real coach targets, direct nutrition access and matching campaign
  await expect(page.locator('.home-nutrition-glance .glance-macros > span')).toHaveCount(3);
  await expect(left(page)).toHaveText(leftText(s.client.nutrition.kcal,s.totalCalories));
  await expect(page.getByRole('button',{name:'Open coach meal plan'})).toContainText('Meal plan');
- await expect(page.locator('.home-today-session img')).toHaveAttribute('src','/design/campaign-strength-v2.webp');
- await expect(page.locator('.editorial-session-photo img').first()).toHaveAttribute('src',/cover-lower-strength/);
+ await expect(page.locator('.home-today-session img')).toHaveAttribute('src',/^\/editorial\/[a-z]+\.webp$/);
+ await expect(page.locator('.editorial-session-photo img').first()).toHaveAttribute('src',/^\/editorial\/[a-z]+\.webp$/);
  await nav(page,'Nutrition').click();
  await page.locator('.nutrition-plan-disclosure > summary').click();
  await expect(page.getByRole('region',{name:'Coach nutrition plan'})).toBeVisible();
@@ -87,5 +87,5 @@ test('manual values remain editable and missing macros stay unknown',async({page
  await page.getByRole('button',{name:'Log meal',exact:true}).click();
  const log=(await state(page)).foods.at(-1);
  expect(log).toMatchObject({kcal:480,p:null,c:null,f:null,source:'photo-manual',missingMacros:['p','c','f']});
- await expect(page.getByText('Some logged meals still need macro values.')).toBeVisible();
+ await expect(page.getByText('Some logged meals still need macro values.').first()).toBeVisible();
 });

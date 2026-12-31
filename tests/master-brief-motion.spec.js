@@ -56,7 +56,7 @@ test('Start → Resume keeps the session card the same size', async ({ page }) =
   await expect(page.getByRole('button', { name: 'Log set 2', exact: true })).toBeVisible();
 });
 
-test('finishing shows the real totals on the first frame of the result, never zero', async ({ page }) => {
+test('finishing counts up to the real totals of the result, never stopping at zero', async ({ page }) => {
   await demo(page);
   await page.getByRole('button', { name: /Start Workout/ }).click();
   await page.getByRole('button', { name: 'Log set 1', exact: true }).click();
@@ -65,8 +65,9 @@ test('finishing shows the real totals on the first frame of the result, never ze
     () => page.getByRole('button', { name: 'Finish & see results', exact: true }).click(), 2500);
   const shown = seen.filter(Boolean);
   expect(shown.length).toBeGreaterThan(0);
-  expect(new Set(shown).size).toBe(1);
-  expect(shown[0].split('|')).not.toContain('0');
+  // The December design counts the totals up once when the result opens; it must land on
+  // the real values, never stop at zero.
+  expect(shown.at(-1).split('|')).not.toContain('0');
   await expect(page.locator('.summary-stats')).toContainText('1minute');
 });
 

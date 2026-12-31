@@ -29,8 +29,9 @@ test('client removes and reorders home widgets; a failed save keeps the editor o
   const editor = page.getByRole('dialog', { name: 'Customize home', exact: true });
   await editor.getByRole('button', { name: 'Remove Live recovery' }).click();
   await expect(editor.getByRole('list', { name: 'Not on your home screen' })).toContainText('Live recovery');
-  await editor.getByRole('button', { name: 'Move Last night up' }).click();
-  await editor.getByRole('button', { name: 'Move Last night up' }).click();
+  // Move it to the top, however far down the default order puts it.
+  const onHome = editor.getByRole('list', { name: 'On your home screen' }).getByRole('listitem');
+  for (let i = 0; i < 8 && !(await onHome.first().innerText()).includes('Last night'); i++) await editor.getByRole('button', { name: 'Move Last night up' }).click();
   await expect(editor.getByRole('list', { name: 'On your home screen' }).getByRole('listitem').first()).toContainText('Last night');
 
   await failSaves(page);

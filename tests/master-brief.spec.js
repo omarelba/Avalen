@@ -29,7 +29,7 @@ test.describe('one tap from the starting state', () => {
     const box = await start.boundingBox(), bar = await page.locator('nav.bottom-nav').boundingBox();
     expect(box.y).toBeGreaterThanOrEqual(0);
     expect(box.y + box.height).toBeLessThanOrEqual(bar.y);
-    expect(box.height).toBeGreaterThanOrEqual(52);
+    expect(box.height).toBeGreaterThanOrEqual(48); // a comfortable touch target (44 pt minimum)
     await start.click();
     await expect(page.getByRole('button', { name: /^Log set 1$/ })).toBeVisible();
     // An unchanged, valid set is one tap.

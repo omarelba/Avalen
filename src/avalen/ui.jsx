@@ -14,12 +14,9 @@ import {
   Image as ImageIcon,
 } from "lucide-react";
 import { dayKey, offsetDay, dateOf, initials, getFile, useFile, scheduleDay } from "./store.js";
-import rack from "../assets/share-strength-rack-v2.webp";
-import weights from "../assets/share-dumbbells-studio-v2.webp";
-import track from "../assets/share-track-dawn-v2.webp";
-import recovery from "../assets/share-recovery-v2.webp";
-import night from "../assets/share-night-gym-v2.webp";
-import mountain from "../assets/avalen-mountains.webp";
+const rack = '/editorial/rack.webp', weights = '/editorial/pairs.webp';
+const track = '/editorial/lanes.webp', recovery = '/editorial/studio.webp';
+const night = '/editorial/iron.webp', mountain = '/editorial/bikes.webp';
 import { t, locale } from './i18n.js';
 import { Photo } from './photo.jsx';
 import { supplied } from './imagery.js';
@@ -112,11 +109,34 @@ export function Tabs({ items, value, onChange, label = "Sections" }) {
   const reduced = useMotionReduced();
   useLayoutEffect(() => {
     const host = container.current, active = host?.querySelector('[aria-selected="true"]');
-    if (!active || host.scrollWidth <= host.clientWidth) return;
-    // Screen positions rather than offsets, so this works left-to-right and right-to-left.
-    const tab = active.getBoundingClientRect(), box = host.getBoundingClientRect();
-    const shift = tab.left < box.left ? tab.left - box.left - 8 : tab.right > box.right ? tab.right - box.right + 8 : 0;
-    if (shift) host.scrollBy({left: shift, behavior: reduced ? 'instant' : 'smooth'});
+    if (!active) return;
+    // Keep a complete label visible after keyboard selection or rotating the phone.
+    function reveal(instant) {
+      if (host.scrollWidth <= host.clientWidth) return;
+      const tab = active.getBoundingClientRect(), box = host.getBoundingClientRect();
+      if (host.parentElement.classList.contains('progress-sections') && host.clientWidth) {
+        // Snap to either complete group of labels, including on RTL WebKit.
+        const index = Array.from(host.querySelectorAll('[role=tab]')).indexOf(active);
+        const rtl = document.documentElement.dir === 'rtl';
+        const left = index >= 4 ? (rtl ? -1 : 1) * (host.scrollWidth - host.clientWidth) : 0;
+        host.scrollTo({left, behavior: instant ? 'instant' : 'smooth'});
+        return;
+      }
+      const edge = 25;
+      const shift = tab.left < box.left + edge ? tab.left - box.left - edge
+        : tab.right > box.right - edge ? tab.right - box.right + edge : 0;
+      if (shift) host.scrollBy({left: shift, behavior: instant ? 'instant' : 'smooth'});
+    }
+    reveal(reduced);
+    let width = host.clientWidth;
+    const observer = new ResizeObserver(() => {
+      if (width !== host.clientWidth) {
+        width = host.clientWidth;
+        reveal(true);
+      }
+    });
+    observer.observe(host);
+    return () => observer.disconnect();
   }, [value, reduced]);
   return (
     <div ref={container} className="tabs" role="tablist" aria-label={t(label)}>
@@ -144,7 +164,7 @@ export function Tabs({ items, value, onChange, label = "Sections" }) {
                   : event.key === "End"
                     ? items.length - 1
                     : (index +
-                        (event.key === "ArrowRight" ? 1 : -1) +
+                        ((event.key === "ArrowRight") !== (document.documentElement.dir === 'rtl') ? 1 : -1) +
                         items.length) %
                       items.length;
               onChange(
@@ -152,7 +172,7 @@ export function Tabs({ items, value, onChange, label = "Sections" }) {
               );
               event.currentTarget.parentElement
                 .querySelectorAll('[role="tab"]')
-                [next].focus();
+                [next].focus({ preventScroll:true });
             }}
           >
             {t(text)}
@@ -348,7 +368,9 @@ export function Calendar({ selected, onChange, client, sessions = [] }) {
   }, [selected, reduced]);
   return (
     <>
-    <p className="calendar-month" aria-live="polite">{dateOf(selected).toLocaleDateString(locale(), { month: "long", year: "numeric" })}</p>
+    <div className="training-month-row"><p className="calendar-month" aria-live="polite">{dateOf(selected).toLocaleDateString(locale(), { month: "long", year: "numeric" })}</p>
+      {selected !== today && <button type="button" className="return-today" onClick={()=>onChange(today)}>{t('Back to today')}</button>}
+    </div>
     <div
       className="calendar"
       ref={ref}
@@ -468,14 +490,30 @@ export function Modal({ title, onClose, children, wide = false, className = "", 
     closeAnimation.current = matchMedia("(max-width: 760px)").matches
       ? animate(el, [{ transform: from }, { transform: `${from} translateY(100%)` }], { duration: timing.panel, easing: ease.sheetOut, fill: 'forwards' })
       : animate(el, [{ opacity: 1, transform: from }, { opacity: 0, transform: `${from} translateY(14px)` }], { duration: timing.state, fill: 'forwards' });
-    try { await closeAnimation.current?.finished; } catch {}
+    const exit = closeAnimation.current;
+    if (exit) {
+      // WebKit may pause its timeline when the Mac window loses focus.
+      // A suspended animation must never keep a sheet locked.
+      let fallback;
+      try {
+        await Promise.race([exit.finished, new Promise(resolve => {
+          fallback = setTimeout(resolve, timing.panel + 85);
+        })]);
+      } catch {} finally { clearTimeout(fallback); }
+    }
     if (!ref.current) return;
     // The sheet stays where the animation left it (off screen, dim faded) until it is
     // removed, so it never flashes back for a frame while the screen behind updates.
     try { await latestClose.current(); } finally {
       closing.current = false;
       // Still open (the close was refused): show it again as it was.
-      if (ref.current?.open) { closeAnimation.current?.cancel(); delete ref.current.dataset.closing; resumeSheet(); }
+      requestAnimationFrame(() => {
+        if (ref.current?.open && !closing.current && ref.current.dataset.closing) {
+          closeAnimation.current?.cancel();
+          delete ref.current.dataset.closing;
+          resumeSheet();
+        }
+      });
     }
   }
   function beginDrag(event) {
@@ -499,7 +537,7 @@ export function Modal({ title, onClose, children, wide = false, className = "", 
     if (!dismiss) closeAnimation.current = animate(el, [{ transform: from }, { transform: 'translateY(0)' }], { duration: timing.state, easing: ease.spring });
   }
   const titleId = useId();
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = ref.current;
     const prior = document.activeElement;
     el.showModal();

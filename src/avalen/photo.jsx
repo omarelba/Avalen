@@ -22,6 +22,7 @@ export function Photo({ src, fallback, alt = '', ratio, className = '', style, e
     src={current}
     alt={alt}
     loading={eager ? 'eager' : rest.loading || 'lazy'}
+    fetchPriority={rest.fetchPriority || (eager ? 'high' : 'auto')}
     decoding="async"
     onError={(event) => { rest.onError?.(event); setStage(stage === 0 && fallback && fallback !== src ? 1 : 2); }}
   />;

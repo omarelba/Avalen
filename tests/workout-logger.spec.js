@@ -78,7 +78,8 @@ test('rest survives reload and finishes normally; the logger fits small phones',
   await page.getByRole('button', { name: 'Log set 2' }).click();
   await page.getByRole('button', { name: 'Skip rest', exact: true }).click();
   await page.getByRole('button', { name: 'Log set 3' }).click();
-  await expect(page.getByText('Exercise complete', { exact: true })).toBeVisible();
+  await expect(page.locator('.logger-complete').getByText('Exercise complete', { exact: true })).toBeVisible();
+  await page.clock.fastForward(400); // taps within 0.36 s of a save are ignored
   await page.getByRole('button', { name: 'Next exercise', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Incline dumbbell press', exact: true })).toBeVisible();
 });

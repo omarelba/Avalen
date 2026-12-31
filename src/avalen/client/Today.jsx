@@ -9,8 +9,8 @@ import { dayKey, offsetDay, scheduleDay, shortDate, sum, useFile } from '../stor
 import { targetsFor } from '../nutrition-model.js';
 import { groupLabel } from '../exercise-catalogue.js';
 import { exerciseImage } from '../ExerciseMedia.jsx';
-import trainingPortrait from '../../assets/campaign-athlete.webp';
-import recoveryCover from '../../assets/share-recovery-v2.webp';
+const trainingPortrait = '/editorial/pairs.webp';
+const recoveryCover = '/editorial/studio.webp';
 import { Hydration } from '../ReferenceMotion.jsx';
 import { ResumeWorkout } from '../resume.jsx';
 import { Avatar, Button, Calendar, Meter, SectionHead } from '../ui.jsx';

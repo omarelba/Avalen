@@ -1,7 +1,7 @@
 // A client's progress tab and every screen reached from it: recovery, body
 // weight, strength history, consistency, photos, milestones and InBody results.
 import { useEffect, useRef, useState } from 'react';
-import { ArrowRight, Check, CheckCircle2, ChevronRight, Dumbbell, FileText, MessageCircle, Plus, Share2 } from 'lucide-react';
+import { ArrowRight, Check, CheckCircle2, ChevronRight, Dumbbell, Ellipsis, FileText, MessageCircle, Plus, Share2 } from 'lucide-react';
 import { useApp } from '../context.js';
 import { consistencyState, latestMeasurement } from '../validation.js';
 import { dayKey, metrics, offsetDay, round, saveFile, scheduleDay, shortDate, sum, uid } from '../store.js';
@@ -41,11 +41,15 @@ export function Progress({ clientOverride, startTab = "Overview" }) {
           subtitle={t('The work you put in. The change you can see.')}
         />
       )}
-      <Tabs
-        items={PROGRESS_TABS}
-        value={tab}
-        onChange={change}
-      />
+      <div className="progress-sections">
+        <Tabs items={PROGRESS_TABS} value={tab} onChange={change} />
+        <label className="progress-picker">
+          <Ellipsis size={21} aria-hidden="true" />
+          <select aria-label={t('Progress')} value={tab} onChange={event => change(event.target.value)}>
+            {PROGRESS_TABS.map(id => <option key={id} value={id}>{t(id)}</option>)}
+          </select>
+        </label>
+      </div>
       {tab === "Recovery" && <RecoveryMap clientId={client.id} coach={coachView} day={sessions.some(s => s.date === dayKey()) ? null : scheduleDay(client, dayKey())}/>}
       {(tab === "Body" || tab === "Overview" && /body|weight|fat/i.test(client.goal) && !/strength/i.test(client.goal)) && (
         <section className="card">

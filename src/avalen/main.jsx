@@ -12,6 +12,7 @@ import {
   Bell,
   Check,
   ChevronRight,
+  ChevronDown,
   Download,
   FileText,
   Home,
@@ -23,7 +24,7 @@ import {
   Utensils,
   X,
 } from "lucide-react";
-import { MotionProvider, MovingIndicator, useSectionReveal } from "./motion.jsx";
+import { motionReduced, MotionProvider, MovingIndicator, useSectionReveal } from "./motion.jsx";
 import { watchViewport } from "./viewport.js";
 import { MotionDetails } from "./motion.jsx";
 import { useAppRoute } from "./navigation.js";
@@ -116,6 +117,11 @@ import "./motion-language.css";
 import "./programme-builder.css";
 import "./coach-home.css";
 import "./photo.css";
+import "./editorial-pass.css";
+import "./workout-focus.css";
+import "./today-full-bleed.css";
+import "./interaction.css";
+import { nextEditorialVisit } from "./editorial-photos.js";
 import { newMembers, joinedLabel } from "./coach-today.js";
 import { ClientPayments } from "./payments.jsx";
 import { AvalenAssistant } from "./AvalenAssistant.jsx";
@@ -199,7 +205,7 @@ function App() {
   // The 100th workout: celebrated once on this device, after the workout result closes.
   const [megaMilestone, closeMegaMilestone] = useMegaMilestone(data, role === 'client' && client !== standIn ? client : null, !workout && !share);
   // First open of a new account: a short walkthrough of where things are (replayable from More).
-  const [walkthroughOpen, closeWalkthrough] = useWalkthrough({ role, data, navigate, ready: !splash && data.onboarded && !welcomePreview && !intakeOpen && !workout && !share && !megaMilestone && !data.coachless && screen !== 'chat' });
+  const [walkthroughOpen, closeWalkthrough, walkthroughId] = useWalkthrough({ role, data, navigate, ready: !splash && data.onboarded && !welcomePreview && !intakeOpen && !workout && !share && !megaMilestone && !recovery && !accountSettings && !search && !notifications && !route.sessionId && !route.exercise && screen !== 'chat' && route.role===role });
   // Records the client's own time zone from their phone (again if they travel), so
   // check-in days and reminders follow their clock instead of UTC.
   useEffect(() => {
@@ -211,7 +217,7 @@ function App() {
   const detailDay = scheduledDetail?.id === route.sessionId ? scheduledDetail : client.program.days.find(day => day.id === route.sessionId);
   const sessionDetail = detailDay ? { day: detailDay, date: route.date } : null;
   const viewedClient = role === 'coach' && selectedClientId ? data.clients.find(item => item.id === selectedClientId) || client : client;
-  const exerciseDetail = findExercise(data, viewedClient, route.exercise);
+  const exerciseDetail = route.exercise ? findExercise(data, viewedClient, route.exercise) : null;
   const [navigatingBack,setNavigatingBack]=useState(false);
   function closeSession() {
     if (history.state?.avalenParent) {setNavigatingBack(true);history.back();}
@@ -225,6 +231,12 @@ function App() {
   // Once per screen: switching a sub-tab swaps content in place (no fade from blank).
   useSectionReveal(`${role}:${screen}:${route.clientTab}`, (!splash || curtainUp) && data.onboarded && !welcomePreview && !sessionDetail && !exerciseDetail);
   function navigate(page, tab = '') {
+    if (page === screen && !tab && !route.subtab && !route.sessionId && !route.exercise &&
+        !route.selectedClientId && !route.viewDate && window.scrollY > 0) {
+      window.scrollTo({ top: 0, behavior: motionReduced() ? 'instant' : 'smooth' });
+      return;
+    }
+    if (role === 'client' && page === 'today' && screen !== 'today' && !data.drafts?.[client?.id]) nextEditorialVisit();
     if (role === 'client' && page === 'plan' && tab === 'Nutrition') { page = 'nutrition'; tab = ''; }
     // The client's coach conversation opens full screen, from every link that used to show the Messages tab.
     if (role === 'client' && page === 'coach' && tab === 'Messages') { page = 'chat'; tab = ''; }
@@ -248,17 +260,27 @@ function App() {
   // After the workout, its result or a screen changes, the page can always scroll again
   // unless a sheet is genuinely still open (see releaseStalePageLock in ui.jsx).
   useEffect(() => { const frame = requestAnimationFrame(releaseStalePageLock); return () => cancelAnimationFrame(frame); }, [workout, share, screen]);
+  const openingWorkout = useRef(false);
+  const [startingWorkout,setStartingWorkout] = useState(false);
   async function openWorkout(day, date) {
+    if (openingWorkout.current) return;
+    openingWorkout.current = true;
+    const slow = setTimeout(() => setStartingWorkout(true), 240);
+    try { return await (day ? beginWorkout(day,date) : continueDraft()); }
+    finally { clearTimeout(slow); setStartingWorkout(false); openingWorkout.current = false; }
+  }
+  async function beginWorkout(day, date) {
     if (
       date !== dayKey() ||
       data.sessions.some((s) => s.clientId === client.id && s.date === date)
     )
       return;
-    if (data.drafts[client.id]) { resumeWorkout(); return; }
+    if (data.drafts[client.id]) return continueDraft();
     const result = await update((d) => (d.drafts[client.id] = makeDraft(d, client, day, date)));
     if (!result?.error) setWorkout(true);
   }
-  async function resumeWorkout() {
+  function resumeWorkout() {return openWorkout(null);}
+  async function continueDraft() {
     if (!data.drafts[client.id]) return;
     if (data.drafts[client.id].pausedAt) {
       const result = await update((d) => {
@@ -310,7 +332,7 @@ function App() {
     selectClient,
     clientTab,
     setClientTab,
-    openWorkout,
+    openWorkout, startingWorkout,
     viewSession,
     resumeWorkout,
     openShare: setShare,
@@ -407,7 +429,7 @@ function App() {
               <div className="header-identity">
                 <button className="profile-button" aria-label={role === 'coach' ? t('Coach brand settings') : t('Your profile')} onClick={() => navigate(role === 'coach' ? 'business' : 'you', role === 'coach' ? 'Brand' : '')}><Avatar name={role === 'coach' ? data.coach.name : client.name} photo={role === 'coach' ? data.coach.photo : client.photo}/></button>
                 <span className="header-wordmark">AVALEN</span>
-                {connection()?<button className="text-link" onClick={()=>setAccountSettings(true)}>{t('Account')}</button>:<label className="role-select"><select aria-label={t('Workspace role')} value={role} onChange={e => changeRole(e.target.value)}><option value="client">{t('Client')}</option><option value="coach">{t('Coach')}</option></select></label>}
+                {connection()?<button className="text-link" onClick={()=>setAccountSettings(true)}>{t('Account')}</button>:<label className="role-select"><select aria-label={t('Workspace role')} value={role} onChange={e => changeRole(e.target.value)}><option value="client">{t('Client')}</option><option value="coach">{t('Coach')}</option></select><ChevronDown aria-hidden="true" size={13} strokeWidth={2}/></label>}
               </div>
               <div className="header-actions"><span className="assistant-slot" ref={setAssistantSlot}/>{role === 'client' && <><IconButton label={t('Search sessions')} disabled={navigatingBack} onClick={()=>setSearch(true)}><Search size={22}/></IconButton></>}{role === "client"
                 ? <IconButton label={t('More')} className={`icon-btn header-more ${['you', 'coach'].includes(screen) ? 'is-active' : ''}`} aria-current={['you', 'coach'].includes(screen) ? 'page' : undefined} onClick={() => { if (screen !== 'you') tickHaptic(); navigate('you'); }}><Settings size={21}/></IconButton>
@@ -477,8 +499,8 @@ function App() {
       )}
       {intakeOpen && role === 'client' && <IntakeFlow handoff={intakeOpen === 'handoff'} onClose={closeIntake}/>}
       {megaMilestone && role === 'client' && <MegaCelebration client={client} onClose={closeMegaMilestone}/>}
-      {walkthroughOpen && <Walkthrough role={role} onDone={closeWalkthrough}/>}
-      {role === 'client' && <CheckinDuePrompt enabled={!splash && data.onboarded && !welcomePreview && !intakeOpen && !workout && !share && !megaMilestone && !walkthroughOpen && (data.demo || navigator.webdriver || walkthroughSeen(role, data)) && !data.coachless && screen !== 'chat' && !(screen === 'coach' && subtab === 'Check-in')}/>}
+      {walkthroughOpen && <Walkthrough key={walkthroughId} role={role} onDone={closeWalkthrough}/>}
+      {role === 'client' && <CheckinDuePrompt enabled={!splash && data.onboarded && !welcomePreview && !intakeOpen && !workout && !share && !megaMilestone && !walkthroughOpen && walkthroughSeen(role, data) && !data.coachless && screen !== 'chat' && !(screen === 'coach' && subtab === 'Check-in')}/>}
       {accountSettings && <AccountSettings onClose={()=>setAccountSettings(false)}/>}
       {search && <SessionSearch onClose={() => setSearch(false)}/>}
       {toast && <div className="app-toast" role="status" key={toast.id}><Check size={17}/><span>{toast.message}</span>{toast.undo && <button onClick={() => { toast.undo(); setToast(null); }}>{t('Undo')}</button>}<button aria-label={t('Dismiss notification')} onClick={() => setToast(null)}><X size={17}/></button></div>}
@@ -494,6 +516,7 @@ function App() {
       {share && (!share.sessionId || data.sessions.some(s=>s.id===share.sessionId)) && (
         <ShareWorkout
           celebrate={Boolean(share.celebrate)}
+          showSummary={Boolean(share.showSummary)}
           session={
             share.sessionId
               ? data.sessions.find((s) => s.id === share.sessionId)

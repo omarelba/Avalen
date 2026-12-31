@@ -33,7 +33,7 @@ test('client and coach screens show no broken images', async ({ page }) => {
 });
 
 test('a photo that fails to load becomes a quiet tonal block, not a broken image', async ({ page }) => {
-  await page.route(/\/(design\/campaign-(strength|movement)[\w-]*|assets\/(cover|campaign|share)-[\w-]+)\.webp$/  /* not ?import module requests */, (route) => route.fulfill({ status: 404, body: '' }));
+  await page.route(/\/(editorial\/[a-z]+|design\/campaign-(strength|movement)[\w-]*|assets\/(cover|campaign|share)-[\w-]+)\.webp$/  /* not ?import module requests */, (route) => route.fulfill({ status: 404, body: '' }));
   await demo(page);
   await expect(page.locator('[data-photo-missing]').first()).toBeAttached();
   expect(await broken(page)).toEqual([]);

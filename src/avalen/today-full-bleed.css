@@ -1,0 +1,147 @@
+/* Full bleed is a presentation of the existing session module. Show it only when
+   the session actually leads Home. Custom layouts, alerts and other tabs stay in flow. */
+@media screen and (max-width:760px) {
+  .role-client .app-content:has(> .page-today > .editorial-home[data-card-style=editorial]:first-child > .home-greeting:first-child + .home-module[data-widget=session] > .home-today-session) {
+    --home-edge:clamp(14px,4.35vw,22px);
+    --home-top:calc(env(safe-area-inset-top,0px) + 62px);
+    --home-ink:#fbfaf7;
+    --home-space:434px;
+    --home-sand:#efcfa6;
+    --home-fade:var(--bg,#0a0a0a);
+    margin:0;
+    padding-inline:var(--home-edge);
+  }
+
+  .role-client .app-content:has(> .page-today > .editorial-home[data-card-style=editorial]:first-child > .home-greeting:first-child + .home-module[data-widget=session] > .home-today-session) > .app-header {
+    position:relative;
+    z-index:3;
+    max-width:none;
+    height:var(--home-top);
+    padding-block:env(safe-area-inset-top,0px) 0;
+    background:transparent;
+    margin-bottom:calc(-1 * var(--home-top));
+    color:var(--home-ink);
+    --text:#fbfaf7;
+    --muted:#e1e1e1;
+    --bg:#0a0a0a;
+    --line:#ffffff2a;
+    --card:#262626;
+  }
+  .app-content:has(> .page-today .editorial-home[data-card-style=editorial]) > .page-today {
+    max-width:none;
+    padding-top:0;
+  }
+  .page-today > .editorial-home[data-card-style=editorial]:first-child:has(> .home-greeting:first-child + .home-module[data-widget=session] > .home-today-session) {
+    position:relative;
+    display:block;
+    margin:0;
+  }
+  .page-today > .editorial-home[data-card-style=editorial]:first-child > .home-greeting:first-child:has(+ .home-module[data-widget=session] > .home-today-session) {
+    position:absolute;
+    z-index:2;
+    inset:var(--home-top) 0 auto;
+    padding:0;
+    color:var(--home-ink);
+    --text:#fbfaf7;
+    --muted:#f2f1ef;
+    --accent-name:var(--home-sand);
+    pointer-events:none;
+  }
+  .page-today .editorial-home[data-card-style=editorial]:first-child > .home-greeting:first-child:has(+ .home-module[data-widget=session] > .home-today-session) .home-greeting-top {
+    margin:0;
+    padding:0;
+    font-variant-numeric:tabular-nums;
+  }
+  .page-today .home-greeting:has(+ .home-module[data-widget=session]) .home-edit-top {pointer-events:auto}
+  .page-today .editorial-home[data-card-style=editorial]:first-child > .home-greeting:first-child:has(+ .home-module[data-widget=session] > .home-today-session) h1 {
+    position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;white-space:nowrap;margin:0;
+  }
+  .page-today .editorial-home[data-card-style=editorial]:first-child > .home-greeting:first-child + .home-module[data-widget=session] > .home-today-session {
+    box-sizing:border-box;
+    width:auto;
+    border-radius:0;
+    border:0;
+    margin:0 calc(-1 * var(--home-edge));
+    min-height:clamp(290px,calc(100svh - var(--home-space) - env(safe-area-inset-bottom,0px)),min(54svh,530px));
+    padding-block-start:calc(var(--home-top) + clamp(4rem,20svh - 80px,5.4rem));
+    background:#111;
+    color:var(--home-ink);
+  }
+  .page-today .editorial-home[data-card-style=editorial]:first-child > .home-greeting:first-child + .home-module[data-widget=session] > .home-today-session::after {
+    background:linear-gradient(to bottom,#050506df 0%,#070709ac 19%,#06060838 39%,#08080924 48%,#080808bd 73%,var(--home-fade) 97%),
+               linear-gradient(44deg,#030405c9 0%,transparent 62%);
+  }
+  [dir=rtl] .page-today .editorial-home[data-card-style=editorial]:where(:first-child:has(> .home-greeting:first-child + .home-module[data-widget=session] > .home-today-session)) .home-today-session::after {transform:scaleX(-1)}
+  .page-today .editorial-home[data-card-style=editorial]:where(:first-child:has(> .home-greeting:first-child + .home-module[data-widget=session] > .home-today-session)) .home-today-session > img {filter:grayscale(1) contrast(1.04)}
+  .page-today .editorial-home[data-card-style=editorial]:where(:first-child:has(> .home-greeting:first-child + .home-module[data-widget=session] > .home-today-session)) .home-today-content {
+    padding:0 clamp(18px,5.45vw,26px) clamp(13px,2svh,21px);
+  }
+  .page-today .editorial-home[data-card-style=editorial]:where(:first-child:has(> .home-greeting:first-child + .home-module[data-widget=session] > .home-today-session)) .home-today-content h2 {
+    font-size:clamp(2rem,9.55vw,2.68rem);
+    font-weight:690;
+    letter-spacing:-.042em;
+    line-height:1.1;
+    margin-block-start:4px;
+    overflow-wrap:anywhere;
+  }
+  .page-today .editorial-home[data-card-style=editorial]:where(:first-child:has(> .home-greeting:first-child + .home-module[data-widget=session] > .home-today-session)) .home-today-content p {font-size:.90625rem;margin-top:6px;line-height:1.42}
+  .page-today .editorial-home[data-card-style=editorial]:where(:first-child:has(> .home-greeting:first-child + .home-module[data-widget=session] > .home-today-session)) .home-today-content > div {gap:5px 16px;margin-top:clamp(13px,2svh,18px)}
+  .page-today .editorial-home[data-card-style=editorial]:where(:first-child:has(> .home-greeting:first-child + .home-module[data-widget=session] > .home-today-session)) .home-today-content .primary {
+    background:#fcfbf7;color:#101011;border-radius:14px;min-height:51px;font-size:1rem;font-weight:660;
+  }
+  .page-today .editorial-home[data-card-style=editorial]:where(:first-child:has(> .home-greeting:first-child + .home-module[data-widget=session] > .home-today-session)) .home-today-content .hero-detail {font-size:.84rem;font-weight:550}
+  .page-today .editorial-home[data-card-style=editorial]:where(:first-child:has(> .home-greeting:first-child + .home-module[data-widget=session] > .home-today-session)) .home-today-content .eyebrow {color:var(--home-sand,#efd1a6);font-size:.70rem}
+  .page-today .editorial-home[data-card-style=editorial]:where(:first-child:has(> .home-greeting:first-child + .home-module[data-widget=session] > .home-today-session)) .is-complete .home-today-content .eyebrow {color:#a6efd4}
+  .page-today .editorial-home[data-card-style=editorial] .recovery-glance {
+    padding:13px 15px;gap:14px;min-height:78px;border-radius:16px;margin:0 0 6px;
+  }
+  .page-today .editorial-home[data-card-style=editorial] .recovery-glance-copy .eyebrow {font-size:.68rem;letter-spacing:.11em;color:var(--text);opacity:.9}
+  .page-today .editorial-home[data-card-style=editorial] .recovery-glance-copy b {line-height:1.27;font-size:.9375rem}
+  .page-today .editorial-home[data-card-style=editorial] .home-essentials {margin:0 0 6px}
+  .page-today .editorial-home[data-card-style=editorial] .home-essentials > button {min-height:54px;padding-block:6px}
+  .page-today .editorial-home[data-card-style=editorial] .home-nutrition-glance {border-radius:16px}
+  .page-today .editorial-home[data-card-style=editorial] .glance-open {padding:13px 15px 10px;gap:9px}
+  .page-today .editorial-home[data-card-style=editorial] .glance-actions {padding:0 14px 12px}
+  .page-today .editorial-home[data-card-style=editorial] .glance-macros small bdi {font-weight:570}
+  .page-today .editorial-home[data-card-style=editorial] .glance-open .eyebrow {color:var(--text);font-size:.7rem}
+  .page-today .editorial-home[data-card-style=editorial] .home-training-heading {margin-top:26px}
+  .page-today .editorial-home[data-card-style=editorial] .recovery-glance + * {margin-block-start:6px}
+  [dir=rtl] .page-today .editorial-home[data-card-style=editorial] :is(.home-today-content h2,.eyebrow,.recovery-glance-copy .eyebrow) {
+    line-height:1.3;letter-spacing:normal;
+  }
+  [dir=rtl] .role-client .app-content:has(> .page-today .editorial-home[data-card-style=editorial]) > .app-header .role-select select {
+    padding-inline:0 17px;
+    max-width:73px;
+    min-width:68px;
+  }
+  [dir=rtl] .page-today .editorial-home[data-card-style=editorial] {
+    --home-space:465px;
+  }
+  .role-client .app-content:has(> .page-today .editorial-home[data-card-style=editorial]) > .app-header .header-actions .icon-btn {
+    min-width:44px;width:44px;min-height:44px;
+  }
+  :root[data-theme=light] .page-today .editorial-home[data-card-style=editorial] {
+    --home-fade:#111112;
+    --home-space:448px;
+  }
+  :root[data-theme=light][dir=rtl] .page-today .editorial-home[data-card-style=editorial] {--home-space:479px}
+  :root[data-theme=light] .role-client .app-content:has(> .page-today > .editorial-home[data-card-style=editorial]:first-child > .home-greeting:first-child + .home-module[data-widget=session] > .home-today-session) > .app-header .profile-button .avatar {
+    color:#fbfaf7;
+    background-color:#29292b;
+  }
+  :root[data-theme=light] .page-today .editorial-home[data-card-style=editorial]:where(:first-child:has(> .home-greeting:first-child + .home-module[data-widget=session] > .home-today-session)) > .home-module[data-widget=session] {padding-bottom:14px}
+}
+@media screen and (max-width:370px) {
+  .role-client .app-content:has(> .page-today .editorial-home[data-card-style=editorial]) > .app-header .header-wordmark {
+    position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;
+  }
+  .page-today .editorial-home[data-card-style=editorial]:where(:first-child:has(> .home-greeting:first-child + .home-module[data-widget=session] > .home-today-session)) .home-today-content > div {gap:5px 9px}
+  .page-today .editorial-home[data-card-style=editorial]:where(:first-child:has(> .home-greeting:first-child + .home-module[data-widget=session] > .home-today-session)) .home-today-content .primary {padding-inline:8px;font-size:.91rem;flex-basis:126px}
+  .page-today .editorial-home[data-card-style=editorial]:where(:first-child:has(> .home-greeting:first-child + .home-module[data-widget=session] > .home-today-session)) .home-today-content .hero-detail {font-size:.78rem}
+  .page-today .editorial-home[data-card-style=editorial] .glance-actions {padding-inline:9px}
+  .page-today .editorial-home[data-card-style=editorial] .recovery-glance {padding-inline:11px;gap:10px}
+}
+@media screen and (max-width:760px) and (max-height:750px) {
+  .page-today .editorial-home[data-card-style=editorial] .recovery-glance {padding-block:10px}
+  .page-today .editorial-home[data-card-style=editorial] .home-essentials {margin-bottom:4px}
+}

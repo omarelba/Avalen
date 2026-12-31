@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Photo } from './photo.jsx';
 import { ArrowLeft, ChevronDown } from 'lucide-react';
 import { useApp } from './context.js';
-import { ExerciseMedia, exerciseFrames, exerciseImage } from './ExerciseMedia.jsx';
+import { hasFilm, ExerciseMedia, exerciseFrames, exerciseImage } from './ExerciseMedia.jsx';
 import { averageValue, chartTop, datePosition, entriesBetween, entryValue, exerciseEntries, exerciseMetric, exerciseRecords, setLabel } from './exercise-stats.js';
 import { motionReduced } from './motion.jsx';
 import { dayKey, offsetDay, shortDate, useFile } from './store.js';
@@ -100,7 +100,7 @@ export function ExerciseDetail({ exercise, client, coachView, onBack }) {
 
     <section {...section('Instructions')}>
       <h2>{t('Instructions')}</h2>
-      {(exercise.videoFile || exerciseFrames(exercise)) && <ExerciseMedia exercise={exercise} live className="exercise-demo"/>}
+      {(hasFilm(exercise) || exerciseFrames(exercise)) && <ExerciseMedia exercise={exercise} live className="exercise-demo"/>}
       <p className={exercise.notes ? 'exercise-notes' : 'exercise-quiet'}>{exercise.notes || (coachView ? t('No coaching notes on this exercise yet.') : t('Your coach has not added notes for this exercise yet.'))}</p>
       <dl className="exercise-facts">
         {exercise.group && <div><dt>{t('Muscle group')}</dt><dd>{groupLabel(exercise.group)}</dd></div>}

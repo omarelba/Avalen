@@ -43,7 +43,7 @@ test("finishing a workout shows the confetti once, and not with Reduce Motion on
   await page.getByRole("button", { name: "Log set 1", exact: true }).click();
   await page.getByRole("button", { name: "Finish session early" }).click();
   await page.getByRole("button", { name: "Finish & see results" }).click();
-  await expect(page.getByRole("heading", { name: "You put in the work." })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Workout complete", exact: true })).toBeVisible();
   await expect(page.locator("canvas.confetti-burst")).toHaveCount(1);
   await expect(page.locator("canvas.confetti-burst")).toBeHidden({ timeout: 3000 });
 
@@ -53,7 +53,7 @@ test("finishing a workout shows the confetti once, and not with Reduce Motion on
   await p2.getByRole("button", { name: "Log set 1", exact: true }).click();
   await p2.getByRole("button", { name: "Finish session early" }).click();
   await p2.getByRole("button", { name: "Finish & see results" }).click();
-  await expect(p2.getByRole("heading", { name: "You put in the work." })).toBeVisible();
+  await expect(p2.getByRole("dialog", { name: "Workout complete", exact: true })).toBeVisible();
   await expect(p2.locator("canvas.confetti-burst")).toHaveCount(0);
   await calm.close();
 });

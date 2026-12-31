@@ -100,15 +100,19 @@ test("fresh onboarding, workout draft persistence, finish and real PNG export", 
   await page.getByRole("button", { name: "Finish session early" }).click();
   await page.getByRole("button", { name: "Finish & see results" }).click();
   await expect(
-    page.getByRole("heading", { name: "You showed up." }),
+    page.getByRole("dialog", { name: "Workout complete", exact: true }),
   ).toBeVisible();
   // 62.5 kg × 11 = 687.5; the result card shows volume as a whole number.
   await expect(page.locator(".workout-summary .motion-number").getByText("688", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Share workout", exact: true }).click();
   const promise = page.waitForEvent("download");
   await page.getByRole("button", { name: "Save image", exact: true }).click();
   const file = await promise;
   expect(file.suggestedFilename()).toBe("avalen-progress.png");
   await file.saveAs("test-results/workout-share.png");
+  // Close the share sheet, then the result.
+  await page.getByRole("button", { name: "Close dialog" }).last().click();
+  await expect(page.getByRole("button", { name: "Close dialog" })).toHaveCount(1);
   await close(page);
   const today = page.getByRole("region", { name: "Today’s plan" });
   await expect(today).toContainText("TODAY · COMPLETE");

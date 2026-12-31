@@ -1,0 +1,619 @@
+/* Active session. Keep the two numbers, the submit target and the rest dock
+   in the same places as values change. Use logical sides for Arabic. */
+.modal.workout-modal.logger-clean { --focus-gold:var(--accent-name); scroll-padding-block:68px 162px; }
+.modal.workout-modal.logger-clean .logger-top { padding-bottom:0; }
+.modal.workout-modal.logger-clean .logger-exercise-rail { gap:6px; }
+.modal.workout-modal.logger-clean .logger-exercise-rail button { height:44px; border-radius:9px; max-width:none; }
+.modal.workout-modal.logger-clean .logger-exercise-rail button > i { border-radius:6px; height:5px; }
+.modal.workout-modal.logger-clean .logger-exercise-rail button[aria-current=step] > i {
+  box-shadow:none; height:6px; background:color-mix(in srgb,var(--accent-name) 38%,var(--card));
+}
+.modal.workout-modal.logger-clean .logger-exercise-rail button[aria-current=step] > i > b { background:var(--accent-name); }
+.modal.workout-modal.logger-clean .logger-exercise-rail button[aria-current=step].is-logged > i > b { background:var(--green); }
+.modal.workout-modal.logger-clean .logger-session-progress {
+  width:100%; min-height:44px; margin:0; align-items:center; gap:9px; color:var(--muted);
+  background:none; border:0; text-align:start;
+}
+.modal.workout-modal.logger-clean .logger-session-progress small:first-child { color:var(--focus-gold); font-weight:700; }
+.modal.workout-modal.logger-clean .logger-session-progress small + small { margin-inline-start:auto; }
+.modal.workout-modal.logger-clean .logger-workout-heading { padding-top:4px; }
+.modal.workout-modal.logger-clean .logger-workout-heading h2 {
+  font-size:clamp(1.65rem,7.8vw,2.25rem); font-weight:720; line-height:1.14; overflow-wrap:anywhere;
+}
+.modal.workout-modal.logger-clean .logger-target-line { margin-top:6px; font-size:.85rem; font-variant-numeric:tabular-nums; }
+.modal.workout-modal.logger-clean .logger-demo { margin-top:12px; border-top:none; }
+.modal.workout-modal.logger-clean .logger-demo > summary { min-height:52px; gap:10px; padding:5px 0 9px; }
+.modal.workout-modal.logger-clean .logger-demo .logger-demo-thumb { width:52px; height:40px; border-radius:9px; }
+.modal.workout-modal.logger-clean .logger-demo summary b { font-size:.875rem; font-weight:620; }
+.modal.workout-modal.logger-clean .set-editor { margin:10px 0 0; }
+.modal.workout-modal.logger-clean .set-editor-heading { gap:4px 8px; min-height:44px; margin-bottom:8px; justify-content:space-between; }
+.set-position { display:grid; gap:7px; min-width:0; }
+.set-position b { font-weight:700; font-size:1.03rem; font-variant-numeric:tabular-nums; }
+.modal.workout-modal.logger-clean .set-pips { gap:3px; flex-wrap:wrap; max-width:130px; }
+.modal.workout-modal.logger-clean .set-pips i { height:3px; width:13px; }
+.modal.workout-modal.logger-clean .set-pips i.is-current { background:var(--focus-gold); }
+.modal.workout-modal.logger-clean .set-editor-heading small { color:var(--muted); font-size:.78rem; }
+.reuse-set {
+  display:inline-flex; align-items:center; justify-content:flex-end; min-height:44px;
+  gap:7px; padding:0; border:none; background:none; text-align:end; font-size:.78rem;
+  color:var(--muted); font-variant-numeric:tabular-nums;
+}
+.reuse-set:disabled { opacity:1; }
+.reuse-set b { color:var(--accent-name); font-weight:700; }
+.reuse-set svg { color:var(--green); flex:none; }
+.modal.workout-modal.logger-clean .set-controls {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; scroll-margin-block:6px;
+}
+.modal.workout-modal.logger-clean .set-control {
+  display:flex; flex-direction:column; gap:9px; min-width:0; align-items:stretch;
+  padding:14px 10px 10px; border:1px solid var(--line); border-radius:18px;
+  background:var(--card); transition:border-color 150ms ease;
+}
+.modal.workout-modal.logger-clean .set-control:focus-within { border-color:var(--focus-gold); }
+.modal.workout-modal.logger-clean .set-control:has([aria-invalid=true]) { border-color:var(--red); }
+.modal.workout-modal.logger-clean .set-control > label { gap:2px; cursor:text; }
+.modal.workout-modal.logger-clean .set-control > label > span {
+  order:0; line-height:1.35; font-size:.82rem; color:var(--muted); font-weight:600;
+}
+.modal.workout-modal.logger-clean .set-control input {
+  max-width:100%; min-width:0; height:55px; font-family:var(--font-numeric); font-weight:650;
+  font-size:clamp(2rem,10.1vw,2.75rem); line-height:1.12; letter-spacing:-.045em;
+  font-variant-numeric:tabular-nums; background:none; color:var(--text); direction:ltr;
+}
+.modal.workout-modal.logger-clean .set-control input[data-wide="true"] { font-size:clamp(1.45rem,6.25vw,2rem); }
+.modal.workout-modal.logger-clean .set-control input:focus-visible { outline:none; }
+.modal.workout-modal.logger-clean .set-adjust { display:grid; grid-template-areas:"minus plus"; border:0; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; }
+.modal.workout-modal.logger-clean .set-adjust > button {
+  grid-area:auto; width:100%; min-width:44px; min-height:46px; height:46px; border:0;
+  color:var(--text); background:var(--surface-raised); border-radius:12px; touch-action:manipulation;
+  transition:transform 135ms cubic-bezier(.2,.75,.25,1),background-color 135ms ease;
+}
+.modal.workout-modal.logger-clean .set-adjust > button:active:not(:disabled) {
+  background:color-mix(in srgb,var(--accent-name) 18%,var(--surface-raised)); transform:scale(.95);
+}
+.modal.workout-modal.logger-clean .set-action-area { margin-top:12px; }
+.modal.workout-modal.logger-clean .set-action-area > .primary { border-radius:16px; min-height:55px; font-weight:700; }
+.modal.workout-modal.logger-clean .set-effort { margin-top:3px; }
+.modal.workout-modal.logger-clean .set-effort > summary { min-height:44px; }
+.modal.workout-modal.logger-clean .logger-feedback {
+  min-height:22px; gap:6px; margin:0; flex-wrap:wrap; font-variant-numeric:tabular-nums; font-weight:600;
+}
+.modal.workout-modal.logger-clean .logger-feedback:not(:empty) { color:var(--green); }
+.modal.workout-modal.logger-clean .logger-set-list { margin-top:7px; }
+.modal.workout-modal.logger-clean .logger-set-row { gap:9px; }
+.modal.workout-modal.logger-clean .logger-set-row .set-pending { flex-wrap:wrap; gap:2px 9px; }
+.modal.workout-modal.logger-clean .logger-set-row .set-result { align-items:center; }
+.modal.workout-modal.logger-clean .logger-set-row.current .set-number { border-color:var(--focus-gold); }
+.modal.workout-modal.logger-clean .logger-dock-stack {
+  padding-top:10px; padding-bottom:max(12px,env(safe-area-inset-bottom,0px));
+  box-shadow:0 -10px 22px color-mix(in srgb,var(--bg) 87%,transparent);
+}
+.modal.workout-modal.logger-clean .logger-rest { gap:9px 12px; grid-template-columns:46px minmax(0,1fr); }
+.modal.workout-modal.logger-clean .logger-rest .rest-orbit { width:46px; height:46px; }
+.modal.workout-modal.logger-clean .logger-rest .rest-copy b { font-size:1.7rem; }
+.modal.workout-modal.logger-clean .logger-rest .rest-controls button { min-height:44px; border-radius:13px; }
+.modal.workout-modal.logger-clean .logger-rest.rest-paused .rest-copy b { color:var(--focus-gold); }
+.modal.workout-modal.logger-clean .logger-rest.rest-complete .rest-copy b { color:var(--green); }
+.modal.workout-modal.logger-clean .logger-rest .rest-controls .rest-next { background:var(--text); color:var(--bg); }
+.modal.workout-modal.logger-clean .logger-complete { margin-block:14px; padding:16px; border-radius:18px; }
+.modal.workout-modal.logger-clean .logger-up-next { padding-block:10px; }
+.modal.workout-review-modal .workout-review-title { letter-spacing:-.035em; overflow-wrap:anywhere; }
+.modal.workout-review-modal .workout-review-totals { border-radius:16px; font-variant-numeric:tabular-nums; }
+.review-breakdown { display:flex; flex-wrap:wrap; gap:6px 18px; margin:12px 0; color:var(--accent-name); font-size:.875rem; font-weight:600; }
+.modal.workout-review-modal .workout-review-actions > button { border-radius:14px; }
+.modal.workout-review-modal .workout-review-list button { min-height:44px; }
+.share-modal.workout-receipt .workout-summary { padding:0; text-align:start; justify-items:stretch; }
+.workout-receipt .result-cover {
+  display:flex; position:relative; flex-direction:column; justify-content:flex-end; align-items:flex-start;
+  background:#121212; border-radius:20px; isolation:isolate; overflow:hidden;
+  padding:18px; min-height:clamp(175px,25svh,255px); color:#fff;
+}
+.result-cover img,.result-cover::before { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; z-index:-2; }
+.result-cover::before { content:""; background:linear-gradient(0deg,#040404f7,#040404ac 57%,#0404043d); z-index:-1; }
+.share-modal.workout-receipt .result-cover .summary-mark { width:38px; height:38px; margin-bottom:12px; color:#96edc6; }
+.share-modal.workout-receipt .result-cover .summary-mark :is(circle,path) { stroke:#96edc6; }
+.share-modal.workout-receipt .result-cover .eyebrow { font-size:.71rem; color:#a4f2d0; }
+.share-modal.workout-receipt .result-cover h2 { font-weight:700; font-size:clamp(1.45rem,6vw,2rem); line-height:1.12; color:white; margin:6px 0; }
+.result-cover p.muted { margin:0; font-size:1rem; color:#eee; overflow-wrap:anywhere; }
+.share-modal.workout-receipt .summary-stats { text-align:center; margin:18px 0 6px; font-variant-numeric:tabular-nums; }
+.share-modal.workout-receipt .summary-stats b { font-size:clamp(1.22rem,5.8vw,1.8rem); overflow-wrap:anywhere; }
+.share-modal.workout-receipt .summary-exercises { margin-top:12px; }
+.share-modal.workout-receipt .summary-done { margin:16px 0 4px; border-radius:15px; }
+.result-options { margin:4px 0 max(16px,env(safe-area-inset-bottom,0px)); }
+.result-options > summary { display:flex; align-items:center; justify-content:center; gap:9px; list-style:none; min-height:50px; cursor:pointer; font-weight:600; color:var(--muted); }
+.result-options > summary::-webkit-details-marker { display:none; }
+.result-options[open] > summary svg:last-child { transform:rotate(180deg); }
+[dir=rtl] :is(.modal.workout-modal.logger-clean .logger-workout-heading h2,.workout-review-title,.workout-receipt .result-cover h2,.workout-receipt .result-cover .eyebrow) { letter-spacing:0; line-height:1.4; }
+@media(max-width:360px),(max-height:730px) {
+  .modal.workout-modal.logger-clean .set-control { gap:4px; padding:9px 7px 7px; }
+  .modal.workout-modal.logger-clean .set-control input { height:43px; font-size:1.94rem; }
+  .modal.workout-modal.logger-clean .set-adjust > button { min-height:44px; height:44px; }
+  .modal.workout-modal.logger-clean .set-editor-heading { margin-bottom:4px; }
+  .modal.workout-modal.logger-clean .logger-demo { margin-top:5px; }
+  .modal.workout-modal.logger-clean .logger-demo > summary { min-height:44px; padding:3px 0; }
+  .modal.workout-modal.logger-clean .logger-workout-heading { padding-top:0; }
+  .modal.workout-modal.logger-clean .set-action-area { margin-top:8px; }
+  .modal.workout-modal.logger-clean .set-action-area > .primary { min-height:50px; }
+  .modal.workout-modal.logger-clean .logger-session-progress { padding-block:0; }
+}
+@media(max-width:299px) {
+  .modal.workout-modal.logger-clean .set-controls { grid-template-columns:minmax(0,1fr); }
+}
+@media(prefers-reduced-motion:no-preference) {
+  :root:not([data-motion="reduced"]) .logger-clean .logger-feedback:not(:empty),
+  :root:not([data-motion="reduced"]) .logger-clean .logger-rest,
+  :root:not([data-motion="reduced"]) .workout-receipt .summary-exercises li {
+    animation:workout-rise 230ms cubic-bezier(.21,.8,.3,1) both;
+  }
+  :root:not([data-motion="reduced"]) .workout-receipt .summary-exercises li:nth-child(2) {animation-delay:30ms}
+  :root:not([data-motion="reduced"]) .workout-receipt .summary-exercises li:nth-child(n+3) {animation-delay:60ms}
+  @keyframes workout-rise {from { transform:translateY(5px); opacity:.6 } to {transform:translateY(0);opacity:1} }
+}
+@media(prefers-reduced-motion:reduce) {
+  .modal.workout-modal.logger-clean .set-adjust > button:active:not(:disabled), .modal.workout-modal.logger-clean .set-action-area > .primary:active {transform:none;transition:none}
+}
+:root[data-motion="reduced"] .modal.workout-modal.logger-clean .set-adjust > button:active:not(:disabled),
+:root[data-motion="reduced"] .modal.workout-modal.logger-clean .set-action-area > .primary:active {transform:none;transition:none}
+
+:root[data-theme='light'] .modal.workout-modal.logger-clean .set-control:focus-within { border-color:var(--accent-name); }
+:root[data-theme='light'] .modal.workout-modal.logger-clean .set-control:has([aria-invalid=true]) { border-color:var(--red); }
+.modal.workout-modal.logger-clean .logger-rest .rest-copy span { white-space:normal; overflow-wrap:anywhere; }
+.modal.workout-modal.logger-clean .logger-session-progress { flex-wrap:wrap; }
+.modal.workout-modal.logger-clean .logger-session-progress svg { flex-shrink:0; }
+
+/* Keep the changing photograph separate from the editor, including in RTL. */
+.modal.workout-modal.logger-clean { --train-ink:#fff; --train-accent: #e6d3b2; scroll-padding-block:64px 215px; }
+.modal.workout-modal.logger-clean .logger-session-progress {margin:0;padding:0;gap:7px;}
+.modal.workout-modal.logger-clean .logger-session-progress small {font-size:.85rem;display:flex;align-items:center;gap:5px}
+.modal.workout-modal.logger-clean .logger-session-progress bdi {font-variant-numeric:tabular-nums;color:var(--text)}
+.modal.workout-modal.logger-clean .logger-session-progress > svg {margin-inline-start:7px}
+.modal.workout-modal.logger-clean .logger-workout-heading {
+  position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;
+  border-radius:21px;min-height:clamp(120px,17svh,174px);padding:17px;margin-block:4px 0;gap:5px;background:#111;
+}
+.modal.workout-modal.logger-clean .logger-workout-heading .lift-photo,
+.modal.workout-modal.logger-clean .logger-workout-heading::after {
+  position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 47%;z-index:-2;
+}
+.modal.workout-modal.logger-clean .logger-workout-heading::after {
+  content:"";z-index:-1;background:linear-gradient(0deg,#030304ef,#08080991 70%,#0005),linear-gradient(90deg,#0007,transparent);
+  box-shadow:inset 0 0 0 1px #ffffff1a;border-radius:inherit;
+}
+[dir="rtl"] .modal.workout-modal.logger-clean .logger-workout-heading::after {background:linear-gradient(0deg,#030304ef,#08080991 70%,#0005),linear-gradient(270deg,#0007,transparent)}
+.modal.workout-modal.logger-clean .logger-workout-heading h2 {color:var(--train-ink);font-size:clamp(1.55rem,7vw,2rem);letter-spacing:-.033em}
+.modal.workout-modal.logger-clean .lift-progress {color:#f4e0bf;font-size:.78rem;font-weight:650;margin-bottom:auto;padding-bottom:8px}
+.modal.workout-modal.logger-clean .logger-target-line {margin:0;color:#eee;line-height:1.55;font-size:.82rem}
+.modal.workout-modal.logger-clean .logger-target-line span:first-child {color:white;}
+.modal.workout-modal.logger-clean .logger-target-line span + span::before {color:#ddd;margin:0 6px;}
+.modal.workout-modal.logger-clean .logger-demo {margin-top:1px;}
+.modal.workout-modal.logger-clean .logger-demo > summary {margin:0;min-height:48px;padding:3px 1px;gap:9px}
+.modal.workout-modal.logger-clean .logger-demo > summary > span {overflow:hidden;min-width:0}
+.modal.workout-modal.logger-clean .logger-demo > summary b {font-size:.86rem;font-weight:500;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;}
+.modal.workout-modal.logger-clean .logger-demo > summary > svg:first-child {color:var(--accent-name);flex-shrink:0;transform:none}
+.modal.workout-modal.logger-clean .logger-demo .expanded-cue {margin:4px 0 14px;font-size:.94rem;line-height:1.5}
+.modal.workout-modal.logger-clean .set-editor {margin-top:5px}
+.modal.workout-modal.logger-clean .set-editor-heading {margin-bottom:7px}
+.modal.workout-modal.logger-clean .set-control {background:var(--card);border-radius:19px;border-color:color-mix(in srgb,var(--text) 10%,transparent)}
+.modal.workout-modal.logger-clean .set-control input {font-family:-apple-system,BlinkMacSystemFont,system-ui,sans-serif;font-weight:620}
+.modal.workout-modal.logger-clean .set-adjust > button {background:color-mix(in srgb,var(--text) 8%,var(--card))}
+.modal.workout-modal.logger-clean .set-action-area > .primary,
+.modal.workout-modal.logger-clean .logger-complete > .primary,
+.modal.workout-review-modal .workout-review-actions > .primary,
+.modal.workout-receipt .summary-done {
+  background:var(--text);color:var(--bg);border:0;box-shadow:none;font-weight:650;letter-spacing:0;border-radius:17px;min-height:52px;
+}
+.modal.workout-modal.logger-clean .logger-feedback[data-quiet=true],
+.modal.workout-modal.logger-clean .logger-feedback:empty {position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden;min-height:0;}
+.modal.workout-modal.logger-clean .logger-dock-stack {padding-top:8px;box-shadow:0 -8px 16px color-mix(in srgb,var(--bg) 75%,transparent)}
+.modal.workout-modal.logger-clean .rest-receipt {display:flex;align-items:center;gap:6px;min-height:44px;font-size:.86rem;color:var(--green);font-weight:620;margin-block:-5px 4px;font-variant-numeric:tabular-nums}
+.modal.workout-modal.logger-clean .rest-receipt button {display:inline-flex;align-items:center;gap:5px;min-height:44px;margin-inline-start:auto;background:none;border:0;color:var(--text);font-weight:550;padding:0 4px;flex:none;}
+.modal.workout-modal.logger-clean .logger-rest .rest-copy b {direction:ltr;text-align:match-parent;display:inline-block;}
+[dir=rtl] .modal.workout-modal.logger-clean .logger-rest .rest-copy b {text-align:right;}
+.modal.workout-modal.logger-clean .logger-rest .rest-controls button {text-decoration:none}
+.modal.workout-modal.logger-clean .logger-complete {background:var(--card);padding:18px 14px 14px}
+.modal.workout-modal.logger-clean .logger-complete-mark {width:44px;height:44px;}
+.modal.workout-modal.logger-clean .logger-up-next {display:grid;width:100%;grid-template-columns:62px minmax(0,1fr);text-align:start;gap:3px 12px;align-items:center;justify-items:start}
+.modal.workout-modal.logger-clean .logger-up-next img {width:62px;height:62px;object-fit:cover;border-radius:14px;grid-row:1/4;}
+.modal.workout-modal.logger-clean .logger-up-next small {color:var(--accent-name)}
+.modal.workout-modal.logger-clean .logger-finish {text-decoration:none;font-weight:600}
+.modal.workout-receipt .summary-stats {padding:16px 0;border-block:1px solid var(--line);background:none;}
+[dir=rtl] .modal.workout-modal.logger-clean .logger-workout-heading h2 {letter-spacing:0;line-height:1.3}
+@media (prefers-reduced-motion:no-preference) {
+  :root:not([data-motion=reduced]) .logger-clean .rest-receipt,
+  :root:not([data-motion=reduced]) .logger-clean .logger-complete .logger-up-next {animation:workout-rise .21s cubic-bezier(.22,.74,.25,1) both;}
+  :root:not([data-motion=reduced]) .modal.workout-modal.logger-clean .set-action-area .primary:active {transform:scale(.981);transition:transform 90ms ease-out}
+}
+@media(max-height:760px),(max-width:360px) {
+ .modal.workout-modal.logger-clean .logger-workout-heading {padding:12px 14px;min-height:105px;gap:2px}
+ .modal.workout-modal.logger-clean .logger-workout-heading h2 {font-size:1.45rem}
+ .modal.workout-modal.logger-clean .lift-progress {padding-bottom:4px}
+ .modal.workout-modal.logger-clean .logger-rest {gap:5px 10px}
+ .modal.workout-modal.logger-clean .set-adjust > button {min-width:44px}
+ .modal.workout-modal.logger-clean .logger-rest .rest-copy b {font-size:1.4rem}
+ .modal.workout-modal.logger-clean .logger-workout-heading .logger-target-line {font-size:.78rem}
+}
+
+/* Training · use the cover itself as the disclosure control. */
+.modal.workout-modal.logger-clean .logger-demo.film-trigger { margin:0 0 11px; border:0; }
+.modal.workout-modal.logger-clean .film-trigger > summary {display:block;text-align:start;padding:0;list-style:none;cursor:pointer;border-radius:20px}
+.modal.workout-modal.logger-clean .film-trigger .logger-workout-heading {align-items:stretch;text-align:start;margin:4px 0 0;gap:4px}
+.film-bar {display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:auto;padding-bottom:9px}
+.modal.workout-modal.logger-clean .film-bar .lift-progress {padding:0;margin:0;line-height:1.4}
+.film-badge {display:inline-flex;align-items:center;gap:6px;min-height:33px;background:#090909aa;color:#fff;border:1px solid #ffffff38;border-radius:22px;font-size:.8rem;font-weight:600;padding:5px 10px;white-space:nowrap}
+.film-badge svg {transform:none}
+.modal.workout-modal.logger-clean .film-trigger[open] .logger-workout-heading {background:none;display:flex;flex-flow:row-reverse;align-items:center;justify-content:space-between;min-height:48px;padding:4px 0;margin:0}
+.modal.workout-modal.logger-clean .film-trigger[open] .logger-workout-heading :is(img,.lift-progress,.logger-target-line),
+.modal.workout-modal.logger-clean .film-trigger[open] .logger-workout-heading:after {display:none}
+.modal.workout-modal.logger-clean .film-trigger[open] .logger-workout-heading h2 {color:var(--text);font-size:1.16rem;font-weight:620;margin:0}
+.film-trigger[open] .film-bar {margin:0;padding:0}
+.film-trigger[open] .film-badge {color:var(--text);background:var(--card);border-color:var(--line)}
+.exercise-media.plan-film,
+.modal.workout-modal.logger-clean .film-trigger .exercise-media.logger-background {
+ display:block;position:relative;isolation:isolate;inset:auto;aspect-ratio:16/9;width:100%;height:auto;max-height:40dvh;margin:3px 0;background:#090909;overflow:hidden;border-radius:17px;pointer-events:auto;
+}
+.exercise-media.plan-film > :is(img,video),
+.modal.workout-modal.logger-clean .film-trigger .exercise-media.logger-background > :is(img,video),
+.exercise-media > video.form-film {position:absolute;inset:0;width:100%;height:100%;object-fit:contain;filter:none;pointer-events:auto}
+.exercise-media > video.form-film {z-index:3;background:#090909}
+.exercise-media.plan-film .exercise-media-shade {display:none}
+.exercise-media.plan-film .exercise-media-caption,.film-trigger .exercise-media-caption {top:7px;inset-inline-start:8px;bottom:auto;font-size:.72rem;line-height:1.3;color:white;max-width:95%;padding:5px 8px;border-radius:12px;background:#090909cb;pointer-events:none}
+.film-credit {display:block;text-align:center;color:var(--muted);font-size:.72rem;line-height:1.6;margin:7px 0 11px}
+.film-credit a {color:inherit;text-decoration:underline;text-underline-offset:3px}
+.modal.workout-modal.logger-clean .film-trigger .expanded-cue,.modal.movement-sheet .modal-body>p {color:var(--text);line-height:1.48;font-size:.93rem;margin:8px 0 14px}
+.exercise-choice {display:flex;align-items:center;border-top:1px solid var(--line);gap:8px}
+.exercise-choice > button {display:flex;align-items:center;gap:12px;color:var(--text);padding:0;min-height:66px;text-align:start;background:transparent}
+.exercise-choice > button:first-child {flex:1;min-width:0;padding-block:10px;overflow-wrap:anywhere}
+.exercise-choice > button:first-child > span:first-child {width:23px;flex:none;font-size:.82rem;color:var(--muted)}
+.exercise-choice > button[aria-current] > span:first-child {color:var(--green)}
+.exercise-choice .watch-choice {width:46px;justify-content:center;flex:none}
+.modal.workout-review-modal .workout-review-title {margin-block:4px 14px;font-size:1.36rem}
+.modal.workout-review-modal .workout-review-list {border:0}
+.modal.workout-review-modal .workout-review-list>div {padding-block:10px;min-height:60px}
+.modal.workout-review-modal .workout-review-totals {margin-block:0 12px;padding-block:14px;background:transparent;border-block:1px solid var(--line);border-radius:0}
+.modal.workout-review-modal .workout-review-actions {display:flex;flex-direction:column;align-items:stretch;gap:3px;margin-block:14px 0}
+.modal.workout-review-modal .workout-review-actions>button {width:100%;flex:auto}
+.modal.workout-review-modal .workout-review-actions>button.secondary {min-height:46px;border:0;background:transparent;color:var(--text)}
+.modal.workout-receipt .confetti-burst {position:absolute;inset:0;width:100%;height:100%;z-index:90;pointer-events:none}
+.modal.workout-receipt .workout-summary {border:0;display:grid;grid-template-columns:minmax(0,1fr);gap:0;margin:0}
+.modal.workout-receipt .result-cover {min-height:clamp(188px,31svh,288px);padding:20px;gap:4px}
+.modal.workout-receipt .result-cover:before {background:linear-gradient(0deg,#060708f5,#0506089e 44%,#08080814 80%),linear-gradient(145deg,#07070889,transparent 52%)}
+.modal.workout-receipt .result-cover .summary-mark {width:43px;height:43px;margin-bottom:auto}
+.modal.workout-receipt .result-cover .eyebrow {color:#e6d3b2;font-size:.79rem;letter-spacing:.035em;text-transform:none}
+.modal.workout-receipt .result-cover h2 {font-size:clamp(1.65rem,7.4vw,2.2rem);line-height:1.14;margin:0;overflow-wrap:anywhere}
+.modal.workout-receipt .summary-stats {border-top:0;margin:0;padding-block:22px}
+.modal.workout-receipt .summary-stats small{font-size:.81rem}
+.modal.workout-receipt .result-breakdown {width:100%;border-bottom:1px solid var(--line)}
+.modal.workout-receipt .result-breakdown > summary {list-style:none;display:flex;align-items:center;gap:8px;min-height:57px;padding-block:6px;cursor:pointer;font-size:.92rem;font-weight:550}
+.result-breakdown summary::-webkit-details-marker {display:none}
+.result-breakdown summary>span:first-child {margin-inline-end:auto}
+.result-breakdown summary>svg {flex:none;color:var(--muted);transition:transform .16s ease-out}
+.result-breakdown[open] summary>svg {transform:rotate(180deg)}
+.result-breakdown .record-total {display:flex;align-items:center;gap:5px;font-weight:550;font-size:.8rem;color:var(--accent-name)}
+.modal.workout-receipt .summary-exercises {margin:0 0 6px;overflow-wrap:anywhere}
+.modal.workout-receipt .summary-exercises em {font-size:.84rem;white-space:normal;text-align:end;flex-shrink:0;max-width:46%}
+.modal.workout-receipt .finish-actions,.modal.workout-share-sheet .share-actions {
+ display:grid;grid-template-columns:minmax(0,1.85fr) minmax(84px,1fr);gap:10px;margin:22px 0 0;align-items:stretch;
+}
+.modal.workout-share-sheet .share-actions {grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);margin:14px 0 0}
+.modal.workout-receipt .finish-actions>button,.modal.workout-share-sheet .share-actions>button {
+ padding:12px 8px;color:var(--bg);background:var(--text);border:0;box-shadow:none;width:100%;min-width:0;margin:0;min-height:54px;border-radius:16px;display:flex;align-items:center;justify-content:center;gap:8px;line-height:1.28;font-size:.96rem;font-weight:620;
+}
+.modal.workout-receipt .finish-actions .summary-done,.modal.workout-share-sheet .share-actions .secondary {background:var(--card);color:var(--text);border:1px solid var(--line)}
+.modal.workout-share-sheet .artwork {position:relative;display:grid;place-items:center;background:var(--card);height:clamp(248px,calc(100dvh - 355px),520px);max-width:100%;aspect-ratio:9/16;border-radius:18px;box-shadow:0 4px 24px #0002,inset 0 0 0 1px var(--line);margin:0 auto;overflow:hidden}
+.modal.workout-share-sheet .artwork img {position:absolute;inset:0;width:100%;height:100%;object-fit:contain;}
+.modal.workout-share-sheet .artwork span {font-size:.85rem;line-height:1.5;padding:15px;text-align:center;color:var(--muted)}
+.modal.workout-share-sheet .background-picker {display:flex;justify-content:center;align-items:center;gap:clamp(7px,2.6vw,12px);margin:18px 0 0;padding:4px}
+.modal.workout-share-sheet .background-picker button {display:grid;place-items:center;flex:none;width:clamp(44px,12vw,55px);height:clamp(44px,12vw,55px);background-size:cover;background-position:center;border-radius:13px;border:1px solid #ffffff30;padding:0}
+.modal.workout-share-sheet .background-picker button[aria-pressed=true] {box-shadow:inset 0 0 0 50px #0006;outline:2px solid var(--text);outline-offset:3px;color:white}
+.modal.workout-share-sheet .share-extras {display:flex;align-items:center;justify-content:space-evenly;gap:10px;margin-top:10px}
+.modal.workout-share-sheet .share-extras :is(.text-link,.upload-inline){display:flex;align-items:center;justify-content:center;min-height:44px;font-size:.86rem;color:var(--text);font-weight:540;margin:0;cursor:pointer}
+.modal.workout-share-sheet .share-extras input {position:absolute;clip-path:inset(50%);width:1px;height:1px}
+.modal.workout-share-sheet .share-extras label:focus-within {outline:2px solid var(--text)}
+@media(max-width:370px) {
+ .modal.workout-share-sheet .share-actions {grid-template-columns:1fr;gap:6px}
+ .modal.workout-share-sheet .artwork {height:clamp(210px,calc(100dvh - 410px),390px)}
+ .modal.workout-modal.logger-clean .film-trigger .logger-workout-heading {padding:11px;min-height:119px}
+ .film-badge {font-size:.73rem;gap:4px;padding-inline:7px}
+ .modal.workout-receipt .result-cover {min-height:154px;padding:14px}
+ .modal.workout-receipt .summary-stats {padding-block:14px}
+}
+@media(prefers-reduced-motion:no-preference) {
+ :root:not([data-motion=reduced]) .modal:is(.logger-clean,.workout-receipt,.workout-review-modal,.workout-share-sheet) :is(button,.film-trigger>summary) {transition:transform .15s cubic-bezier(.2,.8,.26,1),opacity .14s ease-out,background-color .12s ease-out}
+ :root:not([data-motion=reduced]) .modal:is(.logger-clean,.workout-receipt,.workout-review-modal,.workout-share-sheet) :is(button:not(:disabled),.film-trigger>summary):active {transform:scale(.982);transition-duration:75ms}
+ :root:not([data-motion=reduced]) .modal.workout-modal.logger-clean .logger-complete-mark circle,.modal.workout-receipt .summary-mark circle {animation-duration:.24s}
+ :root:not([data-motion=reduced]) .modal.workout-modal.logger-clean .logger-complete-mark path,.modal.workout-receipt .summary-mark path {animation-duration:.18s;animation-delay:.14s}
+ :root:not([data-motion=reduced]) .logger-clean .film-view,:root:not([data-motion=reduced]) .logger-clean .rest-receipt,:root:not([data-motion=reduced]) .workout-share-sheet .artwork img {animation:train-reveal .16s cubic-bezier(.2,.78,.25,1) both}
+}
+@keyframes train-reveal {from{opacity:.35} to{opacity:1}}
+.modal.workout-modal.logger-clean .set-editor.is-ready .set-action-area>.primary,.modal.workout-modal.logger-clean .set-action-area>.primary.set-just-logged,.modal.workout-modal.logger-clean .set-action-area>.primary.set-just-logged svg,.modal.workout-modal.logger-clean .logger-set-row.just-saved,.modal.workout-modal.logger-clean .logger-set-row.just-saved .set-result,.modal.workout-modal.logger-clean .logger-feedback,.modal.workout-modal.logger-clean .logger-rest,:root:not([data-motion=reduced]) .workout-receipt .summary-exercises li {animation:none}
+
+/* Keep repeated targets behind the details control. Completed sets stay editable. */
+.modal.workout-modal.logger-clean .modal-body:has(.logger-options:not([open])) .logger-set-row:not(.done) {display:none}
+.modal.workout-modal.logger-clean .logger-open-exercises small {white-space:normal;line-height:1.35;overflow-wrap:anywhere}
+.modal.workout-modal.logger-clean .logger-options {margin-top:12px;border-block:1px solid var(--line);padding:0}
+.modal.workout-modal.logger-clean .logger-options > summary {display:flex;list-style:none;align-items:center;justify-content:space-between;min-height:52px;color:var(--text);font-size:.93rem;padding:0;cursor:pointer}
+.modal.workout-modal.logger-clean .logger-options>summary::-webkit-details-marker {display:none}
+.modal.workout-modal.logger-clean .logger-options[open]>summary>svg {transform:rotate(180deg)}
+.modal.workout-review-modal .workout-review-title {margin-block:18px 14px}
+.modal.workout-review-modal .workout-review-actions {background:var(--bg);border-top:0}
+.modal.workout-review-modal > .modal-body {background:var(--bg)}
+.modal.workout-share-sheet .share-actions[data-native=false] {grid-template-columns:1fr}
+.modal.movement-sheet .modal-drag-handle h2 {overflow-wrap:anywhere;line-height:1.25}
+@media(max-width:370px){
+ .modal.workout-modal.logger-clean .film-trigger .film-bar {gap:5px}
+ .modal.workout-modal.logger-clean .film-trigger .lift-progress {font-size:.72rem}
+ .modal.workout-modal.logger-clean .logger-open-exercises small {font-size:.7rem}
+}
+/* This label sits on a dark photograph in both themes. */
+.modal.workout-modal.logger-clean .film-trigger:not([open]) .film-badge {color:#fff;background:#090909cf;border-color:#ffffff4d}
+.modal.workout-modal.logger-clean .film-trigger[open] .film-badge {color:var(--text)}
+.modal.workout-modal.logger-clean .film-trigger .film-badge svg {color:inherit}
+/* Workout flow. The stage and the primary control stay the same size
+   through the lift, film and recovery phases. */
+.modal.studio-flow,.modal.studio-result,.modal.studio-share {
+ --edge:clamp(16px,5.1vw,23px);--mint:#a1eed1;--ivory:#f6f5ef;--draw:cubic-bezier(.2,.78,.24,1);
+}
+.modal.workout-modal.logger-clean.studio-flow[open],.modal.share-modal.workout-receipt.studio-result[open] {
+ display:flex;flex-direction:column;box-sizing:border-box;overflow:hidden;
+ height:100dvh;max-height:100dvh;margin:auto;width:100%;max-width:510px;border-radius:0;border:0;padding:0;
+}
+@media(min-width:761px){
+ .modal.workout-modal.logger-clean.studio-flow[open],.modal.share-modal.workout-receipt.studio-result[open] {
+   height:min(890px,calc(100dvh - 32px));max-width:458px;border-radius:29px;
+ }
+}
+.modal.workout-modal.studio-flow>header.modal-drag-handle {display:flex;align-items:center;padding:calc(5px + env(safe-area-inset-top)) var(--edge) 0;min-height:54px;flex:none;gap:15px;background:var(--bg);border:0}
+.modal.studio-flow>header::before,.modal.studio-result>header::before {display:none}
+.modal.workout-modal.studio-flow>header.modal-drag-handle h2 {display:flex;align-items:center;gap:10px;flex:1;min-width:0;max-width:none;text-align:start;font-size:1.01rem;color:var(--text);font-weight:680}
+.studio-flow .session-title {min-width:0;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+.studio-flow .session-time {display:flex;align-items:center;gap:6px;color:var(--muted);margin-inline-start:auto;font-variant-numeric:tabular-nums;font-weight:550;font-size:.89rem}
+.modal.workout-modal.studio-flow>header.modal-drag-handle .icon-btn {margin-inline-end:-9px}
+.modal.workout-modal.logger-clean.studio-flow>.modal-body {
+ display:flex;flex-flow:column nowrap;align-items:stretch;min-height:0;flex:1;overflow-y:auto;overflow-x:hidden;
+ padding:0 var(--edge);scroll-padding-block:12px calc(152px + env(safe-area-inset-bottom));scrollbar-width:none;
+ isolation:isolate;--base:calc(52px + env(safe-area-inset-bottom,0px));overflow-anchor:none;
+}
+.studio-flow>.modal-body>*:not(dialog) {flex-shrink:0}
+.modal.workout-modal.logger-clean.studio-flow .logger-top {margin:-4px 0 0;padding:0;position:relative}
+.modal.workout-modal.logger-clean.studio-flow .logger-top nav {gap:6px;overflow-x:auto;scrollbar-width:none}
+.modal.workout-modal.logger-clean.studio-flow .logger-exercise-rail button {height:34px;min-width:28px;padding:0}
+.modal.workout-modal.logger-clean.studio-flow .logger-exercise-rail button>i {height:3px;background:color-mix(in srgb,var(--text) 16%,transparent)}
+.modal.workout-modal.logger-clean.studio-flow .logger-exercise-rail button[aria-current=step]>i {background:color-mix(in srgb,var(--accent-name) 67%,transparent)}
+.modal.workout-modal.logger-clean.studio-flow .logger-exercise-rail button>i>b {background:var(--green);transition:transform 270ms var(--draw)}
+.studio-flow .movement-stage {position:relative;margin:0;isolation:isolate;aspect-ratio:16/9;min-height:178px;max-height:300px;flex:none;width:100%;background:#121314;border-radius:22px;overflow:visible;color:#fff}
+.studio-flow .movement-image,.studio-flow .movement-image img,.studio-flow .movement-image::after {position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:inherit}
+.studio-flow .movement-image {overflow:hidden;z-index:-1;background:#101112}
+.studio-flow .movement-image::after {content:"";box-shadow:inset 0 0 0 1px #ffffff1c;background:linear-gradient(0deg,#060707fa,#04050786 38%,#0405061a 70%,#02030478);transition:background-color .24s ease}
+.studio-flow .movement-stage[data-mode=rest]:where(:has(.logger-rest)) .movement-image::after {background-color:#090b0bc6}
+.studio-flow .movement-stage[data-mode=rest]:where(:has(.logger-rest)) .lift-photo {filter:saturate(.5)}
+.modal.workout-modal.logger-clean.studio-flow .movement-stage .film-trigger {position:absolute;inset:0;margin:0;border:0;padding:0;display:block}
+.modal.workout-modal.logger-clean.studio-flow .movement-stage .film-trigger>summary {display:block;height:100%;margin:0;padding:0;border-radius:22px}
+.modal.workout-modal.logger-clean.studio-flow .movement-stage .film-trigger .logger-workout-heading {display:flex;flex-flow:column;align-items:stretch;justify-content:flex-end;height:100%;min-height:0;background:none;margin:0;gap:6px;border-radius:inherit;padding:15px 17px;overflow:visible}
+.modal.studio-flow .movement-stage .logger-workout-heading::after {display:none}
+.modal.studio-flow .movement-stage .film-bar {display:flex;margin:0 0 auto;align-items:center;gap:8px;padding:0;min-height:36px}
+.modal.studio-flow .movement-stage .film-trigger .lift-progress {display:block;margin:0;padding:0;color:var(--ivory);font-weight:650;font-size:.83rem;text-shadow:0 1px 6px #000}
+.modal.workout-modal.studio-flow .movement-stage .film-trigger .film-badge {padding:0 12px;min-height:35px;color:#fff;background:#101010a6;border-color:#ffffff45;backdrop-filter:blur(14px);font-size:.81rem;font-weight:600;gap:7px}
+.modal.workout-modal.studio-flow .movement-stage .film-trigger .logger-workout-heading h2 {font-size:clamp(1.6rem,7.5vw,2.22rem);line-height:1.09;color:#fff;font-weight:700;letter-spacing:-.04em;margin:0;text-wrap:balance;overflow-wrap:anywhere}
+.modal.workout-modal.studio-flow .movement-stage .film-trigger .logger-target-line {color:#edecea;display:flex;margin:0;gap:0;font-size:.85rem;line-height:1.42}
+.modal.workout-modal.studio-flow .movement-stage .film-trigger .logger-target-line span+span::before {margin-inline:6px}
+.modal.workout-modal.studio-flow .movement-stage[data-mode=rest]:where(:has(.logger-rest)) .film-trigger>summary {position:relative;z-index:2;height:52px;min-height:0}
+.modal.workout-modal.logger-clean.studio-flow .movement-stage[data-mode=rest]:where(:has(.logger-rest)) .film-trigger .logger-workout-heading {padding:10px 17px 0;justify-content:space-between;flex-direction:row-reverse;align-items:center;gap:8px}
+.modal.workout-modal.logger-clean.studio-flow .movement-stage[data-mode=rest]:where(:has(.logger-rest)) .film-trigger .logger-workout-heading h2 {font-size:1rem;flex:1;line-height:1.4;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;letter-spacing:-.01em}
+.modal.workout-modal.studio-flow .movement-stage[data-mode=rest]:where(:has(.logger-rest)) .film-bar {margin:0}
+.modal.workout-modal.studio-flow .movement-stage[data-mode=rest]:where(:has(.logger-rest)) .film-trigger :is(.lift-progress,.logger-target-line) {display:none}
+.modal.workout-modal.studio-flow .movement-stage[data-mode=film] .film-trigger>summary {position:absolute;z-index:8;inset-block-start:6px;inset-inline-end:8px;height:44px;width:auto;min-height:44px}
+.modal.workout-modal.logger-clean.studio-flow .movement-stage[data-mode=film] .film-trigger .logger-workout-heading {padding:2px;align-items:center;justify-content:center}
+.modal.workout-modal.studio-flow .movement-stage[data-mode=film] .film-trigger :is(.lift-progress,h2,.logger-target-line) {display:none}
+.modal.workout-modal.studio-flow .movement-stage[data-mode=film] .film-bar {margin:0}
+.studio-flow .film-view,.modal.workout-modal.logger-clean.studio-flow .movement-stage .film-trigger .exercise-media.logger-background {position:absolute;inset:0;margin:0;aspect-ratio:auto;width:100%;height:100%;max-height:none;border-radius:21px;overflow:visible}
+.modal.workout-modal.studio-flow .movement-stage .film-trigger .exercise-media.logger-background > :is(img,video) {border-radius:20px}
+.modal.workout-modal.studio-flow .film-view .film-credit {position:absolute;inset-inline-end:0;bottom:-45px;height:44px;line-height:1.35;max-width:59%;text-align:end;align-content:center;font-size:.68rem;margin:0;color:var(--muted);z-index:4}
+.studio-flow .stage-context {display:flex;align-items:center;min-height:48px;border-bottom:1px solid var(--line);font-size:.82rem}
+.studio-flow .stage-context .film-info {max-width:39%;font-weight:650;padding-block:5px;overflow-wrap:anywhere}
+.studio-flow .stage-plan {display:flex;width:100%;min-height:46px;border:0;background:transparent;padding:0;align-items:center;justify-content:space-between;gap:12px;color:var(--muted);font-size:.85rem}
+.studio-flow .set-meter {width:26%;height:4px;border-radius:5px;background:var(--line);overflow:hidden}
+.studio-flow .set-meter i {display:block;width:100%;height:100%;transform-origin:left;background:var(--green);transition:transform .24s var(--draw)}
+[dir=rtl] .studio-flow .set-meter i {transform-origin:right}
+.modal.workout-modal.logger-clean.studio-flow .rest-receipt {margin:0;flex:1;font-size:.85rem;line-height:1.35}
+.modal.workout-modal.logger-clean.studio-flow .rest-receipt button {margin-inline-start:auto;color:var(--text)}
+/* Recovery uses the same frame as the cover. The countdown follows the true deadline. */
+.modal.workout-modal.logger-clean.studio-flow .movement-stage .logger-rest {
+ position:absolute;inset:51px 14px 9px;display:grid;grid-template-columns:minmax(90px,.94fr) minmax(125px,1.06fr);
+ grid-template-rows:1fr;grid-template-areas:none;align-items:center;gap:10px;padding:0;
+ background:transparent;color:#fff;border:none;min-height:0;z-index:1;
+}
+.modal.studio-flow .movement-stage .logger-rest .rest-orbit {grid-area:auto;width:auto;height:100%;max-width:100%;aspect-ratio:1;justify-self:center;align-self:center;max-height:162px;position:relative;color:#fff}
+.modal.studio-flow .movement-stage .logger-rest .rest-orbit > svg {animation:none;transform:none}
+.modal.studio-flow .movement-stage .logger-rest .rest-orbit circle {stroke-width:1.95}
+.modal.studio-flow .movement-stage .logger-rest .rest-orbit .rest-progress {stroke:var(--mint);transition:stroke-dashoffset .25s linear}
+.modal.studio-flow .movement-stage .logger-rest.rest-paused .rest-progress {stroke:#f6d9a7}
+.modal.studio-flow .movement-stage .logger-rest .rest-track {stroke:#ffffff28}
+.modal.studio-flow .movement-stage .logger-rest .rest-copy {grid-area:auto;text-align:center;gap:1px;place-items:center;position:relative}
+.modal.workout-modal.logger-clean.studio-flow .movement-stage .rest-copy b {font-family:var(--font-numeric);font-size:clamp(1.55rem,8vw,2.45rem);font-weight:580;color:#fff;display:block;line-height:1.1;letter-spacing:-.05em;text-align:center}
+.modal.studio-flow .movement-stage .logger-rest .rest-copy>span {color:#e5e5e3;white-space:normal;line-height:1.2;font-size:.76rem}
+.studio-flow .rest-side {display:grid;gap:7px;align-items:center;min-width:0;text-align:center}
+.studio-flow .rest-label {font-size:.84rem;color:#fff;line-height:1.3;text-wrap:balance;overflow-wrap:anywhere}
+.modal.workout-modal.logger-clean.studio-flow .movement-stage .rest-controls {display:grid;grid-area:auto;grid-template-columns:1fr 1.2fr;gap:6px;border:0;padding:0}
+.modal.workout-modal.logger-clean.studio-flow .movement-stage .rest-controls button {display:flex;align-items:center;min-height:44px;height:auto;font-size:.89rem;padding:4px 6px;font-weight:620;border-radius:15px;color:white;background:#ffffff1d;border:1px solid #ffffff22}
+.modal.workout-modal.logger-clean.studio-flow .movement-stage .rest-controls :is(button:last-child,.rest-next) {grid-column:1/-1;background:transparent;border:0;color:var(--mint);font-weight:650}
+.studio-flow .compact-rest {position:absolute;inset-block-start:10px;inset-inline-start:10px;border:0;min-height:44px;min-width:64px;border-radius:25px;display:flex;align-items:center;gap:5px;padding-inline:10px;background:#050607d1;color:var(--mint);font-variant-numeric:tabular-nums;font-weight:620;z-index:6}
+.studio-flow .movement-stage:has(.compact-rest) .lift-progress {visibility:hidden}
+/* A fixed order keeps the two actions at the thumb edge as history grows. */
+.modal.workout-modal.logger-clean.studio-flow :is(.logger-working-area,form.set-editor,.logger-complete) {display:contents}
+.modal.workout-modal.logger-clean.studio-flow .set-editor-heading {margin:9px 0 6px;align-items:center;gap:5px}
+.modal.workout-modal.studio-flow .set-position b {font-size:1.09rem;font-weight:680;letter-spacing:-.018em}
+.modal.studio-flow .set-position .set-pips {display:none}
+.studio-flow .reuse-set {font-size:.82rem}
+.modal.workout-modal.logger-clean.studio-flow .set-controls {gap:0;background:var(--card);padding:15px 0;border:1px solid var(--line);border-radius:23px}
+.modal.workout-modal.logger-clean.studio-flow .set-control {gap:9px;min-width:0;border:0;background:none;border-radius:0;padding:0 14px}
+.modal.workout-modal.logger-clean.studio-flow .set-control + .set-control {border-inline-start:1px solid var(--line)}
+.modal.workout-modal.logger-clean.studio-flow .set-control input {font-size:clamp(2rem,11.5vw,3.2rem);font-weight:600;letter-spacing:-.05em;height:58px}
+.modal.workout-modal.logger-clean.studio-flow .set-control input[data-wide=true] {font-size:clamp(1.4rem,6.6vw,2rem)}
+.modal.workout-modal.logger-clean.studio-flow .set-control input:focus-visible {outline:1px solid var(--accent-name)}
+.modal.workout-modal.logger-clean.studio-flow .set-adjust {display:flex;justify-content:space-evenly;gap:8px}
+.modal.workout-modal.logger-clean.studio-flow .set-adjust button {border-radius:50%;width:46px;height:46px;border:0;background:color-mix(in srgb,var(--text) 8%,var(--card))}
+.modal.workout-modal.logger-clean.studio-flow .set-effort {margin:3px 0 0}
+.modal.workout-modal.logger-clean.studio-flow .set-effort>summary {font-size:.85rem}
+.modal.workout-modal.logger-clean.studio-flow .set-effort>summary span {color:var(--text)}
+.modal.workout-modal.logger-clean.studio-flow .logger-options {margin:2px 0}
+.modal.workout-modal.logger-clean.studio-flow .logger-options>summary {font-size:.9rem;min-height:48px}
+.modal.workout-modal.logger-clean.studio-flow .logger-finish {min-height:44px;margin:0;font-size:.85rem;color:var(--muted)}
+.modal.workout-modal.logger-clean.studio-flow .set-action-area {position:sticky;z-index:8;bottom:var(--base);order:14;flex:none;margin:auto -1px 0;padding:12px 1px 3px;background:var(--bg);box-shadow:0 -10px 18px -6px var(--bg)}
+.modal.workout-modal.logger-clean.studio-flow .set-action-area>.primary {background:var(--text);color:var(--bg);font-size:1.05rem;font-weight:660;min-height:56px;border-radius:18px;box-shadow:none;margin:0}
+.modal.workout-modal.logger-clean.studio-flow .logger-dock-stack {order:15;position:sticky;z-index:8;bottom:-1px;display:flex;align-items:start;justify-content:space-between;gap:7px;min-height:var(--base);padding:3px 0 env(safe-area-inset-bottom);background:var(--bg);border:0;box-shadow:none;margin:0}
+.modal.workout-modal.logger-clean.studio-flow .logger-dock-stack>button {display:flex;justify-content:center;align-items:center;gap:7px;flex:1;padding:0;min-height:44px;border:0;color:var(--muted);font-size:.85rem;background:none;white-space:normal;font-weight:550}
+.studio-flow .completion-panel {display:grid;place-items:center;gap:7px;text-align:center;padding:18px 0 10px}
+.studio-flow .completion-panel>span {font-size:1.36rem;font-weight:650}
+.studio-flow .completion-panel>p {font-size:.91rem;margin:0;color:var(--muted)}
+.studio-flow .completion-panel .logger-up-next {padding:14px;border-radius:18px;margin:10px 0 0;background:var(--card)}
+.studio-flow .completion-panel .logger-up-next small {font-size:.77rem;letter-spacing:.08em}
+.studio-flow .completion-panel .logger-up-next b {font-size:1.02rem}
+@media(max-width:360px),(max-height:725px) {
+ .modal.workout-modal.logger-clean.studio-flow .set-control {padding-inline:9px}
+ .modal.workout-modal.logger-clean.studio-flow .set-controls {padding-block:10px}
+ .modal.workout-modal.logger-clean.studio-flow .set-control input {height:48px}
+ .modal.workout-modal.logger-clean.studio-flow .set-editor-heading {margin:4px 0;flex-wrap:wrap}
+ .modal.workout-modal.logger-clean.studio-flow .movement-stage:not(:has(.logger-rest)) .film-trigger .logger-workout-heading h2 {font-size:1.5rem;line-height:1.12}
+ .modal.workout-modal.logger-clean.studio-flow .movement-stage[data-mode=rest]:where(:has(.logger-rest)) .film-trigger .logger-workout-heading h2 {font-size:.91rem}
+ .modal.workout-modal.logger-clean.studio-flow .movement-stage .film-trigger .logger-target-line {font-size:.78rem}
+ .studio-flow .movement-stage {min-height:186px}
+ .studio-flow .reuse-set {font-size:.775rem;gap:4px}
+ .modal.workout-modal.logger-clean.studio-flow .movement-stage .rest-controls {gap:2px}
+ .studio-flow .rest-side {gap:3px}
+ .modal.workout-modal.logger-clean.studio-flow .set-action-area>.primary {min-height:51px}
+}
+@media(max-height:530px){
+ .modal.workout-modal.logger-clean.studio-flow .modal-body:focus-within .set-action-area {bottom:0}
+ .modal.workout-modal.logger-clean.studio-flow .modal-body:has(input:focus,textarea:focus) .logger-dock-stack {position:static;order:12;min-height:0}
+}
+@media(prefers-reduced-motion:no-preference) {
+ :root:not([data-motion=reduced]) .studio-flow .movement-image .lift-photo {animation:frame-in .34s var(--draw) both}
+ :root:not([data-motion=reduced]) .modal.workout-modal.logger-clean.studio-flow .movement-stage .logger-rest,
+ :root:not([data-motion=reduced]) .studio-flow .movement-stage[data-mode=lift] .logger-workout-heading,
+ :root:not([data-motion=reduced]) .studio-flow .movement-stage .film-view {animation:frame-in .23s var(--draw) both}
+ :root:not([data-motion=reduced]) .studio-flow .rest-receipt svg:first-child {animation:frame-in .2s var(--draw) both}
+}
+@keyframes frame-in {from{opacity:0}to{opacity:1}}
+
+
+.modal.workout-modal.studio-flow .movement-stage .compact-rest {font-size:.83rem;white-space:nowrap}
+.modal.workout-modal.studio-flow .movement-stage .rest-next {min-height:44px;top:10px;inset-inline-start:12px;background:transparent;gap:5px;padding:0 4px;text-shadow:0 1px 4px #000}
+.modal.workout-modal.studio-flow .movement-stage[data-mode=film] .rest-next {background:#000b;padding-inline:10px}
+.modal.workout-modal.logger-clean.studio-flow .logger-set-list:not(:has(.logger-set-row.done)) {display:none}
+.modal.workout-modal.logger-clean.studio-flow .set-control label {line-height:1.35}
+.studio-flow .movement-stage .film-trigger .film-bar {flex:none}
+.modal.workout-modal.logger-clean.studio-flow .movement-stage[data-mode=rest] .film-trigger .logger-workout-heading h2 {min-width:0;text-align:start}
+.modal.workout-modal.logger-clean.studio-flow .movement-stage .logger-workout-heading h2 {display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.modal.workout-modal.logger-clean.studio-flow .movement-stage[data-mode=rest]:has(.logger-rest) .film-trigger .logger-workout-heading h2 {display:block}
+@media(max-width:370px) {
+ .modal.workout-modal.logger-clean.studio-flow .movement-stage .film-trigger .film-badge {padding-inline:8px;gap:4px;font-size:.77rem}
+ .modal.workout-modal.logger-clean.studio-flow .movement-stage .film-trigger .logger-workout-heading {padding-inline:12px}
+ .modal.workout-modal.studio-flow .movement-stage .compact-rest {font-size:.76rem}
+ .studio-flow .rest-label {font-size:.78rem}
+}
+
+/* The editor uses display:contents. Its children participate directly in the
+   scroll column, including when a translated reference needs two lines. */
+.modal.workout-modal.logger-clean.studio-flow .set-editor > * {flex-shrink:0}
+.modal.workout-modal.logger-clean.studio-flow .set-editor .set-editor-heading {height:auto;flex-wrap:wrap;min-height:44px}
+.modal.workout-modal.logger-clean.studio-flow .set-editor .reuse-set {max-width:100%;min-height:44px;height:auto;white-space:normal}
+.modal.workout-modal.logger-clean.studio-flow .set-editor .reuse-set span {white-space:normal;line-height:1.42}
+.modal.workout-modal.logger-clean.studio-flow .logger-dock-stack {bottom:0}
+.modal.workout-modal.logger-clean.studio-flow .set-action-area {box-shadow:0 5px var(--bg),0 -10px 18px -6px var(--bg)}
+:root[dir=rtl] .modal.studio-flow .movement-stage .logger-workout-heading h2 {line-height:1.3;letter-spacing:normal}
+@media(max-width:365px) {
+ .modal.workout-modal.logger-clean.studio-flow .set-editor .set-editor-heading {gap:0;align-items:center;margin:6px 0 2px}
+ .modal.workout-modal.logger-clean.studio-flow .set-editor-heading .reuse-set {justify-content:space-between;width:100%}
+}
+/* Saved session. The photo leads into a single summary, with revision and
+   sharing controls kept out of the artwork itself. */
+.modal.share-modal.studio-result[open] {background:#090a0b;color:#fff;--bg:#090a0b;--text:#f8f7f1;--card:#191a1b;--line:#ffffff25;--muted:#b6b7b8;--accent-name:#ebc68e}
+.modal.workout-receipt.studio-result>header.modal-drag-handle {
+ position:absolute;inset:0 0 auto;z-index:4;padding:calc(env(safe-area-inset-top) + 10px) var(--edge) 16px;
+ color:#fff;border:0;background:linear-gradient(#090a0bf2,#090a0b00);backdrop-filter:none;
+}
+.modal.studio-result>header.modal-drag-handle h2 {font-size:1rem;line-height:1.3;color:white;font-weight:600}
+.modal.studio-result>header.modal-drag-handle .icon-btn {color:#fff;background:#15161766;border:1px solid #ffffff29;border-radius:50%;width:44px;height:44px}
+.modal.workout-receipt.studio-result>.modal-body {
+ display:flex;flex-direction:column;flex:1;min-height:0;overflow:auto;padding:0;scrollbar-width:none;background:#090a0b;color:#fff;
+}
+.modal.workout-receipt.studio-result .workout-summary {flex:1 0 auto;display:flex;flex-direction:column;align-items:stretch;padding:0 var(--edge)}
+.modal.workout-receipt.studio-result .result-cover {margin:0 calc(-1 * var(--edge));border-radius:0;min-height:clamp(270px,43svh,440px);flex:1 0 auto;padding:calc(env(safe-area-inset-top) + 83px) var(--edge) 16px;gap:7px;justify-content:flex-end}
+.modal.workout-receipt.studio-result .result-cover:before {background:linear-gradient(0deg,#090a0b 0%,#090a0baa 28%,#090a0b18 73%,#090a0b57 100%)}
+.modal.workout-receipt.studio-result .result-cover img {object-position:50% 50%}
+.modal.workout-receipt.studio-result .result-cover .summary-mark {width:52px;height:52px;margin:0 0 9px;filter:drop-shadow(0 2px 6px #0005)}
+.modal.workout-receipt.studio-result .result-cover .summary-mark circle {fill:#122f27b3;stroke-width:2.3}
+.modal.workout-receipt.studio-result .result-cover .eyebrow {font-size:.88rem;font-weight:530;letter-spacing:0;line-height:1.35;color:var(--mint)}
+.modal.workout-receipt.studio-result .result-cover h2 {color:#fff;letter-spacing:-.043em;font-size:clamp(2.15rem,9.9vw,3.1rem);font-weight:690;text-wrap:balance;line-height:1.08}
+.modal.workout-receipt.studio-result .summary-stats {padding-block:20px;margin:0 0 3px;color:#fff;border:0}
+.modal.workout-receipt.studio-result .summary-stats b {font-size:clamp(1.48rem,7.1vw,2.2rem);color:#fff;font-weight:620;font-family:var(--font-numeric)}
+.modal.workout-receipt.studio-result .summary-stats small {font-size:.86rem;color:#bebfc1}
+.modal.studio-result .performance-line {display:flex;align-items:center;gap:12px;padding:16px 0;border-block:1px solid var(--line);min-height:84px}
+.modal.studio-result .performance-line>span {display:grid;place-items:center;color:#efd3a1;flex:0 0 40px;height:40px;border-radius:50%;background:#ecd0a214}
+.modal.studio-result .performance-line>div {display:grid;gap:3px;min-width:0}
+.modal.studio-result .performance-line small {color:#efd3a1;font-weight:580;font-size:.8rem}
+.modal.studio-result .performance-line strong {color:#fff;font-size:1rem;font-weight:600;line-height:1.25;overflow-wrap:anywhere}
+.modal.studio-result .performance-line bdi {margin-inline-start:auto;text-align:end;font-variant-numeric:tabular-nums;font-size:.94rem;font-weight:620;flex-shrink:0;max-width:41%}
+.modal.workout-receipt.studio-result .result-breakdown {border-bottom:0;color:#e4e4e3}
+.modal.workout-receipt.studio-result .result-breakdown>summary {font-size:.91rem;min-height:56px;gap:8px;color:#eee}
+.modal.studio-result .result-breakdown .record-total {color:#e1c193}
+.modal.workout-receipt.studio-result .result-breakdown small {color:#b6b7b8}
+.modal.workout-receipt.studio-result .result-breakdown :is(em,b) {color:#fff}
+.modal.workout-receipt.studio-result .finish-actions {margin:auto 0 0;position:sticky;bottom:0;z-index:3;padding:16px var(--edge) max(18px,env(safe-area-inset-bottom));background:#090a0b;box-shadow:0 -8px 14px #090a0b9c}
+.modal.workout-receipt.studio-result .finish-actions .open-workout-share {background:#f6f5ef;color:#090a0b}
+.modal.workout-receipt.studio-result .finish-actions .summary-done {background:#1e2021;color:#fff}
+.modal.studio-result:not(.fresh) .result-cover .summary-mark :is(circle,path) {animation:none;stroke-dashoffset:0}
+.modal.studio-result .confetti-burst {position:absolute;inset:0;height:100%;width:100%;pointer-events:none}
+.modal.workout-share-sheet.studio-share {max-width:480px}
+.studio-share .layout-choices {display:flex;align-items:center;padding:3px;border-radius:15px;background:color-mix(in srgb,var(--text) 7%,var(--bg));margin:0 0 15px;gap:3px}
+.studio-share .layout-choices button {font-size:.9rem;min-height:44px;color:var(--muted);border:0;flex:1;background:none;font-weight:600;border-radius:12px}
+.studio-share .layout-choices button[aria-pressed=true] {background:var(--text);color:var(--bg)}
+.modal.workout-share-sheet.studio-share .artwork {height:clamp(245px,calc(100dvh - 426px),524px);background:transparent;box-shadow:none;overflow:visible}
+.modal.workout-share-sheet.studio-share .artwork[data-layout=square] {width:100%}
+.modal.workout-share-sheet.studio-share .artwork img {width:auto;height:auto;max-width:100%;max-height:100%;object-fit:contain;position:static;border-radius:17px;box-shadow:0 7px 22px #0003}
+.modal.workout-share-sheet.studio-share .artwork[aria-busy=true] img {opacity:.7}
+.modal.workout-share-sheet.studio-share .background-picker {margin:14px 0 0}
+.modal.workout-share-sheet.studio-share .share-actions {margin-top:13px}
+.modal.workout-share-sheet.studio-share .share-extras {margin-top:2px}
+.modal.studio-share .artwork[data-layout=square] {aspect-ratio:auto}
+.modal.workout-review-modal.flow-review .workout-review-totals {margin-bottom:0}
+.modal.workout-review-modal.flow-review .workout-review-list {margin-top:0}
+.modal.workout-review-modal.flow-review .workout-review-actions {bottom:0;gap:2px}
+.modal.workout-review-modal.flow-review .modal-body {padding-bottom:env(safe-area-inset-bottom)}
+.editorial-home .home-today-session.session-entry:not(.is-recovery) {border-radius:22px;min-height:clamp(268px,39svh,380px);overflow:hidden}
+.editorial-home .home-today-session.session-entry::after {background:linear-gradient(0deg,#070809fa,#05060899 49%,#07080900 94%)}
+.editorial-home .home-today-session.session-entry .home-today-content .primary {border-radius:16px;min-height:55px}
+.editorial-home .home-today-session.session-entry .home-today-content .primary>svg {display:none}
+.editorial-home .session-entry .home-today-content h2 {font-weight:680;line-height:1.12;letter-spacing:-.038em}
+.session-detail .session-opening {height:clamp(230px,38svh,382px)}
+@media(max-width:620px) {
+ .editorial-home:not([data-card-style=compact]) .session-entry:not(.is-recovery) {margin-inline:calc(-1 * var(--page-padding,18px));border-radius:0}
+ .editorial-home:not([data-card-style=compact]) .session-entry .home-today-content {padding-inline:22px}
+}
+@media(max-height:735px) {
+ .modal.workout-receipt.studio-result .result-cover {min-height:255px;padding-bottom:9px}
+ .modal.workout-receipt.studio-result .summary-stats {padding-block:13px}
+ .modal.studio-result .performance-line {min-height:68px;padding:12px 0}
+ .modal.workout-share-sheet.studio-share .artwork {height:clamp(186px,calc(100dvh - 411px),315px)}
+}
+[dir=rtl] :is(.modal.studio-result .result-cover h2,.modal.studio-flow .movement-stage .film-trigger .logger-workout-heading h2,.modal.studio-flow .set-position b,.editorial-home .session-entry .home-today-content h2) {letter-spacing:0;line-height:1.35}
+@media(prefers-reduced-motion:no-preference){
+ :root:not([data-motion=reduced]) .studio-result.fresh .result-cover>img {animation:cover-settle .86s var(--draw) both}
+ :root:not([data-motion=reduced]) .studio-result.fresh .result-cover h2 {animation:result-enter .37s var(--draw) .09s both}
+ :root:not([data-motion=reduced]) .studio-result.fresh .performance-line {animation:result-enter .32s var(--draw) .22s both}
+ :root:not([data-motion=reduced]) .editorial-home .session-entry.is-complete .home-today-content {animation:result-enter .25s ease-out both}
+ :root:not([data-motion=reduced]) .studio-share .layout-choices button {transition:background-color .16s,color .16s}
+}
+@keyframes cover-settle {from{transform:scale(1.046)}to{transform:scale(1)}}
+@keyframes result-enter {from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+.modal.workout-review-modal.flow-review[open],.modal.workout-review-modal.flow-review .modal-body,.modal.workout-review-modal.flow-review>header {background:var(--bg)}
+.modal.workout-review-modal.flow-review .modal-body {padding-top:18px}
+.modal.workout-receipt.studio-result[open] .confetti-burst {z-index:100;display:block;opacity:1;animation:none}
+
+@media(max-width:369px) {
+ .modal.workout-share-sheet.studio-share .share-actions[data-native=true] {display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:7px}
+ .modal.workout-share-sheet.studio-share .share-actions>button {min-width:0;font-size:.87rem;padding-inline:5px;gap:5px}
+ .modal.workout-share-sheet.studio-share .share-actions>button svg {display:none}
+ .modal.workout-share-sheet.studio-share .artwork {height:clamp(180px,calc(100dvh - 430px),375px)}
+}

@@ -460,7 +460,7 @@ test("existing nutrition logging and workout completion remain functional in aut
     .getByRole("button", { name: "Finish & see results", exact: true })
     .click();
   await expect(
-    page.getByRole("heading", { name: "You showed up.", exact: true }),
+    page.getByRole("dialog", { name: "Workout complete", exact: true }),
   ).toBeVisible();
   saved = await service.call("/api/workspace", { account: service.coach });
   expect(saved.data.sessions).toHaveLength(1);

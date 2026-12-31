@@ -14,7 +14,7 @@ test('every tab scrolls immediately after finishing a workout and closing the re
   await page.getByRole('button', { name: 'Skip rest' }).click();
   await page.getByRole('button', { name: 'Finish session early' }).click();
   await page.getByRole('button', { name: 'Finish & see results' }).click();
-  await expect(page.getByRole('heading', { name: 'You put in the work.' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Workout complete', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Done', exact: true }).click();
   await expect(page.locator('dialog[open]')).toHaveCount(0);
   expect(await page.evaluate(() => document.body.style.overflow)).toBe('');

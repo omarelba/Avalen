@@ -3,7 +3,7 @@
 // scroll cancels the hold, so a scroll that begins on the button never changes the value.
 import { useEffect, useRef } from 'react';
 
-const FIRST = 380, FASTEST = 70, SPEED_UP = 0.8;
+const FIRST = 265, FASTEST = 70, SPEED_UP = 0.8;
 
 export function useHoldRepeat(action, disabled) {
   const latest = useRef(action); latest.current = action;

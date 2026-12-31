@@ -1,6 +1,6 @@
-import { MotionNumber } from "./motion.jsx";
+import { MotionDetails, MotionNumber, animate, motionReduced } from "./motion.jsx";
 import React, { useRef, useState } from "react";
-import { Check, Share2 } from "lucide-react";
+import { Check, Trophy, Dumbbell, Timer, Share2, ChevronDown } from "lucide-react";
 import { useApp } from "./context.js";
 import {
   dayKey,
@@ -22,7 +22,9 @@ import {
   Tabs,
 } from "./ui.jsx";
 
-import { t } from './i18n.js';
+import { WorkoutShare } from "./WorkoutShare.jsx";
+import { locale, t } from './i18n.js';
+import { SessionPhoto } from './SessionPhoto.jsx';
 import { Confetti } from './Confetti.jsx';
 export function makeDraft(data, client, day, date) {
   return {
@@ -42,7 +44,7 @@ export function makeDraft(data, client, day, date) {
 }
 export { Workout } from "./WorkoutLogger.jsx";
 
-export function ShareWorkout({ session, onClose, celebrate = false }) {
+export function ShareWorkout({ session, onClose, celebrate = false, showSummary = false }) {
   const { data } = useApp();
   const [weeks, setWeeks] = useState(4);
   const [background, setBackground] = useState(session.cover ?? 0),
@@ -188,13 +190,32 @@ export function ShareWorkout({ session, onClose, celebrate = false }) {
       setBusy(false);
     }
   }
+  const summaryMode = (celebrate || showSummary) && !story;
+  const [sharing,setSharing] = useState(false);
+  const leaving=useRef(false);
+  async function dismiss(event) {
+    if(leaving.current)return;
+    leaving.current=true;
+    const sheet=event.currentTarget.closest('dialog');
+    if(sheet && !motionReduced()){
+      const out=animate(sheet,[{opacity:1,transform:'translateY(0)'},{opacity:0,transform:'translateY(12px)'}],{duration:185,easing:'cubic-bezier(.35,0,.8,.5)',fill:'forwards'});
+      try{await out?.finished;}catch{}
+    }
+    onClose();
+  }
+  if (summaryMode) return <Modal title={t('Workout complete')} className={`share-modal workout-receipt studio-result ${celebrate?"fresh":""}`} onClose={onClose}>
+    {celebrate && <Confetti burst={session.prs?.length ? 94 : 72}/>}
+    <WorkoutSummary session={session} sets={sets} stats={stats} celebrate={celebrate}/>
+    <div className="finish-actions">
+      <Button className="open-workout-share" onClick={()=>setSharing(true)}><Share2 size={18}/>{t('Share workout')}</Button>
+      <Button secondary className="summary-done" onClick={dismiss}>{t('Done')}</Button>
+    </div>
+    {sharing && <WorkoutShare session={session} stats={stats} onClose={()=>setSharing(false)}/>}
+  </Modal>;
+  if (!story) return <WorkoutShare session={session} stats={stats} onClose={onClose}/>;
   return (
-    <Modal
-      title={story ? t('Your progress story') : t('You showed up.')}
-      className="share-modal"
-      onClose={onClose}
-    >
-      {!celebrate && <p className="muted">{t('A little proof of the work. Made to share.')}</p>}
+    <Modal title={t('Your progress story')} className="share-modal" onClose={onClose}>
+      <p className="muted">{t('A little proof of the work. Made to share.')}</p>
       {story && (
         <Tabs
           items={[
@@ -206,9 +227,6 @@ export function ShareWorkout({ session, onClose, celebrate = false }) {
           onChange={setWeeks}
         />
       )}
-      {celebrate && !story && <Confetti burst={session.prs?.length ? 120 : 70} />}
-      {celebrate && !story && <WorkoutSummary session={session} sets={sets} stats={stats} />}
-      {celebrate && !story && <h3 className="section-label share-label">{t('Share your result')}</h3>}
       <div
         className={`share-poster ${celebrate ? 'earned-poster' : ''}`}
         style={{
@@ -320,31 +338,57 @@ export function ShareWorkout({ session, onClose, celebrate = false }) {
           {error}
         </p>
       )}
-      {celebrate && !story && <Button className="summary-done" onClick={onClose}>{t('Done')}</Button>}
+
     </Modal>
   );
 }
 
+// Use the saved record list as-is. A first session is never described as a PR.
+function resultHighlight(exercises,rows) {
+  const pr=exercises.find(ex=>ex.pr && ex.best && ex.best.kind!=='Duration');
+  const peak=(values,metric)=>values.reduce((a,b)=>!a||metric(b)>metric(a)?b:a,null);
+  const lifted=rows.filter(s=>s.kind!=='Duration').reduce((a,b)=>!a||b.weight>a.weight||(a.weight===b.weight && b.reps>a.reps)?b:a,null);
+  const timed=peak(rows.filter(s=>s.kind==='Duration'),s=>s.reps);
+  const row=pr?.best||lifted||timed;
+  if(!row)return null;
+  const seconds=row.kind==='Duration';
+  const body=lifted && !lifted.weight;
+  return {record:Boolean(pr),name:row.name,timed:seconds,
+    label:pr?'Personal record':seconds?'Longest set':body?'Most reps':'Heaviest set',
+    value:seconds?`${row.reps} ${t('sec')}`:!row.weight?`${row.reps} ${t('reps')}`:
+      t('{weight} kg × {reps}',{weight:round(row.weight),reps:row.reps})};
+}
+
 // The moment a workout is saved: what was done, counted up, before any sharing.
-function WorkoutSummary({ session, sets, stats }) {
+function WorkoutSummary({ session, sets, stats, celebrate }) {
   const done = sets.filter((s) => !s.skipped);
   const exercises = [...new Map(done.map((s) => [s.exerciseId || s.name, s.name])).entries()].map(([id, name]) => {
     const rows = done.filter((s) => (s.exerciseId || s.name) === id);
     const best = rows.reduce((a, b) => (b.kind === 'Duration' ? b.reps > (a?.reps ?? -1) : b.weight * (1 + b.reps / 30) > (a ? a.weight * (1 + a.reps / 30) : -1)) ? b : a, null);
     return { id, name, count: rows.length, best, pr: session.prs?.includes(name) };
   });
-  const labels = { MINUTES: t('minutes'), SETS: t('sets'), 'KG VOLUME': t('kg volume') };
+  const highlight = resultHighlight(exercises,done);
+  const labels = { MINUTES: t('minutes'), SETS: t('sets'), 'KG VOLUME': t('kg lifted') };
   return <section className="workout-summary" role="status" aria-label={t('Workout saved')}>
+    <div className="result-cover">
+      <SessionPhoto day={{name:session.title,exercises:session.exercises,coverFile:session.coverFile}} date={session.date} eager/>
     <svg className="summary-mark" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28" pathLength="1"/><path pathLength="1" d="M21 33.5l7.5 7.5L44 25"/></svg>
-    <span className="eyebrow">{t('WORKOUT COMPLETE')}</span>
-    <h2>{t('You put in the work.')}</h2>
-    <p className="muted">{t(session.title)}</p>
-    <div className="summary-stats">{stats.map(([value, label]) => <span key={label}><b><MotionNumber value={value} identity={`summary:${session.id}:${label}`}/></b><small>{label === 'MINUTES' && value === 1 ? t('minute') : labels[label] || label}</small></span>)}</div>
-    {session.prs?.length > 0 && <p className="summary-prs">{t('{count} personal records · {list}', { count: session.prs.length, list: session.prs.map((name) => t(name)).join(t(', ')) })}</p>}
+    <span className="eyebrow">{new Date(session.date+'T12:00:00').toLocaleDateString(locale(),{weekday:'long',month:'short',day:'numeric'})}</span>
+    <h2>{t(session.title)}</h2>
+    </div>
+    <div className="summary-stats">{stats.map(([value, label]) => <span key={label}><b><MotionNumber value={value} from={celebrate?0:undefined} identity={`summary:${session.id}:${label}`}/></b><small>{label === 'MINUTES' && value === 1 ? t('minute') : label === 'SETS' && value===1 ? t('set') : labels[label] || label}</small></span>)}</div>
+    {highlight && <div className="performance-line">
+      <span aria-hidden="true">{highlight.record?<Trophy size={22}/>:highlight.timed?<Timer size={22}/>:<Dumbbell size={22}/>}</span>
+      <div><small>{t(highlight.label)}</small><strong>{t(highlight.name)}</strong></div>
+      <bdi>{highlight.value}</bdi>
+    </div>}
+    <MotionDetails className="result-breakdown">
+      <summary><span>{t('Exercise summary')}</span>{session.prs?.length > 1 && <span className="record-total"><Trophy size={15}/>{session.prs.length===1 ? t('Personal record') : t('{n} records',{n:session.prs.length})}</span>}<ChevronDown size={17}/></summary>
     <ul className="summary-exercises" aria-label={t('Exercise summary')}>{exercises.map((e) => <li key={e.id}>
       <span><b>{t(e.name)}</b><small>{t('{count} sets', { count: e.count })}{e.pr ? ` · ${t('Personal record')}` : ''}</small></span>
-      {e.best && <em>{e.best.kind === 'Duration' ? `${e.best.reps} sec` : t('{weight} kg × {reps}', { weight: round(e.best.weight), reps: e.best.reps })}</em>}
+      {e.best && <em>{e.best.kind === 'Duration' ? `${e.best.reps} ${t('sec')}` : t('{weight} kg × {reps}', { weight: round(e.best.weight), reps: e.best.reps })}</em>}
     </li>)}</ul>
+    </MotionDetails>
   </section>;
 }
 function SectionLabel({ children }) {

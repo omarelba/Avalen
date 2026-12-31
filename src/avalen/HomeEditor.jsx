@@ -12,8 +12,9 @@ export function EditHomeButton({ onClick }) {
 
 // Shows widgets in their current order. The change is kept open until the save
 // is confirmed; on failure the arrangement and an error stay on screen.
-export function CustomiseHome({ widgets, saved, role, onClose, write }) {
+export function CustomiseHome({ widgets, saved, role, onClose, write, presentation, onPresentation }) {
   const { save, saving, error } = useWorkspaceSave();
+  const [style, setStyle] = useState(presentation);
   const [rows, setRows] = useState(() => resolveLayout(saved, widgets, role));
   const move = (index, step) => setRows((list) => {
     const next = [...list], target = index + step;
@@ -24,9 +25,21 @@ export function CustomiseHome({ widgets, saved, role, onClose, write }) {
   const toggle = (id) => setRows((list) => list.map((r) => (r.id === id ? { ...r, visible: !r.visible } : r)));
   const shown = rows.filter((r) => r.visible), hidden = rows.filter((r) => !r.visible);
   async function done(layout) {
-    if (await save((d) => write(d, layout))) onClose();
+    if (await save((d) => write(d, layout))) {
+      onPresentation?.(layout ? style : 'editorial');
+      onClose();
+    }
   }
   return <Modal title={t('Customize home')} onClose={onClose} canClose={!saving} className="home-editor">
+    {onPresentation && <fieldset className="home-density">
+      <legend>{t('Session card on this device')}</legend>
+      <div>{['editorial', 'compact'].map((option) =>
+        <button key={option} type="button" disabled={saving} aria-pressed={option === style} onClick={() => setStyle(option)}>
+          <span className={'card-swatch ' + option} aria-hidden="true"><i/><i/></span>
+          {option === 'editorial' ? t('Editorial') : t('Compact')}
+          {style === option && <Check size={16} aria-hidden="true"/>}
+        </button>)}</div>
+    </fieldset>}
     <p className="muted">{t('Choose what you see on your home screen and in what order.')}</p>
     <p className="muted home-editor-tip">{t('Tip: on your phone, press and hold any card on Home to move it.')}</p>
     <ol className="home-editor-list" aria-label={t('On your home screen')}>

@@ -24,7 +24,7 @@ function DailyUpdates({ date, foods }) {
   const targets = nutritionDay(data,client.id,date)?.target || targetsFor(client, date);
   const habits = data.habitLogs.find(h => h.clientId === client.id && h.date === date)?.values || {};
   const rows = [
-    ...(targets.p > 0 ? [{title:'Reach your protein target',value:sum(foods,'p'),target:targets.p,unit:'g',tone:'green'}] : []),
+    ...(targets?.p > 0 ? [{title:'Reach your protein target',value:sum(foods,'p'),target:targets.p,unit:'g',tone:'green'}] : []),
     ...(client.habits.some(h => h.id === 'water') ? [{title:'Drink more water',value:habits.water || 0,target:client.habits.find(h => h.id === 'water').target,unit:'L',tone:'blue'}] : []),
     ...(client.habits.some(h => h.id === 'steps') ? [{title:'Move a little more',value:habits.steps || 0,target:client.habits.find(h => h.id === 'steps').target,unit:'steps',tone:'amber'}] : []),
   ];
@@ -51,6 +51,15 @@ export function Nutrition() {
   // That weekday's plan from the coach, or the targets saved with the day once food was logged.
   const plan = nutritionPlanFor(client, date);
   const targets = dayRecord?.target?.kcal > 0 ? dayRecord.target : plan;
+  // Only positive saved targets count toward adherence, even on a completed day.
+  const comparable = (dayRecord ? dayRecord.target : plan)?.kcal > 0;
+  const statusHint = !comparable
+    ? t('Food stays in your diary. This day has no target for comparison.')
+    : dayRecord?.complete
+      ? t('Included in your nutrition trend. Editing reopens the day.')
+      : date < dayKey() && !dayRecord
+        ? t('No historical target was saved. Completing this day compares it with the current {value} kcal target.', { value: plan.kcal.toLocaleString() })
+        : t('Finish logging to include this day in your nutrition trend.');
   return (
     <>
       <div className="date-select">
@@ -60,7 +69,10 @@ export function Nutrition() {
         >
           <ChevronLeft size={16} />
         </IconButton>
-        <span>{date === dayKey() ? t('Today') : shortDate(date)}</span>
+        <div className="nutrition-date-focus">
+          <span aria-live="polite">{date === dayKey() ? t('Today') : shortDate(date)}</span>
+          {date !== dayKey() && <button className="return-today" type="button" onClick={()=>setDate(dayKey())}>{t('Back to today')}</button>}
+        </div>
         <IconButton
           label={t('Next nutrition day')}
           disabled={date === dayKey()}
@@ -72,7 +84,7 @@ export function Nutrition() {
       <section className="card nutrition-card">
         <SectionHead
           title={t('Your daily targets')}
-          action={plan && <span className="pill">{plan.mode}</span>}
+          action={plan && <span className="pill">{t(plan.mode)}</span>}
         />
         {targets ? <><div className="rings">
           <Ring
@@ -106,10 +118,10 @@ export function Nutrition() {
             tone="macro-fat"
           />
         </div>
-        <div className="nutrition-target-context"><span><CountUp value={Math.abs(targets.kcal - sum(foods, 'kcal'))} identity={`kcal-left:${client.id}:${date}`}/> kcal {sum(foods, 'kcal') <= targets.kcal ? 'remaining' : t('above target')}</span><small>{foods.length} {foods.length === 1 ? 'entry' : 'entries'} {t('logged')}</small></div></> : <p className="muted">{t('Your coach hasn’t set nutrition targets for this day yet. You can still log what you eat.')}</p>}
+        <div className="nutrition-target-context"><span><CountUp value={Math.abs(targets.kcal - sum(foods, 'kcal'))} identity={`kcal-left:${client.id}:${date}`}/> kcal {sum(foods, 'kcal') <= targets.kcal ? t('remaining') : t('above target')}</span><small>{foods.length} {foods.length === 1 ? t('entry') : t('entries')} {t('logged')}</small></div></> : <p className="muted">{t('Your coach hasn’t set nutrition targets for this day yet. You can still log what you eat.')}</p>}
       </section>
       <div className="nutrition-quick-actions"><Button onClick={() => setAdd(true)}><Plus size={18}/>{t('Log food')}</Button><Button secondary onClick={() => setAdd('Photo')}><Camera size={18}/>{t('Photo meal')}</Button></div>
-      <MotionDetails className="nutrition-plan-disclosure" open={planOpen} onToggle={event => setPlanOpen(event.currentTarget.open)}><summary><span>{t('Your coach’s meal plan')}<small>{plan?.meals?.length || 0} {plan?.mode === 'Structured' ? 'prescribed' : 'suggested'} {t('meals · quick log')}</small></span><ChevronRight size={18}/></summary><CoachMealPlan onLog={setPlannedMeal}/></MotionDetails>
+      <MotionDetails className="nutrition-plan-disclosure" open={planOpen} onToggle={event => setPlanOpen(event.currentTarget.open)}><summary><span>{t('Your coach’s meal plan')}<small>{plan?.meals?.length || 0} {plan?.mode === 'Structured' ? t('prescribed') : t('suggested')} {t('meals · quick log')}</small></span><ChevronRight size={18}/></summary><CoachMealPlan date={date} onLog={setPlannedMeal}/></MotionDetails>
       <SectionHead
         title={t('Food diary')}
         action={foods.length > 0 &&
@@ -150,7 +162,7 @@ export function Nutrition() {
           />
         )}
       </MotionList>
-      {foods.length > 0 && <div className="nutrition-day-status"><span><b>{dayRecord?.complete ? t('Day complete') : t('Logging in progress')}</b><small>{dayRecord?.complete ? t('Included in your nutrition trend. Editing reopens the day.') : date < dayKey() && !dayRecord ? t('No historical target was saved. Completing this day compares it with the current {value} kcal target.', { value: targets.kcal.toLocaleString() }) : t('Finish logging to include this day in your nutrition trend.')}</small></span><button disabled={completing} onClick={async () => { if (completing) return; setCompleting(true); setCompletionError(''); const result = await update(d => { const day = ensureNutritionDay(d, client, date); day.complete = !day.complete; }); setCompleting(false); if (result?.error) {setCompletionError(result.error); return;} notify?.(dayRecord?.complete ? t('Day reopened') : t('Day marked complete')); }}>{completing ? t('Saving…') : dayRecord?.complete ? t('Reopen day') : t('Finish logging')}<Check size={16}/></button></div>}
+      {foods.length > 0 && <div className="nutrition-day-status"><span><b>{dayRecord?.complete ? t('Day complete') : t('Logging in progress')}</b><small>{statusHint}</small></span><button disabled={completing} onClick={async () => { if (completing) return; setCompleting(true); setCompletionError(''); const result = await update(d => { const day = ensureNutritionDay(d, client, date); day.complete = !day.complete; }); setCompleting(false); if (result?.error) {setCompletionError(result.error); return;} notify?.(dayRecord?.complete ? t('Day reopened') : t('Day marked complete')); }}>{completing ? t('Saving…') : dayRecord?.complete ? t('Reopen day') : t('Finish logging')}<Check size={16}/></button></div>}
       {completionError && <p className="error" role="alert">{completionError}</p>}
       <MotionDetails className="nutrition-updates"><summary><span>{t('Water, steps and recommendations')}<small>{t('How today compares with your coach’s targets')}</small></span><ChevronRight size={18}/></summary><DailyUpdates date={date} foods={foods}/></MotionDetails>
       {editingFood && <PhotoMealLogger initialEntry={editingFood} date={date} onClose={() => setEditingFood(null)}/>}
@@ -220,7 +232,15 @@ export function Nutrition() {
 export function FoodLogger({ date, onClose, initialTab = 'Search' }) {
   const { data, client, update, notify } = useApp();
   const [review, setReview] = useState(null);
-  const recent = [...new Map(data.foodLogs.filter(f => f.clientId === client.id).slice().reverse().map(f => [f.name, f])).values()].slice(0,5);
+  // recordFood appends new entries. Keep the newest serving, not the first-ever portion.
+  const recent = [];
+  const seenNames = new Set();
+  for (let i = data.foodLogs.length - 1; i >= 0 && recent.length < 5; i--) {
+    const entry = data.foodLogs[i];
+    if (entry.clientId !== client.id || seenNames.has(entry.name)) continue;
+    seenNames.add(entry.name);
+    recent.push(entry);
+  }
   const [tab, setTab] = useState(initialTab),
     [query, setQuery] = useState(""),
     [photo, setPhoto] = useState(null),

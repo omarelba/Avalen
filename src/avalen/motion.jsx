@@ -15,10 +15,10 @@ export const MotionProvider = MotionScope.Provider;
 export const timing = {
   press: 110,
   state: 180,
-  panel: 280,
-  screen: 240,
-  reveal: 460,
-  sheet: 420,
+  panel: 190,
+  screen: 195,
+  reveal: 210,
+  sheet: 260,
   achievement: 640,
 };
 // Avalen's spring: quick to move, a small settle past the mark (about 3%), then still.
@@ -33,7 +33,7 @@ export const springs = {
   smooth: { easing: curve("linear(0, 0.08 4%, 0.3 11%, 0.58 20%, 0.8 31%, 0.93 44%, 0.98 58%, 1)", "cubic-bezier(.22,1,.36,1)"), duration: 420 },
   bouncy: { easing: curve("linear(0, 0.07 3%, 0.3 9%, 0.68 17%, 1.04 26%, 1.11 33%, 1.06 42%, 0.99 52%, 1.01 64%, 1)", "cubic-bezier(.34,1.56,.64,1)"), duration: 560 },
 };
-export const STAGGER_STEP = 35;
+export const STAGGER_STEP = 18;
 export const ease = {
   out: "cubic-bezier(.2,.8,.2,1)",
   spring: springSupported ? SPRING : "cubic-bezier(.16,1.08,.32,1)",
@@ -88,46 +88,37 @@ export const useMotionReduced = () =>
   useSyncExternalStore(subscribe, motionReduced, () => true);
 export function animate(element, frames, options = {}) {
   if (!element?.animate || motionReduced()) return null;
-  return element.animate(frames, {
+  const effect = element.animate(frames, {
     duration: timing.panel,
     easing: ease.out,
     ...options,
   });
+  // Navigation can interrupt a running animation. Its finished promise
+  // rejects on cancellation even if no component is awaiting it.
+  effect.finished.catch(error => {
+    if (error.name !== 'AbortError') console.error(error);
+  });
+  return effect;
 }
 
-// Each screen settles in once per session: what is on screen arrives together, the
-// rest as it scrolls into view. Resting state stays visible, so nothing depends on it.
-const revealedScreens = new Set();
+// Keep the first frame readable. Later visits are handled once by transitionRoute.
 export function useSectionReveal(scope, enabled = true) {
+  const appeared = useRef(false);
   useLayoutEffect(() => {
-    const main = document.getElementById("main-content");
-    if (!enabled || !main || motionReduced() || revealedScreens.has(scope)) return;
-    if (main.querySelector(".route-skeleton")) return;
-    revealedScreens.add(scope);
-    main.dataset.firstVisit = "";
-    const sections = [...main.querySelectorAll(":scope > *, :scope > .editorial-home > *")]
-      .filter((node) => !node.matches(".editorial-home, .page-footer, .tabs"));
-    const settle = (node, order) => animate(
-      node,
-      [{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }],
-      { duration: timing.reveal, delay: Math.min(order, 2) * 35, fill: "backwards" },
-    );
-    let onScreen = 0;
-    const later = sections.filter((node) => {
-      if (node.getBoundingClientRect().top >= innerHeight) return true;
-      settle(node, onScreen++);
-      return false;
-    });
-    if (!later.length || !window.IntersectionObserver) return;
-    const observer = new IntersectionObserver((entries) => {
-      entries.filter((entry) => entry.isIntersecting).forEach((entry, order) => {
-        observer.unobserve(entry.target);
-        settle(entry.target, order);
-      });
-    }, { rootMargin: "0px 0px -4% 0px" });
-    later.forEach((node) => observer.observe(node));
-    return () => observer.disconnect();
+    if (!enabled || appeared.current) return;
+    appeared.current = true;
+    const main = document.getElementById('main-content');
+    if (!main || motionReduced() || main.querySelector('.route-skeleton')) return;
+    return playEntrance(main, 0);
   }, [scope, enabled]);
+}
+function playEntrance(el, offset) {
+  if (!el || motionReduced()) return;
+  const effect = animate(el, [
+    {opacity: .79, transform: offset ? 'translateX('+offset+'px)' : 'translateY(3px)'},
+    {opacity: 1, transform: 'none'}
+  ], { duration: timing.screen, easing: 'cubic-bezier(.2,.78,.24,1)', id:'avalen-enter' });
+  return () => effect?.cancel();
 }
 
 // Remember actual targets, scoped by person/day/metric. Re-entering a screen never
@@ -178,14 +169,17 @@ export function useAnimatedNumber(value, identity, from) {
   }, [value, key, reduced]);
   return previousKey.current !== key || reduced ? value : display;
 }
+const numberFormats = new Map();
+function formatNumber(value, decimals) {
+  if (!numberFormats.has(decimals)) numberFormats.set(decimals, new Intl.NumberFormat(undefined, {
+    minimumFractionDigits: decimals, maximumFractionDigits: decimals,
+  }));
+  return numberFormats.get(decimals).format(value);
+}
 export function MotionNumber({ value, identity, decimals, from }) {
   decimals ??= Number.isInteger(Number(value)) ? 0 : Math.min(3, String(value).split(".")[1]?.length || 3);
   const shown = useAnimatedNumber(Number(value), identity, from);
-  const format = (n) =>
-    n.toLocaleString(undefined, {
-      minimumFractionDigits: decimals,
-      maximumFractionDigits: decimals,
-    });
+  const format = n => formatNumber(n, decimals);
   return (
     <>
       <span aria-hidden="true" className="motion-number">
@@ -201,7 +195,7 @@ export function MotionNumber({ value, identity, decimals, from }) {
 export function CountUp({ value, identity, from }) {
   const shown = useAnimatedNumber(Number(value), identity, from);
   const decimals = Number.isInteger(Number(value)) ? 0 : Math.min(3, String(value).split('.')[1]?.length || 0);
-  return shown.toLocaleString(undefined, { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+  return formatNumber(shown, decimals);
 }
 
 // Measure only when selection/layout changes; animate a single indicator.
@@ -225,34 +219,43 @@ export function MovingIndicator({
         last.current = null;
         return;
       }
-      indicator.hidden = false;
-      const left = active.offsetLeft,
-        width = active.offsetWidth;
+      const nav = className === 'motion-nav-indicator';
+      const width = nav ? Math.min(32, active.offsetWidth * .48) : active.offsetWidth;
+      const left = active.offsetLeft + (active.offsetWidth - width) / 2;
       const old = last.current;
+      // ResizeObserver also fires once after observing. It must not cancel
+      // the animation started by the selection change in this same frame.
+      if (!indicator.hidden && old?.left === left && old.width === width) return;
+      const running = indicator.getAnimations();
+      let origin = old?.left;
+      if (old && running.length && !reduced) {
+        const matrix = getComputedStyle(indicator).transform;
+        if (matrix !== 'none' && window.DOMMatrixReadOnly) origin = new DOMMatrixReadOnly(matrix).m41;
+      }
+      indicator.hidden = false;
       indicator.style.width = `${width}px`;
       indicator.style.transform = `translateX(${left}px)`;
-      indicator.getAnimations().forEach((a) => a.cancel());
+      running.forEach((a) => a.cancel());
       if (old && !reduced && (old.left !== left || old.width !== width))
         animate(
           indicator,
           [
             {
-              transform: `translateX(${old.left}px) scaleX(${old.width / width})`,
+              transform: `translateX(${origin}px) scaleX(${old.width / width})`,
             },
             { transform: `translateX(${left}px) scaleX(1)` },
           ],
-          { duration: timing.screen, easing: ease.spring },
+          { duration: timing.screen, easing: ease.out },
         );
       last.current = { left, width };
     };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(host);
-    return () => {
-      observer.disconnect();
-      indicator.getAnimations().forEach((a) => a.cancel());
-    };
-  }, [value, reduced, selector, container]);
+    const active = host.querySelector(selector);
+    if (active) observer.observe(active);
+    return () => observer.disconnect();
+  }, [value, reduced, selector, container, className]);
   return <span ref={ref} className={className} aria-hidden="true" />;
 }
 
@@ -277,30 +280,33 @@ export function MotionList({
     host
       .querySelectorAll(":scope > [data-motion-ghost]")
       .forEach((n) => n.remove());
+    if (reduced) {
+      before.current.clear();
+      return;
+    }
     const children = [...host.children];
     const next = new Map();
-    children.forEach((node) => {
+    const measured = children.map(node => ({
+      left: node.offsetLeft, top: node.offsetTop, width: node.offsetWidth, height: node.offsetHeight
+    }));
+    children.forEach((node, indexInList) => {
       const id = node.dataset.motionId;
       if (!id) return;
-      const rect = {
-        left: node.offsetLeft,
-        top: node.offsetTop,
-        width: node.offsetWidth,
-        height: node.offsetHeight,
-      };
+      const rect = measured[indexInList];
       next.set(id, { ...rect, node });
-      if (reduced) return;
-      // First render: the rows arrive in a short stagger (the first eight; the rest together).
+      // First render: the rows arrive in a short stagger (only the first four).
       if (!before.current.size) {
         const index = next.size - 1;
+        if (index >= 4) return;
         const entrance = animate(node, [
-          { opacity: 0, transform: "translateY(8px)" },
+          { opacity: 0.72, transform: "translateY(4px)" },
           { opacity: 1, transform: "translateY(0)" },
-        ], { duration: springs.smooth.duration, easing: springs.smooth.easing, delay: Math.min(index, 8) * STAGGER_STEP, fill: "backwards" });
+        ], { duration: timing.state, easing: ease.out, delay: index * STAGGER_STEP, fill: "backwards" });
         if (entrance) running.current.push(entrance);
         return;
       }
       const old = before.current.get(id);
+      if (old && old.left === rect.left && old.top === rect.top) return;
       const animation = old
         ? animate(node, [
             {
@@ -314,8 +320,7 @@ export function MotionList({
           ]);
       if (animation) running.current.push(animation);
     });
-    if (!reduced)
-      before.current.forEach((old, id) => {
+    before.current.forEach((old, id) => {
         if (next.has(id)) return;
         const ghost = old.node.cloneNode(true);
         ghost.dataset.motionGhost = "";
@@ -429,44 +434,45 @@ let transition,
 // A change within one screen (sub-tab, day, client section): the heading, tab row
 // and calendar stay exactly where they are and only the content beneath settles in.
 function settleInPlace(anchor) {
-  const main = document.getElementById("main-content");
+  const main = document.getElementById('main-content');
   if (!main) return;
-  const fixed = (anchor === "day" && main.querySelector(".calendar, .date-nav")) || main.querySelector(".tabs");
-  const changed = [];
-  for (let node = fixed?.nextElementSibling; node; node = node.nextElementSibling) changed.push(node);
-  (fixed ? changed : [...main.children].filter((node) => !node.matches(".page-heading")))
-    .filter((node) => !node.matches(".page-footer") && !node.getAnimations().length)
-    .forEach((node) =>
-      // Never from fully transparent: the new content is on screen from its first frame.
-      animate(node, [{ opacity: 0.4, transform: "translateY(4px)" }, { opacity: 1, transform: "none" }], { duration: 220 }),
-    );
+  const fixed = (anchor === 'day' && main.querySelector('.calendar, .date-nav')) || main.querySelector('.tabs');
+  const nodes = fixed ? [...main.children].filter(node => node !== fixed && (fixed.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING)) : [...main.children];
+  nodes.filter(node => !node.matches('.page-heading,.tabs,.page-footer')).slice(0, 3)
+    .forEach(node => { if (!node.getAnimations?.().length) playEntrance(node, 0); });
 }
+
 export function transitionRoute(commit, motion = {}) {
   const ticket = ++generation;
   transition?.skipTransition();
-  const inPlace = motion.kind === "swap";
-  if (inPlace || !document.startViewTransition || motionReduced()) {
-    queueMicrotask(() => {
-      if (ticket !== generation) return;
-      commit();
-      if (inPlace) settleInPlace(motion.anchor);
-      // Without View Transitions (older iOS), a new tab still fades in and settles
-      // instead of cutting.
-      else if (motion.kind === "tab") requestAnimationFrame(() => {
-        const page = document.querySelector("#main-content > .page, #main-content .page");
-        animate(page, [{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }], { duration: 220, easing: ease.spring });
-      });
+  transition = null;
+  const reduced = motionReduced();
+  // Only the shared session photo needs native snapshots. Tabs, dates and
+  // the chat screen can update in the same turn as the original click.
+  if (motion.kind === 'expand' && document.startViewTransition && !reduced && !document.hidden) {
+    const root = document.documentElement;
+    root.dataset.routeDirection = motion.direction;
+    root.dataset.routeKind = motion.kind;
+    const current = transition = document.startViewTransition(() => {
+      if (ticket === generation) commit();
+    });
+    current.ready.catch(() => {});
+    current.updateCallbackDone.catch(error => console.error(error));
+    current.finished.catch(() => {}).finally(() => {
+      if (transition === current) transition = null;
     });
     return;
   }
-  document.documentElement.dataset.routeDirection = motion.direction || "forward";
-  document.documentElement.dataset.routeKind = motion.kind || "swap";
-  transition = document.startViewTransition(() => {
-    if (ticket === generation) commit();
+  queueMicrotask(() => {
+    if (ticket !== generation) return;
+    commit();
+    if (reduced || document.hidden) return;
+    const main = document.getElementById('main-content');
+    if (!main || main.classList.contains('page-chat')) return;
+    if (motion.kind === 'swap') return settleInPlace(motion.anchor);
+    const sign = (motion.direction === 'back' ? -1 : 1) * (document.documentElement.dir === 'rtl' ? -1 : 1);
+    playEntrance(main, main.classList.contains('page-today') ? 0 : sign * (motion.kind === 'push' ? 14 : 6));
   });
-  transition.ready.catch(() => {});
-  transition.updateCallbackDone.catch((error) => console.error(error));
-  transition.finished.catch(() => {});
 }
 
 const revealedTrends = new Set();

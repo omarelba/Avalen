@@ -3,14 +3,21 @@ export function watchViewport() {
   const viewport = window.visualViewport;
   if (!viewport) return () => {};
   const root = document.documentElement;
-  let frame;
+  let frame, lastHeight, lastTop;
   function sync() {
     cancelAnimationFrame(frame);
     frame = requestAnimationFrame(() => {
-      root.style.setProperty('--avalen-viewport-height', `${viewport.height}px`);
-      root.style.setProperty('--avalen-viewport-top', `${viewport.offsetTop}px`);
+      if (lastHeight !== viewport.height) {
+        lastHeight = viewport.height;
+        root.style.setProperty('--avalen-viewport-height', lastHeight + 'px');
+      }
+      if (lastTop !== viewport.offsetTop) {
+        lastTop = viewport.offsetTop;
+        root.style.setProperty('--avalen-viewport-top', lastTop + 'px');
+      }
       const editing = document.activeElement?.matches('input, textarea, [contenteditable="true"]');
-      root.dataset.keyboard = editing && viewport.scale === 1 && innerHeight - viewport.height > 120 ? 'open' : 'closed';
+      const keyboard = editing && viewport.scale === 1 && innerHeight - viewport.height > 120 ? 'open' : 'closed';
+      if (keyboard !== root.dataset.keyboard) root.dataset.keyboard = keyboard;
     });
   }
   for (const event of ['resize', 'scroll']) viewport.addEventListener(event, sync, {passive:true});

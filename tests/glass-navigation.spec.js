@@ -18,7 +18,8 @@ async function expectSettled(page, name) {
     const mark = el.querySelector('.motion-nav-indicator');
     const box = mark.getBoundingClientRect();
     if (mark.getAnimations().length) return Infinity;
-    return Math.max(Math.abs((box.x + box.width / 2) - (selected.x + selected.width / 2)), Math.abs(box.width - selected.width));
+    // The mark is a short bar centred under the tab (December design), so only its centre is compared.
+    return Math.abs((box.x + box.width / 2) - (selected.x + selected.width / 2));
   })).toBeLessThan(1);
 }
 

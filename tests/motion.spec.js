@@ -41,7 +41,7 @@ test("rapid interrupted navigation settles on the last choice and Back restores 
   await expect(p.locator(".motion-nav-indicator")).toBeVisible();
   expect(
     (await p.locator(".motion-nav-indicator").boundingBox()).width,
-  ).toBeGreaterThan(40);
+  ).toBeGreaterThan(20); // a short bar under the tab (December design)
   await p.evaluate(() => scrollTo(0, 600));
   const top = await p.evaluate(() => scrollY);
   await nav(p, "Nutrition").click();

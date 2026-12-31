@@ -19,7 +19,8 @@ async function signIn(page, email, password) {
   await page.evaluate(() => { sessionStorage.setItem("avalen.editorial.splash", "seen"); sessionStorage.removeItem("avalen.intake.open"); });
   await page.reload();
 }
-const tour = (page) => page.getByRole("dialog", { name: /Welcome to Avalen|Today’s workout|Your training week|Food and targets|Check-ins|Message your coach|Settings and more|New clients and plans|Programs with videos|Check-in schedules|Client chats|Invite clients/ });
+const tour = (page) => page.locator('dialog.walkthrough[open]');
+const tap = (dlg, name) => dlg.getByRole("button", { name, exact: true }).click();
 
 test("a new client gets a walkthrough that lights up each place, once", async ({ page }) => {
   service = await fixture();
@@ -29,26 +30,29 @@ test("a new client gets a walkthrough that lights up each place, once", async ({
 
   const dialog = tour(page);
   await expect(dialog).toBeVisible();
-  await expect(dialog).toContainText("STEP 1 OF 7");
-  await expect(dialog.getByRole("heading", { name: "Welcome to Avalen" })).toBeVisible();
-  const titles = [];
-  for (let i = 0; i < 6; i++) {
-    await dialog.getByRole("button", { name: "Next", exact: true }).click();
-    titles.push(await dialog.locator("h2").innerText());
-  }
-  expect(titles).toEqual(["Today’s workout", "Your training week", "Food and targets", "Check-ins", "Message your coach", "Settings and more"]);
-  // A step about the Chat tab puts the spotlight on it.
-  await dialog.getByRole("button", { name: "Back", exact: true }).click();
-  await expect(dialog.locator("h2")).toHaveText("Message your coach");
-  const chatTab = await page.locator('.bottom-nav [data-nav="chat"]').boundingBox();
-  // The spotlight glides to the Chat tab and surrounds it.
-  await expect.poll(async () => { const hole = await page.locator(".walkthrough-hole").boundingBox(); return hole.x <= chatTab.x && hole.x + hole.width >= chatTab.x + chatTab.width && hole.y <= chatTab.y; }).toBe(true);
-  await dialog.getByRole("button", { name: "Next", exact: true }).click();
-  await dialog.getByRole("button", { name: "Get started", exact: true }).click();
+  await expect(dialog.getByRole('progressbar')).toHaveAttribute('aria-valuemax','4');
+  await expect(dialog.locator('h2')).toHaveText('Log your first set');
+  await tap(dialog, 'Increase Weight (kg)');
+  await expect(dialog).toContainText('62.5');
+  await tap(dialog, 'Log practice set');
+  await expect(dialog).toContainText('Set logged');
+  await tap(dialog, 'Continue');
+  await tap(dialog, 'Add sample meal');
+  await expect(dialog).toContainText('1680');
+  await tap(dialog, 'Continue');
+  await tap(dialog, 'In 2 days');
+  await expect(dialog.getByText('Ready', {exact:true})).toHaveCount(3);
+  await tap(dialog, 'Back');
+  await expect(dialog).toContainText('1680');
+  await tap(dialog, 'Continue');
+  await expect(dialog.getByRole('button',{name:'In 2 days'})).toHaveAttribute('aria-pressed','true');
+  await tap(dialog, 'Continue');
+  await tap(dialog, 'Great');
+  await tap(dialog, 'Go to Home');
   await expect(dialog).toHaveCount(0);
   // Only the first time.
   await page.reload();
-  await expect(page.getByRole("heading", { name: /Make it count,/ })).toBeVisible();
+  await expect(page.locator("main")).toBeVisible();
   await page.waitForTimeout(1200);
   await expect(tour(page)).toHaveCount(0);
 });
@@ -59,26 +63,33 @@ test("a new coach can skip the walkthrough and replay it from More", async ({ pa
   await signIn(page, "sara@test.app", "coach-password-123");
   const dialog = tour(page);
   await expect(dialog).toBeVisible();
-  await expect(dialog).toContainText("STEP 1 OF 6");
+  await expect(dialog.locator("h2")).toHaveText("Invite your first client");
   await dialog.getByRole("button", { name: "Skip", exact: true }).click();
   await expect(dialog).toHaveCount(0);
   // A coach with no clients yet sees the welcome screen, which has the replay too.
   await page.getByRole("button", { name: /Replay walkthrough/ }).click();
   await expect(tour(page)).toBeVisible();
-  await expect(tour(page)).toContainText("STEP 1 OF 6");
+  await tap(dialog, 'Preview a client joining');
+  await tap(dialog, 'Continue');
+  await tap(dialog, 'Upper / lower');
+  await tap(dialog, 'Continue');
+  await tap(dialog, 'Monthly');
+  await tap(dialog, 'Continue');
+  await tap(dialog, 'View monthly update');
+  await expect(dialog).toContainText('4 sessions · Energy 4/5');
   await page.keyboard.press("Escape");
   await expect(tour(page)).toHaveCount(0);
 });
 
-test("the demo doesn't start the tour by itself, can replay it, and Your coach no longer duplicates Chat", async ({ page }) => {
+test("the demo starts the tour, supports replay and keeps the coach tabs", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Explore demo" }).click();
-  await expect(page.getByRole("heading", { name: /Make it count,/ })).toBeVisible();
-  await page.waitForTimeout(1200);
+  await expect(tour(page)).toBeVisible();
+  await tap(tour(page), "Skip");
   await expect(tour(page)).toHaveCount(0);
   await page.getByRole("button", { name: "More", exact: true }).first().click();
   await page.getByRole("button", { name: /Replay walkthrough/ }).click();
-  await expect(tour(page)).toContainText("STEP 1 OF 7");
+  await expect(tour(page).locator("h2")).toHaveText("Log your first set");
   await page.getByRole("button", { name: "Skip", exact: true }).click();
   await page.goto("/#/client/coach?tab=Overview");
   const tabs = page.getByRole("tablist").first().getByRole("tab");

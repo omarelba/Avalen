@@ -118,6 +118,6 @@ test('iPhone client: each planned set shows last session\'s result, and logging 
   await expect(page.getByRole('button', { name: 'Edit set 1', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Finish session early' }).click();
   await page.getByRole('button', { name: 'Finish & see results' }).click();
-  await expect(page.getByRole('heading', { name: 'You showed up.' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Workout complete', exact: true })).toBeVisible();
   expect(errors).toEqual([]);
 });

@@ -1,10 +1,12 @@
+import {replayWalkthrough} from '../Walkthrough.jsx';
+import {Compass} from 'lucide-react';
 import { migrateDeviceMedia, collectDeviceMedia } from "./migration.js";
 import { Photo } from '../photo.jsx';
 import { wearablesEnabled } from '../features.js';
 import React, { useEffect, useState } from "react";
 import { ArrowLeft, Check, ClipboardPaste, Clock3, Download, Languages, LogOut, UserMinus } from "lucide-react";
 import { SampleDemo, demoStatus } from "../SampleDemo.jsx";
-import { VideoStage, preloadPosters } from "../auth/VideoStage.jsx";
+
 import { track } from "../analytics.js";
 import { successHaptic } from "../haptics.js";
 import { download } from "../store.js";
@@ -179,7 +181,12 @@ export function AccountGate({ children }) {
   const back = () => setMode(resetting ? "login" : mode === "code" ? "client" : mode === "coach" || mode === "client" ? "role" : "welcome");
   return (
     <main className={`auth-stage is-${direction}`}>
-      <VideoStage clip={mode === "role" ? "ropes" : "dumbbells"}/>
+      <div className="auth-video" aria-hidden="true">
+        <div className="auth-video-layer is-active">
+          <Photo key={mode === 'role' ? 'rack' : 'iron'} src={mode === 'role' ? '/editorial/rack.webp' : '/editorial/iron.webp'} alt="" eager/>
+        </div>
+        <div className="auth-video-scrim"/>
+      </div>
       <div className="auth-top">
         <div className="account-wordmark">AVALEN</div>
         <LanguageSwitch mode={mode === "code" ? "client" : mode} saved={details} />
@@ -278,10 +285,10 @@ function keepInView(event) {
 // The first screen of the connected app: the preview's welcome, unchanged in look and
 // words, with "Let's go" leading into sign-up and a direct way to sign in.
 function AuthWelcome({ busy, ready, error, unavailable, onStart, onCode, onSignIn, onRetry, legal, saved }) {
-  useEffect(() => { preloadPosters(); }, []);
+
   const [demo, setDemo] = useState(false);
   return <main className="editorial-welcome auth-welcome">
-    <Photo className="editorial-welcome-photo" src="/design/campaign-welcome-v2.webp" alt={t('Athlete preparing for training')} eager/>
+    <Photo className="editorial-welcome-photo" src="/editorial/steel.webp" alt="" eager/>
     <div className="editorial-welcome-shade"/>
     <div className="auth-welcome-top"><div className="editorial-welcome-wordmark">AVALEN</div><LanguageSwitch mode="welcome" saved={saved}/></div>
     <div className="editorial-welcome-content motion-stage">
@@ -606,6 +613,7 @@ export function CoachlessHome({ coachless }) {
         </form>
       </section>
       <div className="card list">
+        <button className="simple-row" onClick={replayWalkthrough}><Compass size={19}/><span><b>{t("Replay walkthrough")}</b></span></button>
         <button className="simple-row" onClick={() => downloadHistory().catch((cause) => setExportError(cause.message))}>
           <Download size={19} />
           <span><b>{t('Download your history')}</b><small>{t('Every workout and record from all your coaches')}</small></span>

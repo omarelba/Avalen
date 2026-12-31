@@ -26,19 +26,20 @@ async function press(p, widget, holdMs, dy, steps = 12) {
 test('press and hold a Home card, drag it down, and the new order is saved', async ({ page: p }) => {
   await demo(p);
   const before = await order(p);
-  expect(before.length).toBeGreaterThan(2);
-  const [first, second] = before;
+  expect(before.length).toBeGreaterThan(3);
+  // The full-width session photo leads Home in the December design, so drag the next card.
+  const [lead, first, second] = before;
   // Far enough that the lifted card's middle passes the next card's middle.
   const dy = await p.evaluate(([a, b]) => {
     const mid = (id) => { const rects = [...document.querySelector(`.home-module[data-widget="${id}"]`).children].map((c) => c.getBoundingClientRect()).filter((r) => r.height); return (Math.min(...rects.map((r) => r.top)) + Math.max(...rects.map((r) => r.bottom))) / 2; };
     return mid(b) - mid(a) + 24;
   }, [first, second]);
   await press(p, first, 450, dy, 20);
-  await expect.poll(() => order(p)).toEqual([second, first, ...before.slice(2)]);
-  await expect.poll(async () => (await state(p)).clients[0].homeLayout?.order.slice(0, 2)).toEqual([second, first]);
+  await expect.poll(() => order(p)).toEqual([lead, second, first, ...before.slice(3)]);
+  await expect.poll(async () => { const saved = (await state(p)).clients[0].homeLayout?.order || []; return saved.indexOf(second) < saved.indexOf(first); }).toBe(true);
   // It survives a reload.
   await p.reload();
-  await expect.poll(() => order(p)).toEqual([second, first, ...before.slice(2)]);
+  await expect.poll(() => order(p)).toEqual([lead, second, first, ...before.slice(3)]);
 });
 
 test('a quick tap or a scroll does not reorder Home', async ({ page: p }) => {

@@ -1,16 +1,18 @@
 // A client's training tab: today's or a chosen day's workout, the exercises in
 // it, the programme overview, and the daily habits tab beside it.
 import { useState } from 'react';
+import { SessionPhoto } from '../SessionPhoto.jsx';
 import { Photo } from '../photo.jsx';
-import { ArrowRight, CalendarClock, ChevronRight, Clock3, Dumbbell, MessageCircle, TrendingUp } from 'lucide-react';
+import { CirclePlay, ArrowRight, CalendarClock, ChevronRight, Clock3, Dumbbell, MessageCircle, TrendingUp } from 'lucide-react';
 import { MotionDetails } from '../motion.jsx';
 import { useApp } from '../context.js';
 import { dayKey, offsetDay, scheduleDay, shortDate, sum, useFile } from '../store.js';
 import { groupLabel } from '../exercise-catalogue.js';
-import { ExerciseMedia, exerciseImage } from '../ExerciseMedia.jsx';
+import { equipmentPhoto } from '../editorial-photos.js';
+import { ExerciseMedia, hasFilm } from '../ExerciseMedia.jsx';
 import { FormLab } from '../formlab-entry.jsx';
 import { SmartSchedule } from '../ecosystem/scheduling.jsx';
-import { Button, Calendar, Empty, Heading, Modal, Notice, SectionHead, Stat, Tabs } from '../ui.jsx';
+import { Button, Calendar, Empty, Heading, Modal, Notice, Stat, Tabs } from '../ui.jsx';
 import { locale, t } from '../i18n.js';
 import { Habits } from './Habits.jsx';
 import { hasProgram } from '../plan-week.js';
@@ -40,7 +42,7 @@ export function Plan() {
 }
 
 function Training() {
-  const { data, client, openWorkout, openShare, ask, viewSession, viewDate, setViewDate, openExercise } = useApp();
+  const { data, client, openWorkout, startingWorkout, openShare, ask, viewSession, viewDate, setViewDate, openExercise } = useApp();
   const date = viewDate || dayKey(), setDate = setViewDate;
   const day = scheduleDay(client, date);
   const draft = data.drafts[client.id];
@@ -58,23 +60,28 @@ function Training() {
       />
       {day ? (
         <>
-          <SectionHead
-            title={day.name}
-            action={
-              <span className="muted">{t('{length} exercises', { length: day.exercises.length })}</span>
-            }
-          />
-          <div className="training-start-action">
+          <div className="plan-feature">
+            <SessionPhoto key={day.id + date} day={day} date={date} eager/>
+            <div className="plan-feature-copy">
+              <span>{day.minutes ? t('{count} min', {count: day.minutes}) + ' · ' : ''}{t('{length} exercises', { length: day.exercises.length })}</span>
+              <h2>{t(day.name)}</h2>
+              <button type="button" className="training-detail-link" onClick={() => viewSession(day,date)}>
+                {t('View session details')}<ArrowRight size={16}/>
+              </button>
+            </div>
+          </div>
+          <div className={"training-start-action" + (!done && date === dayKey() && !draft ? " can-move" : "")}>
             {done || date === dayKey() ? <Button
-              aria-label={draft && date === dayKey() ? t('Resume workout: {title}', { title: draft.title }) : undefined}
+              disabled={startingWorkout} aria-busy={startingWorkout}
+              aria-label={!done && draft && date === dayKey() ? t('Resume workout: {title}', { title: draft.title }) : undefined}
               onClick={() => (done ? openShare(done) : openWorkout(day, date))}
             >
-              {done ? t('View workout result') : draft ? t('Resume workout') : t('Start Workout')}
+              {done ? t('View workout result') : startingWorkout ? t('Opening workout…') : draft ? t('Resume workout') : t('Start Workout')}
               <ArrowRight size={16} />
             </Button> : <Reschedule day={day} date={date} onDate={setDate} />}
             {!done && date === dayKey() && !draft && <Reschedule day={day} date={date} onDate={setDate} moveOnly />}
           </div>
-          <button className="training-detail-link" onClick={() => viewSession(day,date)}><span>{t('View session details')}</span><ArrowRight size={17}/></button>
+
           <div className="card list training-exercise-list">
             {day.exercises.map((e, i) => (
               <button
@@ -86,9 +93,9 @@ function Training() {
                 <span className="exercise-row-copy">
                   <span className="exercise-group">{e.group ? groupLabel(e.group) : t('Training')}{e.videoFile && <span className="coach-demo-label"> {t('· Coach video')}</span>}</span>
                   <b>{t(e.name)}</b>
-                  <small className="exercise-prescription"><strong>{e.sets} × {e.reps} {e.kind === 'Duration' ? 'sec' : 'reps'}</strong><span><Clock3 size={11}/>{e.rest}{t('s rest')}</span></small>
+                  <small className="exercise-prescription"><strong>{e.sets} × {e.reps} {e.kind === 'Duration' ? t('sec') : t('reps')}</strong><span><Clock3 size={11}/>{e.rest}{t('s rest')}</span></small>
                 </span>
-                <ChevronRight size={16} />
+                {hasFilm(e) ? <CirclePlay size={22} aria-label={t('Watch video')}/> : <ChevronRight size={16} />}
               </button>
             ))}
           </div>
@@ -96,6 +103,7 @@ function Training() {
         </>
       ) : (
         <>
+        {hasProgram(client) && <div className="plan-recovery"><SessionPhoto date={date} eager/></div>}
         <Empty
           icon={Dumbbell}
           title={hasProgram(client) ? t('A planned rest day') : t('Your coach is preparing your plan.')}
@@ -125,8 +133,8 @@ function Training() {
       </MotionDetails>}
       <SmartSchedule client={client}/>
       {detail && (
-        <Modal title={detail.name} onClose={() => setDetail(null)}>
-          <ExerciseMedia exercise={detail}/>
+        <Modal title={t(detail.name)} onClose={() => setDetail(null)}>
+          <ExerciseMedia exercise={detail} live className="plan-film"/>
           <FormLab client={client} exercise={detail} compact/>
           <p className="exercise-coach-cue"><span>{t('COACH’S CUE')}</span>{detail.notes || t('Ask your coach for technique guidance.')}</p>
           <div className="three-stats">
@@ -268,6 +276,6 @@ function NextUp({ onDate }) {
 
 export function ExerciseThumbnail({ exercise }) {
   const url = useFile(exercise.imageFile?.id);
-  return <Photo className="exercise-thumb" src={url || exerciseImage(exercise)} fallback={exerciseImage(exercise)} alt={t('{name} exercise', { name: exercise.name })}/>;
+  return <Photo className="exercise-thumb" src={url || equipmentPhoto(exercise)} fallback={equipmentPhoto(exercise)} alt=""/>;
 }
 

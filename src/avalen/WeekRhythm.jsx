@@ -17,6 +17,6 @@ export function WeekRhythm({start}) {
   return <><p className="calendar-month">{span}</p><div className="week-rhythm" role="group" aria-label={t('Your training week')}>{days.map(({date,label,weekday,number})=>{
     const day=scheduleDay(client,date), completed=data.sessions.some(session=>session.clientId===client.id && session.date===date);
     const status=completed?t('Completed'):day?date<today?t('Not logged'):t('Planned'):t('Recovery');
-    return <button key={date} className={completed?'is-complete':day?'is-planned':'is-recovery'} aria-current={date===today?'date':undefined} aria-label={`${label} · ${day?.name ? t(day.name) : t('Recovery')} · ${status}`} onClick={()=>openTrainingDate(date)}><small>{weekday}</small><span>{completed?<Check size={17}/>:number}</span><i aria-hidden="true"/></button>;
+    return <button key={date} className={completed?'is-complete':day?'is-planned':'is-recovery'} aria-current={date===today?'date':undefined} aria-label={`${label} · ${day?.name ? t(day.name) + ' · ' : ''}${status}`} onClick={()=>openTrainingDate(date)}><small>{weekday}</small><span>{completed?<Check size={17}/>:number}</span><i aria-hidden="true"/></button>;
   })}</div></>;
 }

@@ -8,13 +8,15 @@ const scale = (p) => p.locator('#main-content').evaluate((el) => getComputedStyl
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  test('a sheet eases the page back and lets it return; Reduce motion keeps it still', async ({ page: p }) => {
+  test('the page stays still behind a sheet, with or without Reduce motion', async ({ page: p }) => {
     await demo(p);
     await p.getByRole('button', { name: /Customize/ }).click();
     const sheet = p.getByRole('dialog');
     await expect(sheet).toBeVisible();
     await expect(p.locator('html')).toHaveAttribute('data-sheet', 'open');
-    await expect.poll(() => scale(p)).toMatch(/^matrix\(0\.95/);
+    // December design: the page behind a sheet stays still (no scale-back), which avoids
+    // redrawing the whole scrolling page on phones.
+    expect(await scale(p)).toBe('none');
     // The floating Intelligence button is not part of the page that scales.
     await expect(p.locator('#main-content .assistant-fab')).toHaveCount(0);
     await sheet.getByRole('button', { name: 'Close dialog', exact: true }).click();

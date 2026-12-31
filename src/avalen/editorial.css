@@ -382,7 +382,8 @@ input::file-selector-button { background: var(--surface-raised); color: var(--te
 .workout-modal .exercise-media-shade { background: linear-gradient(0deg,#0005,transparent 55%); }
 .workout-modal .exercise-media-caption { top: auto; bottom: 10px; inset-inline-start: 12px; font-size: 12px; }
 .workout-modal .logger-photo-space { display: none; }
-.workout-modal .exercise-video-controls { top: 10px; inset-inline-end: 10px; }
+/* Bottom corner: the media's Close chip sits in the top corner and must not cover these. */
+.workout-modal .exercise-video-controls { top: auto; bottom: 10px; inset-inline-end: 10px; }
 .workout-modal .logger-meta { padding: 0 0 14px; color: #aaa; font-size: 12px; }
 .workout-modal .logger-prescription { background: #171717; border: 1px solid #ffffff1c; border-radius: 0; padding: 14px; margin-bottom: 21px; }
 .workout-modal .logger-set-labels { margin-top: 8px; }

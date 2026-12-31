@@ -61,6 +61,8 @@ for (const width of [320,390]) test(`active logging stays visible at ${width}px 
   await page.getByRole('button', {name:'Skip rest', exact:true}).click();
   await page.getByRole('button', {name:'Log set 3', exact:true}).click();
   await expect(page.locator('.logger-up-next')).toContainText('Incline dumbbell press');
+  // The logger ignores a tap within 0.36 s of the last save, so one tap can't log and skip ahead.
+  await page.waitForTimeout(400);
   await page.getByRole('button', {name:'Next exercise', exact:true}).click();
   await expect(page.getByRole('button', {name:'Log set 1', exact:true})).toBeInViewport();
   expect(await page.locator('.workout-modal').evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
@@ -72,7 +74,7 @@ test('finish review explains incomplete work and saves only once', async ({page}
   await expect(page.locator('.logger-finish-warning')).toContainText('unlogged sets');
   const before = await state(page);
   await page.getByRole('button', {name:'Finish & see results', exact:true}).click();
-  await expect(page.getByRole('dialog', {name:'You showed up.'})).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Workout complete', exact: true })).toBeVisible();
   const after = await state(page);
   expect(after.sessions.length).toBe(before.sessions.length + 1);
   expect(after.sessions.at(-1).sets).toHaveLength(1);
